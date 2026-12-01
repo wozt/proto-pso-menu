@@ -189,44 +189,39 @@ static inline bool cyber_project_surface(float x,float y,const CyberSurface *s,f
     *px=960.f+sx*scale/z;*py=540.f-sy*scale/z;
     return isfinite(*px)&&isfinite(*py);
 }
-/* 0955: geodesic polar chart of the interior of an ellipsoid.
- * A regular lattice is placed in the tangent plane of the forward pole.
- * Its radius is an angular distance, not latitude or longitude. The sphere
- * is then stretched into an ellipsoid and projected from an interior camera.
- * This chart has no separate horizontal/vertical polar pinches. At equal
- * controls the density contours are ellipses, not a four-lobed cross.
- * A single focal length implements a real vertical FOV. No post-projection
- * morph is used. The rear pole is outside the visible camera half-space. */
-#define CYBER_ANGLE 1.15f
-#define CYBER_PI 3.14159265358979323846f
-static inline float cyber_ellipsoid_radius(int curvature){
-    float t=fminf(1.f,fabsf((float)curvature)/400.f);
-    return 2.2f-1.35f*t;
+/* 0956: restore the accepted 0954 spherical reference, capped at its
+ * former 70% (280 internal units). FOV changes only focal magnification;
+ * 85 degrees is the reference, so it preserves the original framing. */
+static inline int cyber_reference_ui(int value){
+    float a=fminf(280.f,fabsf((float)value));
+    return (int)lroundf(a*100.f/280.f);
 }
-static inline bool cyber_project_inside(float x,float y,int horizontal,int vertical,
-                                       int depth,int fov,float *px,float *py){
-    float a=(x-960.f)/960.f,b=(y-540.f)/540.f;
-    float r=hypotf(a,b),theta=r*CYBER_ANGLE;
-    if(theta>=CYBER_PI)return false;
-    float rx=cyber_ellipsoid_radius(horizontal),ry=cyber_ellipsoid_radius(vertical)*.5625f;
-    float camera=fmaxf(-.90f,fminf(.90f,depth*.01f));
-    float z=cosf(theta)-camera;
-    if(z<=.0001f)return false;
-    float radial=r>0.f?sinf(theta)/r:CYBER_ANGLE;
+static inline int cyber_reference_internal(int value){
+    int v=value<0?0:value>100?100:value;
+    return (v*280+50)/100;
+}
+static inline float cyber_reference_zoom(int fov){
     float angle=fmaxf(15.f,fminf(100.f,(float)fov));
-    float focal=540.f/tanf(angle*CYBER_PI/360.f);
-    *px=960.f+focal*rx*a*radial/z;
-    *py=540.f+focal*ry*b*radial/z;
+    return tanf(85.f*.00872664625997165f)/tanf(angle*.00872664625997165f);
+}
+static inline bool cyber_project_reference_fov(float x,float y,int horizontal,int vertical,int fov,float *px,float *py){
+    int h=horizontal<-280?-280:horizontal>280?280:horizontal;
+    int v=vertical<0?0:vertical>280?280:vertical;
+    cyber_project_reference_70(x,y,h,v,px,py);
+    if(fov!=85){
+        float zoom=cyber_reference_zoom(fov);
+        *px=960.f+(*px-960.f)*zoom;
+        *py=540.f+(*py-540.f)*zoom;
+    }
     return isfinite(*px)&&isfinite(*py)&&fabsf(*px)<1000000.f&&fabsf(*py)<1000000.f;
 }
-static inline bool cyber_inside_basis(float x,float y,int h,int v,int depth,int fov,
-                                      float *xx,float *xy,float *yx,float *yy){
+static inline bool cyber_reference_basis(float x,float y,int h,int v,int fov,float *xx,float *xy,float *yx,float *yy){
     float ax,ay,bx,by;
-    if(!cyber_project_inside(x-.5f,y,h,v,depth,fov,&ax,&ay)||
-       !cyber_project_inside(x+.5f,y,h,v,depth,fov,&bx,&by))return false;
+    if(!cyber_project_reference_fov(x-.5f,y,h,v,fov,&ax,&ay)||
+       !cyber_project_reference_fov(x+.5f,y,h,v,fov,&bx,&by))return false;
     *xx=bx-ax;*xy=by-ay;
-    if(!cyber_project_inside(x,y-.5f,h,v,depth,fov,&ax,&ay)||
-       !cyber_project_inside(x,y+.5f,h,v,depth,fov,&bx,&by))return false;
+    if(!cyber_project_reference_fov(x,y-.5f,h,v,fov,&ax,&ay)||
+       !cyber_project_reference_fov(x,y+.5f,h,v,fov,&bx,&by))return false;
     *yx=bx-ax;*yy=by-ay;
     return true;
 }

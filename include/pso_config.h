@@ -13,8 +13,8 @@ extern "C" {
 typedef struct {
     int glyphs, cell, curvature, grid_intensity, glyph_intensity, center_visibility;
     int refresh_ms, hold_percent, blank_percent, messages;
-    /* V10 uses vertical_fov and camera_depth for the interior ellipsoid.
-       Other historical projection fields remain for profile compatibility. */
+    /* V10 uses vertical_fov for the restored reference projection.
+       Camera depth and other historical fields remain readable but unused. */
     int projection, vertical_fov, camera_depth, sphere_radius, angular_coverage;
     int glyph_scale, grid_ratio, projection_preset;
     int vertical_curvature;
