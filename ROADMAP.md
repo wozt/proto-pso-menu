@@ -55,7 +55,9 @@ completion.
   ellipsized text, status and indeterminate progress (`src/widgets.c`; widgets test).
 - [x] Dual-handle range slider with pointer drag, wheel and keyboard control
   (`PsoRangeSlider`; extended gallery and widget regression test).
-- [ ] Spinner, accordion, collapsible section and numeric entry.
+- [x] Pointer/keyboard/wheel spinner and caller-owned collapsible section
+  (`pso_spinner`, `pso_collapsible`; extended gallery and widget test).
+- [ ] Accordion composite and numeric text entry.
 - [x] Gallery integration for every public widget, including a host-owned SDL
   texture for `pso_image` (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
 

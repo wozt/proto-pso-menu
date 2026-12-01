@@ -33,6 +33,9 @@ bool pso_radio_group(Pso *p,SDL_Rect r,const char *const *items,int count,int *s
  for(int i=0;i<count;++i){SDL_Rect item={r.x,r.y+i*height,r.w,i==count-1?r.h-i*height:height};if(pso_radio(p,item,items[i],i,selected))changed=true;}
  return changed;
 }
+bool pso_collapsible(Pso *p,SDL_Rect r,const char *label,bool *expanded){
+ if(!expanded)return false;bool changed=pso_button(p,r,label);if(changed)*expanded=!*expanded;pso_text(p,r.x+r.w-42,r.y+6,*expanded?"-":"+");return changed;
+}
 bool pso_icon_button(Pso *p,SDL_Rect r,const char *icon,const char *tooltip){
  bool clicked=pso_button(p,r,icon);if(tooltip&&p&&p->pointer_hover_valid&&hit(p,r,p->pointer_x,p->pointer_y))pso_tooltip(p,(SDL_Rect){r.x,r.y+r.h+8,r.w>220?r.w:220,54},tooltip);return clicked;
 }
@@ -216,5 +219,8 @@ bool pso_stepper(Pso *p,SDL_Rect r,const char *label,int *value,int lo,int hi,in
  int id,old=*value;bool click=p->enabled&&p->pointer_click&&p->open<0&&hit(p,r,p->pointer_x,p->pointer_y);bool focus=pso_row(p,r,label,&id);if(lo>hi||step<=0)return false;
  long long v=*value;int delta=wheel(p,r);if(delta){p->focus=id;v+=(long long)delta*step;}if(click){char oldbuf[64];int width=0;snprintf(oldbuf,sizeof oldbuf,"< %d >",*value);TTF_SizeUTF8(p->font,oldbuf,&width,NULL);int start=r.x+r.w-width-16+p->dx;if(p->pointer_x>=start)v+=p->pointer_x<start+width/2?-step:step;p->actions&=~(1u<<PSO_OK);}if(focus&&p->open<0){if(pso_has(p,PSO_LEFT))v-=step;if(pso_has(p,PSO_RIGHT))v+=step;}
  *value=v<lo?lo:v>hi?hi:(int)v;char buf[64];snprintf(buf,sizeof buf,"< %d >",*value);int w=0;TTF_SizeUTF8(p->font,buf,&w,NULL);pso_text(p,r.x+r.w-w-16,r.y+6,buf);return old!=*value;
+}
+bool pso_spinner(Pso *p,SDL_Rect r,const char *label,int *value,int lo,int hi,int step){
+ if(!p||!value||lo>hi||step<=0||r.h<28)return false;int id,old=*value;bool focus=pso_row(p,r,label,&id);SDL_Rect up={r.x+r.w-64,r.y+4,52,(r.h-8)/2},down={r.x+r.w-64,r.y+4+(r.h-8)/2,52,r.h-4-(r.h-8)/2};long long next=*value;int delta=wheel(p,r);if(delta){p->focus=id;next+=(long long)delta*step;}if(focus&&p->open<0){if(pso_has(p,PSO_UP)||pso_has(p,PSO_RIGHT))next+=step;if(pso_has(p,PSO_DOWN)||pso_has(p,PSO_LEFT))next-=step;}if(p->enabled&&p->pointer_click&&p->open<0){if(hit(p,up,p->pointer_x,p->pointer_y)){next+=step;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);}else if(hit(p,down,p->pointer_x,p->pointer_y)){next-=step;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);}}*value=next<lo?lo:next>hi?hi:(int)next;char text[32];snprintf(text,sizeof text,"%d",*value);pso_text(p,r.x+r.w-124,r.y+6,text);pso_fill(p,up,p->theme.track);pso_fill(p,down,p->theme.track);pso_text_aligned(p,up,"^",PSO_TEXT_CENTER);pso_text_aligned(p,down,"v",PSO_TEXT_CENTER);return old!=*value;
 }
 void pso_get_theme(Pso *p,PsoTheme *out){if(p&&out)*out=p->theme;}

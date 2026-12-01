@@ -57,6 +57,8 @@ void pso_bar(Pso *p, SDL_Rect r, float fraction, SDL_Color color);
 void pso_separator(Pso *p, SDL_Rect r);
 void pso_key_value(Pso *p, SDL_Rect r, const char *key, const char *value);
 bool pso_stepper(Pso *p, SDL_Rect r, const char *label, int *value, int min, int max, int step);
+/* A compact vertical-arrow numeric spinner. */
+bool pso_spinner(Pso *p, SDL_Rect r, const char *label, int *value, int min, int max, int step);
 void pso_get_theme(Pso *p, PsoTheme *out);
 void pso_tooltip(Pso *p, SDL_Rect r, const char *text);
 bool pso_button(Pso *p, SDL_Rect r, const char *label);
@@ -72,6 +74,8 @@ bool pso_checkbox(Pso *p, SDL_Rect r, const char *label, bool *value);
 bool pso_radio(Pso *p, SDL_Rect r, const char *label, int value, int *selected);
 bool pso_radio_group(Pso *p, SDL_Rect r, const char *const *items, int count, int *selected);
 bool pso_icon_button(Pso *p, SDL_Rect r, const char *icon, const char *tooltip);
+/* Header control for caller-owned collapsible content. */
+bool pso_collapsible(Pso *p, SDL_Rect r, const char *label, bool *expanded);
 /* Texture lifetime remains host-owned; no image decoder is required. */
 void pso_image(Pso *p, SDL_Rect r, SDL_Texture *texture);
 void pso_text_aligned(Pso *p, SDL_Rect r, const char *text, PsoTextAlign alignment);

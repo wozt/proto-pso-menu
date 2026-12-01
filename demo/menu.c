@@ -66,6 +66,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     pso_range_slider_init(&s->gallery_range);
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
+    s->gallery_extended_open=true;
     s->gallery_range_low=25;s->gallery_range_high=75;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
@@ -371,12 +372,14 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_text_aligned(p,(SDL_Rect){76,690,620,40},"Centered aligned text",PSO_TEXT_CENTER);
             pso_range_slider(p,(SDL_Rect){76,740,620,48},"Range",&s->gallery_range,&s->gallery_range_low,&s->gallery_range_high,0,100);
             if (pso_button(p,(SDL_Rect){76,796,620,48},"Return")) back=true;
-            pso_panel_variant(p,(SDL_Rect){788,320,420,510},"DISPLAY PRIMITIVES",true);
-            pso_image(p,(SDL_Rect){816,370,160,160},s->gallery_image);
-            pso_text_ellipsis(p,(SDL_Rect){816,548,360,40},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
-            pso_text_wrapped(p,(SDL_Rect){816,606,360,72},"Wrapped status text stays inside its declared display rectangle.",24,3);
-            pso_progress_indeterminate(p,(SDL_Rect){816,704,360,24},seconds,(SDL_Color){227,221,81,255});
-            pso_status(p,(SDL_Rect){816,752,360,40},"Connected status",(SDL_Color){120,230,150,255});
+            pso_collapsible(p,(SDL_Rect){788,320,420,48},"Display primitives",&s->gallery_extended_open);
+            pso_spinner(p,(SDL_Rect){788,384,420,48},"Spinner",&s->gallery_spinner,0,99,1);
+            if(s->gallery_extended_open){pso_panel_variant(p,(SDL_Rect){788,448,420,382},"DISPLAY PRIMITIVES",true);
+            pso_image(p,(SDL_Rect){816,498,160,120},s->gallery_image);
+            pso_text_ellipsis(p,(SDL_Rect){816,630,360,40},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
+            pso_text_wrapped(p,(SDL_Rect){816,680,360,48},"Wrapped status text stays inside its declared display rectangle.",24,2);
+            pso_progress_indeterminate(p,(SDL_Rect){816,744,360,24},seconds,(SDL_Color){227,221,81,255});
+            pso_status(p,(SDL_Rect){816,784,360,32},"Connected status",(SDL_Color){120,230,150,255});}
             inspector(p,"EXTENDED STATUS");
             char value[32]; snprintf(value,sizeof value,"%d",s->gallery_icon_clicks);
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Icon clicks",value);

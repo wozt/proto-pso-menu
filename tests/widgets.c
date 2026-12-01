@@ -35,5 +35,6 @@ int main(void){
     pso_action(ui,PSO_DOWN);pso_begin(ui,16);assert(pso_focus_index(ui)==2);pso_next_widget_id(ui,first);pso_button(ui,(SDL_Rect){8,8,120,32},"First");pso_next_widget_id(ui,second);pso_button(ui,(SDL_Rect){200,8,120,32},"Second");pso_button(ui,(SDL_Rect){200,72,120,32},"Below");pso_end(ui);
     PsoFocusScope scope;pso_focus_scope_init(&scope);pso_focus_set(ui,1);pso_begin(ui,17);pso_focus_scope_begin(ui,&scope);pso_next_widget_id(ui,first);pso_button(ui,(SDL_Rect){8,8,120,32},"First");pso_next_widget_id(ui,second);pso_button(ui,(SDL_Rect){200,8,120,32},"Second");pso_focus_scope_end(ui,&scope);pso_end(ui);assert(scope.focused_id==second);
     pso_begin(ui,18);pso_focus_scope_begin(ui,&scope);pso_next_widget_id(ui,second);pso_button(ui,(SDL_Rect){200,8,120,32},"Second");pso_focus_scope_end(ui,&scope);assert(pso_focus_index(ui)==0);pso_end(ui);
+    int spin=4;pso_pointer(ui,296,14,true);pso_begin(ui,19);assert(pso_spinner(ui,(SDL_Rect){8,8,340,40},"Spin",&spin,0,9,1));pso_end(ui);assert(spin==5);bool expanded=false;pso_action(ui,PSO_OK);pso_begin(ui,20);assert(pso_collapsible(ui,(SDL_Rect){8,8,200,32},"More",&expanded));pso_end(ui);assert(expanded);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

@@ -19,7 +19,7 @@ typedef struct {
     SDL_Texture *gallery_image;
     char text_storage[128];
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;
-    bool gallery_toggle;
+    bool gallery_toggle, gallery_extended_open;
     int pattern, brightness;
     int render_height; /* runtime only; selected on command line */
     int thickness, gap, contrast, gradient, radius;
@@ -27,7 +27,7 @@ typedef struct {
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;
     int warp_x, warp_y, vignette, corner, gamma, phosphor, compensation, flicker;
-    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks, gallery_range_low, gallery_range_high, preset_slot;
+    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks, gallery_range_low, gallery_range_high, gallery_spinner, preset_slot;
     const char *profile_status;
     const char *dialog_status;
     const char *preset_status;
