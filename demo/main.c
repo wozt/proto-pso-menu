@@ -79,13 +79,13 @@ static void cyber_init(CyberGlyphs *g,SDL_Renderer *r,const char *fallback)
 }
 static bool cyber_project(const PsoCyberSettings *q,float x,float y,SDL_Point *out)
 {
-    float px,py;cyber_project_xy(x,y,q->curvature,&px,&py);
+    float px,py;cyber_project_xy_v(x,y,q->curvature,q->vertical_curvature,&px,&py);
     *out=(SDL_Point){(int)lroundf(px),(int)lroundf(py)};
     return true;
 }
 static bool cyber_project_float(const PsoCyberSettings *q,float x,float y,float *px,float *py)
 {
-    cyber_project_xy(x,y,q->curvature,px,py);return true;
+    cyber_project_xy_v(x,y,q->curvature,q->vertical_curvature,px,py);return true;
 }
 static int cyber_index(char c){return c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;}
 static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages)
@@ -133,7 +133,7 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
 #endif
     /* SDL versions before 2.0.18: retain a local affine approximation. */
     float xx,xy,yx,yy;
-    cyber_project_basis(x,y,q->curvature,&xx,&xy,&yx,&yy);
+    cyber_project_basis_v(x,y,q->curvature,q->vertical_curvature,&xx,&xy,&yx,&yy);
     SDL_Point p;if(!cyber_project(q,x,y,&p))return;
     int dw=(int)lroundf(gw*hypotf(xx,xy)),dh=(int)lroundf(gh*hypotf(yx,yy));
     if(dw<1)dw=1;

@@ -23,27 +23,34 @@ static inline float cyber_curve_amount(int curvature){
     float c=curvature/100.f;
     return c<-1.f?-1.f:c>1.f?1.f:c;
 }
-static inline void cyber_project_xy(float x,float y,int curvature,float *px,float *py){
+static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical,float *px,float *py){
     float a=(x-960.f)/960.f,b=(y-540.f)/540.f;
     float c=cyber_curve_amount(curvature);
     if(c==0.f){*px=x;*py=y;return;}
-    float strength=fabsf(c),lon=a*.95f*strength,lat=b*.54f*strength;
+    float strength=fabsf(c),vstrength=vertical<0?0.f:vertical>150?1.5f:vertical*.01f;
+    float lon=a*.95f*strength,lat=b*.54f*strength*vstrength;
     float camera=c<0.f?-.45f*strength:.18f*strength;
     float z=cosf(lon)*cosf(lat)-camera;
     float nx=sinf(.95f*strength)/(cosf(.95f*strength)-camera);
-    float ny=sinf(.54f*strength)/(cosf(.54f*strength)-camera);
     *px=960.f+960.f*(sinf(lon)*cosf(lat)/z)/nx;
-    *py=540.f+540.f*(sinf(lat)/z)/ny;
+    if(vstrength==0.f)*py=y;
+    else {float ny=sinf(.54f*strength*vstrength)/(cosf(.54f*strength*vstrength)-camera);*py=540.f+540.f*(sinf(lat)/z)/ny;}
 }
-static inline void cyber_project_basis(float x,float y,int curvature,
+static inline void cyber_project_xy(float x,float y,int curvature,float *px,float *py){
+    cyber_project_xy_v(x,y,curvature,100,px,py);
+}
+static inline void cyber_project_basis_v(float x,float y,int curvature,int vertical,
                                        float *xx,float *xy,float *yx,float *yy){
     const float d=.5f;float ax,ay,bx,by;
-    cyber_project_xy(x-d,y,curvature,&ax,&ay);
-    cyber_project_xy(x+d,y,curvature,&bx,&by);
+    cyber_project_xy_v(x-d,y,curvature,vertical,&ax,&ay);
+    cyber_project_xy_v(x+d,y,curvature,vertical,&bx,&by);
     *xx=bx-ax;*xy=by-ay;
-    cyber_project_xy(x,y-d,curvature,&ax,&ay);
-    cyber_project_xy(x,y+d,curvature,&bx,&by);
+    cyber_project_xy_v(x,y-d,curvature,vertical,&ax,&ay);
+    cyber_project_xy_v(x,y+d,curvature,vertical,&bx,&by);
     *yx=bx-ax;*yy=by-ay;
+}
+static inline void cyber_project_basis(float x,float y,int curvature,float *xx,float *xy,float *yx,float *yy){
+    cyber_project_basis_v(x,y,curvature,100,xx,xy,yx,yy);
 }
 /* Experimental perspective surfaces.  They are intentionally separate from
  * cyber_project_xy: projection 0 remains the unchanged 0948 reference. */

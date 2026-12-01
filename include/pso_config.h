@@ -17,6 +17,7 @@ typedef struct {
        remain readable; the Cyber renderer uses one PSO reference projection. */
     int projection, vertical_fov, camera_depth, sphere_radius, angular_coverage;
     int glyph_scale, grid_ratio, projection_preset;
+    int vertical_curvature;
 } PsoCyberSettings;
 PsoCyberSettings pso_cyber_defaults(void);
 

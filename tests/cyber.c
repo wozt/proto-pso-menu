@@ -8,6 +8,10 @@ int main(void){
     p=cyber_phase(.999999,80,2);assert(p.alpha>.999f&&p.next==1);
     float x,y;cyber_project_xy(960,540,-80,&x,&y);assert(x==960&&y==540);
     cyber_project_xy(640,320,0,&x,&y);assert(fabsf(x-640)<.001f&&fabsf(y-320)<.001f);
+    float v0x,v0y,v150x,v150y;
+    cyber_project_xy_v(1450,80,-100,0,&v0x,&v0y);
+    cyber_project_xy_v(1450,80,-100,150,&v150x,&v150y);
+    assert(fabsf(v0y-80)<.01f&&v150y<v0y&&isfinite(v150x));
     cyber_project_xy(970,540,-100,&x,&y);float concave_near=x-960;
     cyber_project_xy(1910,540,-100,&x,&y);float concave_edge=x-960;
     assert(concave_edge/950.f>concave_near/10.f);

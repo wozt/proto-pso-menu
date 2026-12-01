@@ -18,7 +18,7 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
     [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 3},
-    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference projection; changes apply live.", 11},
+    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference projection; changes apply live.", 12},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
@@ -283,7 +283,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
             STEP("Density %",cyber.grid_ratio,0,100,5);s->cyber.cell=80-s->cyber.grid_ratio*56/100;
             int curvature=-s->cyber.curvature;
-            pso_next_widget_id(p,pso_widget_id_from_string("Curvature %"));pso_stepper(p,row(&layout),"Curvature %",&curvature,0,100,5);s->cyber.curvature=-curvature;
+            pso_next_widget_id(p,pso_widget_id_from_string("Curvature %"));pso_stepper(p,row(&layout),"Curvature %",&curvature,0,150,5);s->cyber.curvature=-curvature;
+            STEP("Vertical curvature %",cyber.vertical_curvature,0,150,5);
             STEP("Glyph size %",cyber.glyph_scale,0,100,5);
             STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
             STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);
