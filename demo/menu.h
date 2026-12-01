@@ -51,6 +51,7 @@ typedef struct {
 } DemoMenu;
 
 bool demo_preset(DemoMenu *s,bool save);
+bool demo_preset_startup(DemoMenu *s);
 bool demo_sweetspot(DemoMenu *s, bool has_gl);
 bool demo_reset_appearance(DemoMenu *s);
 bool demo_reset_tuning(DemoMenu *s);

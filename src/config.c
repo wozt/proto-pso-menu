@@ -24,6 +24,10 @@ static const Field fields[] = {
     FIELD(fx.roll_speed,1,40), FIELD(fx.breathing,0,100), FIELD(fx.dropout,0,10), FIELD(fx.dropout_rate,1,50),
     FIELD(fx.quality,2,8), FIELD(pattern,0,2), FIELD(brightness,0,100)
 };
+static const Field frame_fields[] = {
+    FIELD(frame_style,0,3), FIELD(frame_width,2,24), FIELD(frame_shadow_depth,0,64),
+    FIELD(frame_shadow,0,100), FIELD(frame_highlight,0,100)
+};
 #undef FIELD
 
 static int *field_value(PsoConfig *c, const Field *f) { return (int *)((char *)c + f->offset); }
@@ -45,8 +49,11 @@ bool pso_config_load_path(const char *path, PsoConfig *out) {
     char header[32] = {0};
     bool v1 = !fgets(header, sizeof header, f) || !strcmp(header, "PSO_RETRO_PRESET_V1\n");
     if (v1 && strcmp(header, "PSO_RETRO_PRESET_V1\n")) { fclose(f); return false; }
-    if (!v1 && strcmp(header, "PSO_RETRO_PRESET_V2\n")) { fclose(f); return false; }
+    bool v3 = !strcmp(header, "PSO_RETRO_PRESET_V3\n");
+    if (!v1 && !v3 && strcmp(header, "PSO_RETRO_PRESET_V2\n")) { fclose(f); return false; }
     PsoConfig candidate = *out;
+    candidate.frame_style=0;candidate.frame_width=6;candidate.frame_shadow_depth=0;
+    candidate.frame_shadow=0;candidate.frame_highlight=100;
     size_t n = sizeof fields / sizeof fields[0] - (v1 ? 2 : 0);
     bool ok = true;
     for (size_t i = 0; ok && i < n; ++i) ok = read_value(f, &fields[i], field_value(&candidate, &fields[i]));
@@ -54,8 +61,11 @@ bool pso_config_load_path(const char *path, PsoConfig *out) {
         Field extra[] = {{"crt",offsetof(PsoConfig,crt),0,1},{"tuned",offsetof(PsoConfig,tuned),0,1},{"grid",offsetof(PsoConfig,grid),0,1}};
         for (size_t i=0; ok && i<3; ++i) { int value; ok=read_value(f,&extra[i],&value); if(ok) *(bool *)((char *)&candidate+extra[i].offset)=value!=0; }
     }
+    if (v3) for (size_t i=0; ok && i<sizeof frame_fields/sizeof frame_fields[0]; ++i)
+        ok=read_value(f,&frame_fields[i],field_value(&candidate,&frame_fields[i]));
     if (ok && fgetc(f) != EOF) ok = false;
-    if (ferror(f) || fclose(f) != 0) ok = false;
+    if (ferror(f)) ok = false;
+    if (fclose(f) != 0) ok = false;
     if (ok) *out = candidate;
     return ok;
 }
@@ -72,12 +82,19 @@ bool pso_config_load_factory(const char *directory, PsoConfig *out) {
 }
 bool pso_config_save_path(const char *path, const PsoConfig *config) {
     if (!path || !config || strlen(path) > 4088) return false;
+    for (size_t i=0;i<sizeof frame_fields/sizeof frame_fields[0];++i) {
+        const Field *field=&frame_fields[i];
+        int v=*field_value((PsoConfig *)config,field);
+        if(v<field->lo||v>field->hi)return false;
+    }
     char tmp[4096]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
     FILE *f = fopen(tmp, "w"); if (!f) return false;
-    bool ok = fputs("PSO_RETRO_PRESET_V2\n", f) >= 0;
+    bool ok = fputs("PSO_RETRO_PRESET_V3\n", f) >= 0;
     for (size_t i=0; ok && i<sizeof fields/sizeof fields[0]; ++i)
         ok = fprintf(f, "%s=%d\n", fields[i].name, *field_value((PsoConfig *)config, &fields[i])) >= 0;
     if (ok) ok = fprintf(f,"crt=%d\ntuned=%d\ngrid=%d\n",config->crt,config->tuned,config->grid) >= 0;
+    for (size_t i=0; ok && i<sizeof frame_fields/sizeof frame_fields[0]; ++i)
+        ok=fprintf(f,"%s=%d\n",frame_fields[i].name,*field_value((PsoConfig *)config,&frame_fields[i]))>=0;
     if (fclose(f) != 0) ok = false;
     if (ok && rename(tmp,path) == 0) return true;
     remove(tmp); return false;

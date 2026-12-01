@@ -7,8 +7,16 @@ int main(int argc,char **argv){
     assert(c.opacity==88&&c.red==5&&c.green==38&&c.blue==47);
     assert(c.gamma==130&&c.crt&&c.tuned&&!c.grid);
     assert(c.fx.bloom==45&&c.fx.breathing==80&&c.fx.quality==4);
+    assert(c.frame_style==0&&c.frame_width==6&&c.frame_shadow_depth==0&&c.frame_shadow==0&&c.frame_highlight==100);
+    c.frame_style=2;c.frame_width=6;c.frame_shadow_depth=48;c.frame_shadow=75;c.frame_highlight=100;
     PsoConfig old=c; assert(!pso_config_load_path("/does/not/exist",&c)); assert(!memcmp(&old,&c,sizeof c));
     char named[256];assert(pso_config_named_path(named,sizeof named,".","Player 1"));assert(!pso_config_named_path(named,sizeof named,".","../unsafe"));
     assert(pso_config_save_named(".","Player 1",&c));PsoConfig profile={0};assert(pso_config_load_named(".","Player 1",&profile));assert(!memcmp(&c,&profile,sizeof c));assert(remove(named)==0);
+    assert(profile.frame_style==2&&profile.frame_shadow_depth==48&&profile.frame_shadow==75);
+    assert(profile.fx.breathing==80);
+    assert(pso_config_load_path(argv[1],&profile));
+    assert(profile.frame_style==0&&profile.frame_shadow==0&&profile.frame_shadow_depth==0);
+    assert(profile.frame_width==6&&profile.frame_highlight==100);
+    c.frame_width=99;assert(!pso_config_save_path("invalid-frame.conf",&c));
     return 0;
 }

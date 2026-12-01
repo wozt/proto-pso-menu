@@ -9,6 +9,5 @@ can use `pso_panel_styled` for individual panels without changing global state.
 The demo exposes these controls in Appearance / Frame geometry. Original
 recessed preset is an approximation of the supplied reference, not a measured
 pixel-perfect match. Reset frame returns to the previous double-cyan design.
-New frame controls are session-only; V1/V2 files and canonical Sweet Spot are
-unchanged. Restoring Sweet Spot or resetting appearance also resets the new
+Frame controls are saved in V3 named profiles; V1/V2 files and the canonical Sweet Spot remain readable and unchanged. Restoring Sweet Spot or resetting appearance also resets the new
 frame controls. All drawing uses SDL, including on Legacy builds.

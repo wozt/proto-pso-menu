@@ -1,7 +1,3 @@
-# Full configuration (V2)
+# Full configuration (V3)
 
-Save full configuration writes `retro-preset-v2.conf` in SDL_GetPrefPath("wozt", "proto-pso-menu"). It includes every persistent Display, Appearance, CRT and Retro FX setting, including profile and CRT enable state, pattern, grid and signal level. Gallery demo counters, focus, menu visibility and transient animation state are not settings.
-
-Load full configuration reads V2, or falls back to V1 if V2 does not exist. V1 remains untouched. For migration, load V1 then save V2. Missing V1 display/profile fields retain current values. Invalid files are rejected without modifying state. Shader loading failures keep the original profile. Startup still uses the Sweet Spot; loading is manual.
-
-Mouse wheel adjusts steppers/sliders, scrolls lists and changes dropdown selection. Click dropdown items to select; click outside to dismiss. Click slider track or stepper arrows to adjust.
+Main > Profiles saves and loads Player 1, Player 2 or Guest under SDL_GetPrefPath("wozt", "proto-pso-menu"). The V3 format adds frame style, width, shadow depth, inner shadow and edge highlight to all existing persistent visual settings. The last successfully saved or loaded profile is selected at startup (Player 1 is the default). Older V1/V2 profiles are accepted with the original frame defaults; saving upgrades the selected profile to V3. The canonical Sweet Spot remains V2 and unchanged. Restore Sweet Spot does not overwrite a saved profile. Navigation, resolution selected by CLI, gallery data and transient animation state are not persisted. Beam Breathing is intentionally unchanged.

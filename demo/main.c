@@ -155,7 +155,7 @@ int main(int argc, char **argv)
     } else if (!gl_smoke && !smoke) {
         /* V1 does not store the profile flag; retain the Tunable default. */
         s.tuned = true;
-        bool loaded = demo_preset(&s,false);
+        bool loaded = demo_preset_startup(&s);
         /* V2 restores the requested profile, even when CRT is disabled. */
         bool profile_ok = !s.tuned || demo_menu_profile(&s,gl,s.tuned);
         if (loaded) {

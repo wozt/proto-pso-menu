@@ -13,7 +13,7 @@ typedef enum {
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
 static const PageInfo pages[PAGE_COUNT] = {
-    [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 5},
+    [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 6},
     [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 4},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
@@ -49,7 +49,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_INSTABILITY] = {"SIGNAL INSTABILITY", "Instability", "Keep distortions low for a readable UI.", 7},
     [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
     [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
-    [FX_PRESETS] = {"PRESETS & QUALITY", "Presets", "Save or load all display, appearance and CRT settings.", 6},
+    [FX_PRESETS] = {"PROFILES", "Profiles", "Save or load all display, appearance and CRT settings.", 6},
     [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 7},
     [EXTRA_INPUT] = {"TEXT EDITORS", "Editors", "Enter activates; Escape exits. Notes support newlines.", 0},
     [EXTRA_DATA] = {"DATA WIDGETS", "Data", "Left/right selects; Enter activates. Wheel scrolls.", 2},
@@ -223,6 +223,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Display", DISPLAY);
             OPEN("Appearance", APPEARANCE);
             OPEN("CRT effects", CRT);
+            OPEN("Profiles", FX_PRESETS);
             OPEN("Widget gallery", GALLERY);
             OPEN("Quit", QUIT);
             break;
@@ -563,7 +564,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Color & optics",FX_COLOR);
             OPEN("Glass & raster",FX_GLASS);
             OPEN("Signal instability",FX_INSTABILITY);
-            OPEN("Presets & quality",FX_PRESETS);
+            if(pso_button(p,row(&layout),"Reset extra effects"))pso_retro_defaults(&s->fx);
             RETURN();
             break;
         case FX_LIGHT:
@@ -663,12 +664,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(pso_button(p,row(&layout),"Save full configuration"))s->preset_status=demo_preset(s,true)?"Preset saved":"Save failed";
             if(pso_button(p,row(&layout),"Load full configuration")) {
                 if(demo_preset(s,false)) {
-                    s->crt=s->crt&&gl!=NULL;
                     bool ok=demo_menu_profile(s,gl,s->tuned);
                     s->preset_status=ok?"Configuration loaded":"Loaded; original fallback";
                 } else s->preset_status="Load failed";
             }
-            if(pso_button(p,row(&layout),"Reset extra effects"))pso_retro_defaults(&s->fx);
+            STEP("FX quality divisor",fx.quality,2,8,1);
             if(pso_button(p,row(&layout),"Restore Sweet Spot")){
                 if(demo_sweetspot(s,gl!=NULL)) { demo_menu_profile(s,gl,s->tuned);s->preset_status="Sweet Spot restored"; }
                 else s->preset_status="Sweet Spot unavailable";
@@ -690,11 +690,17 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 pso_text(p,1310,516,"Jitter works in all modes");
             else pso_text(p,1310,516,"F2: CRT   F3: profile");
         }
-        if(page>=FX_ROOT && page<=FX_PRESETS){
+        if(page==FX_PRESETS){
+            inspector(p,"PROFILE STATUS");
+            pso_text_ellipsis(p,(SDL_Rect){1310,392,532,48},s->preset_status,PSO_TEXT_LEFT);
+            pso_text_ellipsis(p,(SDL_Rect){1310,454,532,48},"Frame and shadow settings included",PSO_TEXT_LEFT);
+            pso_text_ellipsis(p,(SDL_Rect){1310,516,532,48},"Last used profile loads at startup",PSO_TEXT_LEFT);
+        }
+        if(page>=FX_ROOT && page<FX_PRESETS){
             inspector(p,"RETRO FX STATUS");
             pso_text(p,1310,392,s->crt&&s->tuned?"Tunable active":"Requires Tunable CRT");
             pso_text(p,1310,454,pso_retro_active(&s->fx)?"Extra FX enabled":"Sweet Spot bypass");
-            pso_text(p,1310,516,page==FX_PRESETS?s->preset_status:"F2: CRT   F3: profile");
+            pso_text(p,1310,516,"F2: CRT   F3: profile");
         }
         if (page != MAIN && !(page==EXTRA_DIALOGS&&s->dialog_kind) && pso_back(p)) back=true;
     } else {

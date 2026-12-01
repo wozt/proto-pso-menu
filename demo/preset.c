@@ -1,6 +1,7 @@
 #include "menu.h"
 #include "pso_config.h"
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -31,6 +32,8 @@ static void export_config(const DemoMenu *s,PsoConfig *c)
         .scan=s->scan,.mask=s->mask,.jitter=s->jitter,.cross=s->cross,.frequency=s->frequency,.softness=s->softness,
         .lines=s->lines,.sharpness=s->sharpness,.warp_x=s->warp_x,.warp_y=s->warp_y,.vignette=s->vignette,
         .corner=s->corner,.gamma=s->gamma,.phosphor=s->phosphor,.compensation=s->compensation,.flicker=s->flicker,
+        .frame_style=s->frame_style,.frame_width=s->frame_width,.frame_shadow_depth=s->frame_shadow_depth,
+        .frame_shadow=s->frame_shadow,.frame_highlight=s->frame_highlight,
         .fx=s->fx,.pattern=s->pattern,.brightness=s->brightness,.crt=s->crt,.tuned=s->tuned,.grid=s->grid};
 }
 static void import_config(DemoMenu *s,const PsoConfig *c)
@@ -40,6 +43,8 @@ static void import_config(DemoMenu *s,const PsoConfig *c)
     s->scan=c->scan;s->mask=c->mask;s->jitter=c->jitter;s->cross=c->cross;s->frequency=c->frequency;s->softness=c->softness;
     s->lines=c->lines;s->sharpness=c->sharpness;s->warp_x=c->warp_x;s->warp_y=c->warp_y;s->vignette=c->vignette;
     s->corner=c->corner;s->gamma=c->gamma;s->phosphor=c->phosphor;s->compensation=c->compensation;s->flicker=c->flicker;
+    s->frame_style=c->frame_style;s->frame_width=c->frame_width;s->frame_shadow_depth=c->frame_shadow_depth;
+    s->frame_shadow=c->frame_shadow;s->frame_highlight=c->frame_highlight;
     s->fx=c->fx;s->pattern=c->pattern;s->brightness=c->brightness;s->crt=c->crt;s->tuned=c->tuned;s->grid=c->grid;
 }
 static bool user_path(char *path,size_t size,const char *name)
@@ -47,6 +52,25 @@ static bool user_path(char *path,size_t size,const char *name)
     char *directory=SDL_GetPrefPath("wozt","proto-pso-menu");if(!directory)return false;
     int n=snprintf(path,size,"%s%s",directory,name);SDL_free(directory);
     return n>=0&&(size_t)n<size;
+}
+static bool remember_slot(int slot)
+{
+    char path[4096],tmp[4096];
+    if(!user_path(path,sizeof path,"active-profile")||!user_path(tmp,sizeof tmp,"active-profile.tmp"))return false;
+    FILE *f=fopen(tmp,"w");if(!f)return false;
+    bool ok=fprintf(f,"%d\n",slot)>0;
+    if(fclose(f)!=0)ok=false;
+    if(ok&&rename(tmp,path)==0)return true;
+    remove(tmp);return false;
+}
+bool demo_preset_startup(DemoMenu *s)
+{
+    char path[4096];s->preset_slot=0;
+    if(user_path(path,sizeof path,"active-profile")) {
+        FILE *f=fopen(path,"r");
+        if(f){int slot=fgetc(f);if(slot>='0'&&slot<='2'&&fgetc(f)=='\n'&&fgetc(f)==EOF)s->preset_slot=slot-'0';fclose(f);}
+    }
+    return demo_preset(s,false);
 }
 bool demo_preset(DemoMenu *s,bool save)
 {
@@ -56,13 +80,20 @@ bool demo_preset(DemoMenu *s,bool save)
     int slot=s->preset_slot;if(slot<0||slot>2)slot=0;
     PsoConfig c;export_config(s,&c);
     bool ok=save?pso_config_save_named(directory,profiles[slot],&c):pso_config_load_named(directory,profiles[slot],&c);
-    if(!ok&&!save) {
+    char named[4096];
+    bool missing=false;
+    if(!ok&&!save&&slot==0&&pso_config_named_path(named,sizeof named,directory,profiles[slot])) {
+        FILE *probe=fopen(named,"r");if(probe)fclose(probe);else missing=errno==ENOENT;
+    }
+    if(missing) {
         ok=user_path(v2,sizeof v2,"retro-preset-v2.conf")&&user_path(v1,sizeof v1,"retro-preset-v1.conf")&&
            (pso_config_load_path(v2,&c)||pso_config_load_path(v1,&c));
     }
     SDL_free(directory);
     if(!ok)return false;
-    import_config(s,&c);s->fx.power_cycle=false;s->fx.power_start=0;return true;
+    import_config(s,&c);s->fx.power_cycle=false;s->fx.power_start=0;
+    if(!remember_slot(slot))fprintf(stderr,"[Preset] Could not remember active profile\n");
+    return true;
 }
 bool demo_sweetspot(DemoMenu *s,bool has_gl)
 {
