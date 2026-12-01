@@ -26,6 +26,13 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_text_entry` binds a `PsoTextBuffer` to a single-line focusable field;
   the host passes raw SDL text/IME events to `pso_text_entry_event` while it is
   active. Numeric entries use the provided numeric validator.
+- Text areas use the same controller/remote virtual-keyboard request path via
+  their embedded `PsoTextEntry`; hosts can consume it with
+  `pso_text_entry_take_virtual_request(&area.entry)` and use a transactional
+  session. The demo applies this pattern to search, numeric, multiline and
+  modal text/color inputs.
+- `pso_filter_indices` matches UTF-8 case-insensitively and folds common Latin
+  accents, so `cafe` finds `Café` without allocating temporary strings.
 - `pso_virtual_keyboard` is one focusable, gamepad/remote-navigable keyboard
   with QWERTY, AZERTY, numeric, upper/lowercase, symbols, backspace, space,
   confirm and cancel controls.

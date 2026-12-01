@@ -8,7 +8,11 @@ int main(void){
     assert(pso_filter_indices(items,6,"missing",indices,6)==0);
     assert(pso_filter_indices(items,6,"vid",indices,1)==1&&indices[0]==0);
     assert(pso_filter_indices(items,6,"vid",NULL,6)==0);
-    const char *utf[]={"Écran","écran"};assert(pso_filter_indices(utf,2,"écran",indices,6)==1&&indices[0]==1);
+    const char *utf[]={"Écran","ecran","Café","CAFÉ","garçon","naïve"};
+    assert(pso_filter_indices(utf,6,"ecran",indices,6)==2&&indices[0]==0&&indices[1]==1);
+    assert(pso_filter_indices(utf,6,"cafe",indices,6)==2&&indices[0]==2&&indices[1]==3);
+    assert(pso_filter_indices(utf,6,"garcon",indices,6)==1&&indices[0]==4);
+    assert(pso_filter_indices(utf,6,"NAIVE",indices,6)==1&&indices[0]==5);
     assert(SDL_Init(SDL_INIT_VIDEO)==0);
     SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,800,600,32,SDL_PIXELFORMAT_RGBA32);assert(surface);
     SDL_Renderer *renderer=SDL_CreateSoftwareRenderer(surface);assert(renderer);

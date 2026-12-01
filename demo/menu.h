@@ -22,6 +22,7 @@ typedef struct {
     PsoTextBuffer search_buffer, numeric_buffer, notes_buffer;
     PsoTextEntry search_entry, numeric_entry;
     PsoTextArea notes_area;
+    PsoVirtualKeyboardSession extra_session;
     PsoFileBrowser browser;
     PsoToastQueue toasts;
     SDL_Color preview_color;
@@ -36,6 +37,7 @@ typedef struct {
     PsoModal modal;
     PsoTextEntry dialog_entry;
     PsoTextBuffer dialog_buffer;
+    PsoVirtualKeyboardSession dialog_session;
     char dialog_draft[128], dialog_value[128];
     SDL_Color dialog_color;
 

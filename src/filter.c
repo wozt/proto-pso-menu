@@ -3,13 +3,46 @@
 #include <string.h>
 #include <stdio.h>
 
-static unsigned char fold_ascii(unsigned char c){return c>='A'&&c<='Z'?(unsigned char)(c-'A'+'a'):c;}
+static uint32_t utf8_next(const char **text)
+{
+    const unsigned char *s=(const unsigned char *)*text;
+    uint32_t value=*s++;
+    if(value<0x80){*text=(const char *)s;return value;}
+    int extra=value>=0xf0?3:value>=0xe0?2:value>=0xc0?1:0;
+    if(!extra){*text=(const char *)s;return value;}
+    value&=(1u<<(6-extra))-1;
+    for(int i=0;i<extra;i++){
+        if((s[i]&0xc0)!=0x80){*text=(const char *)s;return *(s-1);}
+        value=(value<<6)|(s[i]&0x3f);
+    }
+    *text=(const char *)(s+extra);return value;
+}
+/* Keep matching allocation-free while covering the Latin letters used by the
+ * UI and common French/European list labels. */
+static uint32_t fold_latin(uint32_t c)
+{
+    if(c>='A'&&c<='Z')return c-'A'+'a';
+    switch(c){
+    case 0x00c0:case 0x00c1:case 0x00c2:case 0x00c3:case 0x00c4:case 0x00c5:
+    case 0x00e0:case 0x00e1:case 0x00e2:case 0x00e3:case 0x00e4:case 0x00e5:return 'a';
+    case 0x00c7:case 0x00e7:return 'c';
+    case 0x00c8:case 0x00c9:case 0x00ca:case 0x00cb:case 0x00e8:case 0x00e9:case 0x00ea:case 0x00eb:return 'e';
+    case 0x00cc:case 0x00cd:case 0x00ce:case 0x00cf:case 0x00ec:case 0x00ed:case 0x00ee:case 0x00ef:return 'i';
+    case 0x00d1:case 0x00f1:return 'n';
+    case 0x00d2:case 0x00d3:case 0x00d4:case 0x00d5:case 0x00d6:case 0x00d8:
+    case 0x00f2:case 0x00f3:case 0x00f4:case 0x00f5:case 0x00f6:case 0x00f8:return 'o';
+    case 0x00d9:case 0x00da:case 0x00db:case 0x00dc:case 0x00f9:case 0x00fa:case 0x00fb:case 0x00fc:return 'u';
+    case 0x00dd:case 0x00fd:case 0x00ff:return 'y';
+    default:return c;
+    }
+}
 static bool contains_folded(const char *text,const char *query){
     if(!text||!query)return false;
     if(!*query)return true;
-    for(;*text;++text){const unsigned char *a=(const unsigned char *)text,*b=(const unsigned char *)query;
-        while(*a&&*b&&fold_ascii(*a)==fold_ascii(*b)){++a;++b;}
+    for(const char *start=text;*start;){const char *a=start,*b=query;
+        while(*a&&*b&&fold_latin(utf8_next(&a))==fold_latin(utf8_next(&b))){}
         if(!*b)return true;
+        utf8_next(&start);
     }return false;
 }
 int pso_filter_indices(const char *const *items,int count,const char *query,int *indices,int capacity){

@@ -34,8 +34,8 @@ int pso_text_dialog(Pso *p,SDL_Rect r,const char *title,PsoTextEntry *entry,PsoT
 int pso_color_dialog(Pso *p,SDL_Rect r,SDL_Color *draft,PsoTextEntry *hex_entry,PsoTextBuffer *hex,bool hsv);
 /* Returns selected zero-based item, -1 while open, -2 on cancel. */
 int pso_context_menu(Pso *p,SDL_Rect r,const char *const *items,int count);
-/* ASCII case-insensitive substring matching; non-ASCII UTF-8 bytes match exactly.
- * Returns the number of indices written, in original order (up to capacity). */
+/* Case- and Latin-accent-insensitive UTF-8 substring matching. Returns the
+ * number of indices written, in original order (up to capacity). */
 int pso_filter_indices(const char *const *items,int count,const char *query,int *indices,int capacity);
 #define PSO_FILTER_CAPACITY 4096
 /* Initialize once at a stable address; buffer points into caller-owned storage.
