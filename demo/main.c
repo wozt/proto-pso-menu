@@ -463,7 +463,8 @@ int main(int argc, char **argv)
         }
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
-        draw_pattern(r,&s,&cyber,SDL_GetTicks()/1000.0);
+        /* Comparison captures must use an identical glyph phase. */
+        draw_pattern(r,&s,&cyber,capture?0.0:SDL_GetTicks()/1000.0);
         if(capture){
             SDL_Surface *shot=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
             if(!shot||SDL_RenderReadPixels(r,NULL,SDL_PIXELFORMAT_RGBA32,shot->pixels,shot->pitch)<0||SDL_SaveBMP(shot,args.cyber_capture)<0){if(shot)SDL_FreeSurface(shot);goto cleanup;}
