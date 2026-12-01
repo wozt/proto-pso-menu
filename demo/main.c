@@ -131,12 +131,22 @@ int main(int argc, char **argv)
     DemoMenu s;
     demo_menu_init(&s,gl!=NULL);
     s.render_height=args.h;
-    /* Keep --gl-smoke on the original shader; normal startup uses the preset. */
+    /* Smoke tests must remain deterministic and ignore user configuration. */
     if (tuned_smoke || fx_smoke) {
         if (!demo_menu_profile(&s,gl,true)) goto cleanup;
-    } else if (gl && !gl_smoke) {
-        /* If tuning fails, demo_menu_profile preserves the original shader. */
-        demo_menu_profile(&s,gl,true);
+    } else if (gl && !gl_smoke && !smoke) {
+        /* V1 does not store the profile flag; retain the Tunable default. */
+        s.tuned = true;
+        bool loaded = demo_preset(&s,false);
+        /* V2 restores the requested profile, even when CRT is disabled. */
+        bool profile_ok = demo_menu_profile(&s,gl,s.tuned);
+        if (loaded) {
+            s.preset_status = profile_ok ? "Configuration loaded" : "Loaded; original fallback";
+            fprintf(stderr,"[Preset] %s\n",s.preset_status);
+        } else {
+            s.preset_status = "Using Sweet Spot defaults";
+            fprintf(stderr,"[Preset] No valid saved configuration; using defaults\n");
+        }
     }
     if(fx_smoke){s.fx.bloom=30;s.fx.persistence=40;s.fx.halation=20;s.fx.noise=10;s.fx.rgb=20;s.fx.glow=10;s.fx.sync=10;s.fx.ghost=10;s.fx.bleed=10;s.fx.flicker=2;s.fx.ambient=10;s.fx.reflection=10;s.fx.mask=10;s.fx.interlace=10;s.fx.roll=10;s.fx.breathing=10;s.fx.dropout=10;}
     int frames=0;
