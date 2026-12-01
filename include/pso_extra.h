@@ -1,0 +1,45 @@
+#ifndef PSO_EXTRA_H
+#define PSO_EXTRA_H
+#include "psomenu.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Caller-owned selection. Tables accept row-major cells; only visible rows draw. */
+bool pso_table(Pso *p, SDL_Rect r, const char *const *headers, int columns,
+               const char *const *cells, int rows, PsoList *state);
+/* Expanded state is caller-owned; nodes are in preorder with depth >= 0. */
+typedef struct { const char *label; int depth; bool branch; bool expanded; } PsoTreeNode;
+bool pso_tree(Pso *p, SDL_Rect r, PsoTreeNode *nodes, int count, PsoList *state);
+bool pso_icon_grid(Pso *p, SDL_Rect r, const char *const *labels,
+                   SDL_Texture *const *images, int count, int columns, PsoList *state);
+void pso_log_view(Pso *p, SDL_Rect r, const char *const *lines, int count, PsoScrollView *scroll);
+/* Click selected header again to collapse; -1 means no open section. */
+bool pso_accordion(Pso *p, SDL_Rect r, const char *const *labels, int count, int *expanded);
+/* Color values are independent from global theme and CRT configuration. */
+void pso_rgb_to_hsv(SDL_Color c, int *h, int *s, int *v);
+SDL_Color pso_hsv_to_rgb(int h, int s, int v, Uint8 alpha);
+bool pso_color_picker(Pso *p, SDL_Rect r, SDL_Color *color, bool hsv);
+bool pso_color_parse_hex(const char *text, SDL_Color *out);
+void pso_graph(Pso *p, SDL_Rect r, const float *samples, int count, float lo, float hi, bool bars, SDL_Color color);
+void pso_gauge(Pso *p, SDL_Rect r, float fraction, SDL_Color color);
+void pso_vu_meter(Pso *p, SDL_Rect r, float fraction);
+/* Modal helpers must be drawn instead of the host's interactive background. */
+bool pso_message(Pso *p, SDL_Rect r, const char *title, const char *message);
+int pso_progress_dialog(Pso *p, SDL_Rect r, const char *title, float progress, bool cancellable);
+/* Toast strings are copied; caller owns queue. */
+#define PSO_TOAST_CAPACITY 4
+typedef struct { char text[PSO_TOAST_CAPACITY][160]; double until[PSO_TOAST_CAPACITY]; int count; } PsoToastQueue;
+void pso_toast_push(PsoToastQueue *q, const char *text, double now, double duration);
+void pso_toasts(Pso *p, SDL_Rect r, PsoToastQueue *q, double now);
+/* POSIX directory browser; no file mutations. Explicit refresh on navigation. */
+#define PSO_FILE_CAPACITY 256
+#define PSO_PATH_CAPACITY 1024
+typedef struct { char name[256]; bool directory; } PsoFileItem;
+typedef struct { char path[PSO_PATH_CAPACITY], result[PSO_PATH_CAPACITY]; PsoFileItem items[PSO_FILE_CAPACITY]; int count; PsoList list; bool directories_only, truncated; } PsoFileBrowser;
+bool pso_file_browser_open(PsoFileBrowser *b, const char *path, bool directories_only);
+/* Returns 1 on selection, -1 on cancel, 0 otherwise. */
+int pso_file_browser(Pso *p, SDL_Rect r, PsoFileBrowser *b);
+#ifdef __cplusplus
+}
+#endif
+#endif

@@ -7,7 +7,7 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
@@ -26,7 +26,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [ANALOG]       = {"ANALOG EFFECTS", "Analog", "Jitter is rare. Flicker is Tunable only.", 3},
     [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 8},
     [LAYOUTS]      = {"LAYOUT & SCROLL", "Layout", "Wheel over content; drag the scrollbar thumb.", 0},
-    [TEXT_INPUT]   = {"TEXT INPUT", "Text input", "Enter edits; use the on-screen keyboard with a remote.", 2},
+    [TEXT_INPUT]   = {"TEXT INPUT", "Text input", "Enter edits; use the on-screen keyboard with a remote.", 3},
     [EXTENDED]     = {"EXTENDED CONTROLS", "Extended", "Selection, display and host-owned image widgets.", 0},
     [BASIC]        = {"BASIC CONTROLS", "Basic", "Left/right adjust. Enter activates.", 5},
     [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
@@ -49,6 +49,13 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
     [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
     [FX_PRESETS] = {"PRESETS & QUALITY", "Presets", "Save or load all display, appearance and CRT settings.", 6},
+    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 7},
+    [EXTRA_INPUT] = {"TEXT EDITORS", "Editors", "Enter activates; Escape exits. Notes support newlines.", 0},
+    [EXTRA_DATA] = {"DATA WIDGETS", "Data", "Left/right selects; Enter activates. Wheel scrolls.", 2},
+    [EXTRA_COLOR] = {"COLOR PICKER", "Color", "Edit preview color without changing the saved CRT preset.", 2},
+    [EXTRA_GRAPHS] = {"GRAPH & GAUGE", "Graphs", "Change level; live graphs and meter follow it.", 3},
+    [EXTRA_DIALOGS] = {"MESSAGES & TOASTS", "Messages", "Messages temporarily replace interactive controls.", 7},
+    [EXTRA_FILES] = {"FILE BROWSER", "Files", "Select a directory to open it. No files are modified.", 0},
 };
 
 void demo_menu_init(DemoMenu *s, bool has_gl)
@@ -64,6 +71,16 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     pso_virtual_keyboard_init(&s->text_keyboard,PSO_KEYBOARD_QWERTY);
     s->text_keyboard.open=false;
     pso_range_slider_init(&s->gallery_range);
+    pso_scroll_view_init(&s->log_scroll);
+    pso_text_buffer_init(&s->search_buffer,s->search_storage,sizeof s->search_storage,0);
+    SDL_strlcpy(s->numeric_storage,"42",sizeof s->numeric_storage);
+    pso_text_buffer_init(&s->numeric_buffer,s->numeric_storage,sizeof s->numeric_storage,0);
+    SDL_strlcpy(s->notes_storage,"PSO Menu\nMultiline notes\nType or select text with the mouse.",sizeof s->notes_storage);
+    pso_text_buffer_init(&s->notes_buffer,s->notes_storage,sizeof s->notes_storage,0);
+    pso_text_entry_init(&s->search_entry,false);pso_text_entry_init(&s->numeric_entry,false);pso_text_area_init(&s->notes_area);
+    s->preview_color=(SDL_Color){108,224,91,255};s->accordion=-1;
+    PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
+    memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
     s->gallery_extended_open=true;
@@ -76,13 +93,22 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
 
 bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
 {
-    if (!s || !event || pso_nav_page(&s->nav)!=TEXT_INPUT) return false;
-    return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
+    if (!s || !event) return false;
+    int page=pso_nav_page(&s->nav);
+    if(page==TEXT_INPUT)return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
+    if(page==EXTRA_INPUT){
+        if(s->search_entry.active)return pso_text_entry_event(&s->search_entry,&s->search_buffer,event,NULL,NULL);
+        if(s->numeric_entry.active)return pso_text_entry_event(&s->numeric_entry,&s->numeric_buffer,event,pso_text_validate_number,NULL);
+        return pso_text_area_event(&s->notes_area,&s->notes_buffer,event);
+    }
+    return false;
 }
 
 bool demo_menu_text_active(const DemoMenu *s)
 {
-    return s && pso_nav_page(&s->nav)==TEXT_INPUT && s->text_entry.active;
+    if(!s||!s->visible)return false;
+    int page=pso_nav_page(&s->nav);
+    return (page==TEXT_INPUT&&s->text_entry.active)||(page==EXTRA_INPUT&&(s->search_entry.active||s->numeric_entry.active||s->notes_area.entry.active));
 }
 
 void demo_menu_set_gallery_image(DemoMenu *s, SDL_Texture *texture)
@@ -303,7 +329,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Basic controls",BASIC);
             OPEN("Lists & tabs",LISTS);
             OPEN("Indicators",INDICATORS);
-            OPEN("Test dialog",DIALOG);
+            OPEN("Advanced widgets",EXTRA_ROOT);
             RETURN();
             inspector(p,"DIALOG RESULT");
             pso_text(p,1310,392,s->dialog_status);
@@ -341,19 +367,23 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             break;
         }
         case TEXT_INPUT: {
+            static const char *const layouts[]={"QWERTY","AZERTY","Numeric"};
+            pso_widget_enabled(p,!s->text_keyboard.open);
             pso_text_entry(p,row(&layout),"Name",&s->text_entry,&s->text_buffer);
+            pso_choice(p,row(&layout),"Keyboard layout",layouts,3,&s->keyboard_layout);
             if (pso_button(p,row(&layout),"Open virtual keyboard")) {
-                pso_virtual_keyboard_init(&s->text_keyboard,PSO_KEYBOARD_QWERTY);
+                pso_virtual_keyboard_init(&s->text_keyboard,(PsoKeyboardLayout)s->keyboard_layout);
                 s->text_entry.active=false;
-                pso_focus_set(p,2);
+                pso_focus_set(p,3);
                 s->text_status="Virtual keyboard open";
             }
+            pso_widget_enabled(p,true);
             if (s->text_keyboard.open) {
-                int result=pso_virtual_keyboard(p,(SDL_Rect){76,530,1000,300},
+                int result=pso_virtual_keyboard(p,(SDL_Rect){76,570,1100,280},
                                                 &s->text_keyboard,&s->text_buffer,NULL,NULL);
                 if (result!=0) {
                     s->text_status=result>0?"Keyboard confirmed":"Keyboard cancelled";
-                    pso_focus_set(p,1);
+                    pso_focus_set(p,2);
                 }
             }
             inspector(p,"TEXT STATUS");
@@ -423,6 +453,81 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_bar(p,(SDL_Rect){1410,462,430,26},1-s->gallery_level/100.f,(SDL_Color){227,221,81,255});
             pso_badge(p,(SDL_Rect){1310,520,532,56},s->gallery_level>20?"READY":"LOW",(SDL_Color){120,230,150,255});
             break;
+        case EXTRA_ROOT:
+            OPEN("Text editors",EXTRA_INPUT);
+            OPEN("Data tables / trees / grids",EXTRA_DATA);
+            OPEN("Color picker",EXTRA_COLOR);
+            OPEN("Graphs and gauges",EXTRA_GRAPHS);
+            OPEN("Dialogs and notifications",EXTRA_DIALOGS);
+            OPEN("File and directory browser",EXTRA_FILES);
+            RETURN();
+            break;
+        case EXTRA_INPUT:
+            pso_search_entry(p,(SDL_Rect){76,380,680,56},&s->search_entry,&s->search_buffer);
+            pso_numeric_entry(p,(SDL_Rect){76,448,680,56},"Number",&s->numeric_entry,&s->numeric_buffer);
+            pso_text_area(p,(SDL_Rect){76,516,680,272},&s->notes_area,&s->notes_buffer);
+            if(pso_button(p,(SDL_Rect){76,796,680,56},"Return"))back=true;
+            inspector(p,"EDITOR STATE");
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Search",s->search_storage);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Number",s->numeric_storage);
+            pso_text_wrapped(p,(SDL_Rect){1310,520,532,100},"Ctrl+A selects all. Drag to select. Home/End and arrows move the caret.",26,3);
+            break;
+        case EXTRA_DATA: {
+            static const char *const modes[]={"Table","Tree","Icons","Log","Accordion"};
+            static const char *const headers[]={"ID","Name","State"};
+            static const char *const cells[]={"01","Display","Ready","02","CRT","Ready","03","Network","Offline","04","Audio","Ready","05","Input","Ready","06","Storage","Ready","07","System","Online","08","Diagnostics","Idle","09","Video","Ready","10","Camera","Idle"};
+            static const char *const icons[]={"Video","Audio","System","Input","Network","Storage","Tools","Help"};
+            static const char *const logs[]={"[INFO] UI context ready","[INFO] Software renderer initialized","[INFO] Preset loaded","[INFO] Input adapter ready","[INFO] Display mode selected","[DEBUG] Layout measured","[DEBUG] Text cache ready","[INFO] Controller polling","[INFO] Widgets registered","[INFO] Main loop running","[DEBUG] Frame submitted","[INFO] No pending errors","[INFO] End of sample log"};
+            pso_choice(p,row(&layout),"View",modes,5,&s->data_page);RETURN();
+            SDL_Rect area={800,320,460,520};pso_panel(p,area,NULL);area=(SDL_Rect){814,340,432,482};
+            if(s->data_page==0)pso_table(p,area,headers,3,cells,10,&s->data_table);
+            if(s->data_page==1)pso_tree(p,area,s->tree_nodes,7,&s->data_tree);
+            if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=s->gallery_image;pso_icon_grid(p,area,icons,textures,8,2,&s->data_grid);}
+            if(s->data_page==3)pso_log_view(p,area,logs,13,&s->log_scroll);
+            if(s->data_page==4){static const char *const sections[]={"Display","Audio","System"};pso_accordion(p,(SDL_Rect){area.x,area.y,area.w,174},sections,3,&s->accordion);if(s->accordion>=0)pso_text_wrapped(p,(SDL_Rect){area.x+16,area.y+190,area.w-32,180},sections[s->accordion],30,4);}
+            inspector(p,"DATA PREVIEW");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Select rows with left/right and Enter. Mouse and wheel also work. Tree branches expand on activation.",26,5);
+            break;
+        }
+        case EXTRA_COLOR:
+            pso_toggle(p,row(&layout),"HSV mode",&s->color_hsv);RETURN();
+            pso_panel(p,(SDL_Rect){800,320,460,520},"COLOR CHANNELS");
+            pso_color_picker(p,(SDL_Rect){814,400,432,320},&s->preview_color,s->color_hsv);
+            inspector(p,"COLOR PREVIEW");pso_bar(p,(SDL_Rect){1310,400,532,100},1,s->preview_color);
+            break;
+        case EXTRA_GRAPHS: {
+            static const char *const graph_modes[]={"Line graph","Bar graph / histogram"};
+            pso_slider(p,row(&layout),"Level",&s->gallery_level,0,100);pso_choice(p,row(&layout),"Graph",graph_modes,2,&s->graph_mode);RETURN();
+            float samples[32];for(int i=0;i<32;i++)samples[i]=(float)s->gallery_level*(float)(i%9+2)/10.f;
+            pso_graph(p,(SDL_Rect){800,320,460,220},samples,32,0,100,s->graph_mode!=0,s->preview_color);
+            pso_gauge(p,(SDL_Rect){800,550,230,230},s->gallery_level/100.f,s->preview_color);pso_vu_meter(p,(SDL_Rect){800,796,460,32},s->gallery_level/100.f);
+            break;
+        }
+        case EXTRA_DIALOGS: {
+            if(s->dialog_kind){
+                int result=0;
+                if(s->dialog_kind==4)result=pso_progress_dialog(p,(SDL_Rect){800,330,460,300},"Progress",(float)((seconds-s->progress_start)/5),true);
+                else if(pso_message(p,(SDL_Rect){800,330,460,300},s->dialog_kind==1?"Information":s->dialog_kind==2?"Warning":"Error","Sample message; this does not change application settings."))result=1;
+                if(result){s->dialog_kind=0;pso_focus_reset(p);}
+            }else{
+                if(pso_button(p,row(&layout),"Information")){s->dialog_kind=1;pso_focus_reset(p);}
+                if(pso_button(p,row(&layout),"Warning")){s->dialog_kind=2;pso_focus_reset(p);}
+                if(pso_button(p,row(&layout),"Error")){s->dialog_kind=3;pso_focus_reset(p);}
+                if(pso_button(p,row(&layout),"Progress")){s->dialog_kind=4;s->progress_start=seconds;pso_focus_reset(p);}
+                if(pso_button(p,row(&layout),"Send toast"))pso_toast_push(&s->toasts,"Test notification",seconds,4);
+                if(pso_button(p,row(&layout),"Confirmation dialog"))next=DIALOG;
+                if(pso_button(p,row(&layout),"Return"))back=true;
+            }
+            pso_toasts(p,(SDL_Rect){800,660,460,52},&s->toasts,seconds);
+            break;
+        }
+        case EXTRA_FILES: {
+            if(!s->file_browser_ready)s->file_browser_ready=pso_file_browser_open(&s->browser,".",s->directory_mode);
+            if(pso_toggle(p,(SDL_Rect){76,380,680,56},"Directories only",&s->directory_mode)){s->file_browser_ready=pso_file_browser_open(&s->browser,s->browser.path[0]?s->browser.path:".",s->directory_mode);pso_focus_reset(p);}
+            if(s->file_browser_ready){int result=pso_file_browser(p,(SDL_Rect){76,448,680,392},&s->browser);if(result<0)back=true;if(result>0)pso_toast_push(&s->toasts,"Selection confirmed",seconds,3);}
+            else if(pso_button(p,(SDL_Rect){76,448,680,56},"Return"))back=true;
+            inspector(p,"SELECTED PATH");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},s->browser.result[0]?s->browser.result:"No selection",26,5);if(s->browser.truncated)pso_text(p,1310,580,"Directory listing limited to 256 entries");pso_toasts(p,(SDL_Rect){800,660,460,52},&s->toasts,seconds);
+            break;
+        }
         case FX_ROOT:
             OPEN("Light & phosphor",FX_LIGHT);
             OPEN("Analog signal",FX_SIGNAL);
@@ -562,7 +667,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_text(p,1310,454,pso_retro_active(&s->fx)?"Extra FX enabled":"Sweet Spot bypass");
             pso_text(p,1310,516,page==FX_PRESETS?s->preset_status:"F2: CRT   F3: profile");
         }
-        if (page != MAIN && pso_back(p)) back=true;
+        if (page != MAIN && !(page==EXTRA_DIALOGS&&s->dialog_kind) && pso_back(p)) back=true;
     } else {
         int answer = pso_confirm(p,(SDL_Rect){520,300,880,380},
                                   page==QUIT?"EXIT SYSTEM":"TEST DIALOG",
@@ -592,6 +697,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         } else pso_key_value(p,(SDL_Rect){1312,964,528,48},"GPU","Not available");
     }
     pso_end(p);
+    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;}
     if (back) pso_nav_pop(p,&s->nav);
     else if (next >= 0) pso_nav_push(p,&s->nav,next);
 }

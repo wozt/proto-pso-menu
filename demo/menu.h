@@ -15,6 +15,21 @@ typedef struct {
     PsoTextEntry text_entry;
     PsoVirtualKeyboard text_keyboard;
     PsoRangeSlider gallery_range;
+    PsoList data_table, data_tree, data_grid;
+    PsoTreeNode tree_nodes[7];
+    PsoScrollView log_scroll;
+    PsoTextBuffer search_buffer, numeric_buffer, notes_buffer;
+    PsoTextEntry search_entry, numeric_entry;
+    PsoTextArea notes_area;
+    PsoFileBrowser browser;
+    PsoToastQueue toasts;
+    SDL_Color preview_color;
+    char search_storage[128], numeric_storage[32], notes_storage[1024];
+    int accordion, data_page, graph_mode, keyboard_layout;
+    bool color_hsv, directory_mode, file_browser_ready;
+    double progress_start;
+    int dialog_kind;
+
     PsoGlesDiagnostics gpu_diagnostics;
     SDL_Texture *gallery_image;
     char text_storage[128];

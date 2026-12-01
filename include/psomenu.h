@@ -97,6 +97,13 @@ bool pso_text_entry_event(PsoTextEntry *entry, PsoTextBuffer *buffer,
                           const SDL_Event *event, PsoTextValidator validator, void *userdata);
 bool pso_text_entry(Pso *p, SDL_Rect r, const char *label, PsoTextEntry *entry,
                     PsoTextBuffer *buffer);
+/* Numeric entry uses pso_text_validate_number in the event/keyboard adapter. */
+bool pso_search_entry(Pso *p,SDL_Rect r,PsoTextEntry *entry,PsoTextBuffer *buffer);
+bool pso_numeric_entry(Pso *p,SDL_Rect r,const char *label,PsoTextEntry *entry,PsoTextBuffer *buffer);
+typedef struct { PsoTextEntry entry; int first_line,horizontal; } PsoTextArea;
+void pso_text_area_init(PsoTextArea *area);
+bool pso_text_area_event(PsoTextArea *area,PsoTextBuffer *buffer,const SDL_Event *event);
+bool pso_text_area(Pso *p,SDL_Rect r,PsoTextArea *area,PsoTextBuffer *buffer);
 void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard, PsoKeyboardLayout layout);
 /* Returns -1 on cancel, 0 while open, and 1 on confirm. */
 int pso_virtual_keyboard(Pso *p, SDL_Rect r, PsoVirtualKeyboard *keyboard,
@@ -132,4 +139,5 @@ int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #include "pso_layout.h"
 #include "pso_crt.h"
 #include "pso_gles.h"
+#include "pso_extra.h"
 #endif

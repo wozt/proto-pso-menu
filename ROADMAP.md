@@ -107,3 +107,10 @@ completion.
 - [x] Sweet Spot and both Dogway shader blobs protected by hash test.
 - [x] Four resolution options retained by demo CLI.
 - [ ] Visual golden tests and actual CHiQ/Mali-470 validation.
+
+## Patch 0930 — implementation awaiting validation
+
+See [implementation and limitations](docs/PATCH_0930.md). New editor, advanced
+widgets, file browser and gallery source are present, with regression tests.
+Keep the corresponding acceptance boxes open until the native and Legacy
+builds, test suites and interactive checks have run successfully.

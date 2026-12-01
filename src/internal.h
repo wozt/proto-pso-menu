@@ -5,7 +5,7 @@
 struct Pso {
  SDL_Renderer *r; TTF_Font *font; PsoTheme theme; PsoCrt crt; bool ttf_owned;
  PsoPanelMaterial material; bool material_set;
- double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open, pointer_capture, scope_start; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click,pointer_down,pointer_hover_valid,enabled,input_clip_enabled; SDL_Rect input_clip, rects[128], previous_rects[128]; PsoWidgetId next_widget_id, focused_id, ids[128], previous_ids[128]; PsoFocusScope *scope; bool focusable[128],previous_focusable[128]; int wheel, wheel_x, wheel_y;
+ double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open, pointer_capture, scope_start; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click,pointer_down,pointer_hover_valid,enabled,input_clip_enabled; SDL_Rect input_clip, rects[128], previous_rects[128]; PsoWidgetId next_widget_id, focused_id, ids[128], previous_ids[128]; PsoFocusScope *scope; bool focusable[128],previous_focusable[128]; unsigned nav_axes[128],previous_nav_axes[128]; int wheel, wheel_x, wheel_y;
  SDL_Color old_color; SDL_BlendMode old_blend;
  struct { bool pending; SDL_Rect rect; const char *const *items; int count, selected; } popup;
  struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;
@@ -17,5 +17,8 @@ bool pso_has(Pso *p,PsoAction a);
 bool pso_row(Pso *p,SDL_Rect r,const char *label,int *id);
 void pso_register_focusable(Pso *p,int id);
 void pso_register_widget(Pso *p,int id,SDL_Rect rect);
+void pso_focus_widget(Pso *p,int id);
+void pso_reserve_navigation(Pso *p,int id,unsigned axes);
+enum { PSO_NAV_HORIZONTAL=1, PSO_NAV_VERTICAL=2 };
 void pso_draw_deferred(Pso *p);
 #endif
