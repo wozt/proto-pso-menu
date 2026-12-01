@@ -8,7 +8,7 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, EXTRA_IMAGES, EXTRA_FILTERS, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, EXTRA_IMAGES, EXTRA_FILTERS, EXTRA_TERMINAL, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
@@ -17,6 +17,7 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
+    [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 2},
     [CYBER_SETTINGS] = {"CYBER GRID", "Cyber grid", "Fixed square cells; changes apply live.", 10},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
@@ -57,7 +58,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
     [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
     [FX_PRESETS] = {"PROFILES", "Profiles", "Save or load all display, appearance and CRT settings.", 6},
-    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 9},
+    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 10},
     [EXTRA_IMAGES] = {"IMAGES & ICONS", "Images", "PNG transparency, aspect ratio and image buttons.", 3},
     [EXTRA_INPUT] = {"TEXT EDITORS", "Editors", "Enter activates; Escape exits. Notes support newlines.", 0},
     [EXTRA_DATA] = {"DATA WIDGETS", "Data", "Left/right selects; Enter activates. Wheel scrolls.", 2},
@@ -105,10 +106,19 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     s->text_status = "Enter the field to edit";
 }
 
+void demo_menu_shutdown(DemoMenu *s)
+{
+    if (!s) return;
+    pso_virtual_keyboard_session_dispose(&s->text_session);
+    pso_terminal_destroy(s->terminal);
+    s->terminal = NULL;
+}
+
 bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
 {
     if (!s || !event) return false;
     int page=pso_nav_page(&s->nav);
+    if(page==EXTRA_TERMINAL)return pso_terminal_event(s->terminal,event);
     if(page==EXTRA_FILTERS)return pso_filtered_list_event(s->combo.open?&s->combo.filter:&s->filtered,event);
     if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return pso_text_entry_event(&s->dialog_entry,&s->dialog_buffer,event,NULL,NULL);
     if(page==TEXT_INPUT)return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
@@ -124,6 +134,7 @@ bool demo_menu_text_active(const DemoMenu *s)
 {
     if(!s||!s->visible)return false;
     int page=pso_nav_page(&s->nav);
+    if(page==EXTRA_TERMINAL)return pso_terminal_running(s->terminal);
     if(page==EXTRA_FILTERS)return (s->combo.open?s->combo.filter.entry.active:s->filtered.entry.active);
     if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return s->dialog_entry.active;
     return (page==TEXT_INPUT&&s->text_entry.active)||(page==EXTRA_INPUT&&(s->search_entry.active||s->numeric_entry.active||s->notes_area.entry.active));
@@ -231,8 +242,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         int n = page==TEXT_INPUT&&s->text_session.active?1:pages[page].rows;
         int row_height=(page==FRAME||page==EXTRA_DIALOGS||page==CYBER_SETTINGS||page==EXTRA_ROOT)?44:56;
         int panel_height=116+n*row_height;
-        if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
-        pso_panel_variant(p, (SDL_Rect){48,288,740,panel_height}, pages[page].title, true);
+        if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES||page==EXTRA_TERMINAL)panel_height=568;
+        pso_panel_variant(p, (SDL_Rect){48,288,page==EXTRA_TERMINAL?1140:740,panel_height}, pages[page].title, true);
         PsoLayout layout;
         pso_layout_init(&layout, (SDL_Rect){76,380,680,n*row_height}, row_height, 0);
 #define OPEN(label, target) do { pso_next_widget_id(p,pso_widget_id_from_string(label)); if (pso_button(p,row(&layout),label)) next=(target); } while (0)
@@ -546,7 +557,30 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("File and directory browser",EXTRA_FILES);
             OPEN("Images and icons",EXTRA_IMAGES);
             OPEN("Searchable lists",EXTRA_FILTERS);
+            OPEN("Interactive terminal",EXTRA_TERMINAL);
             RETURN();
+            break;
+        case EXTRA_TERMINAL:
+            if(!s->terminal)s->terminal=pso_terminal_create(20,60);
+            if(s->terminal){
+                pso_terminal_poll(s->terminal);
+                if(pso_terminal_running(s->terminal)){
+                    if(pso_button(p,row(&layout),"Stop shell"))pso_terminal_stop(s->terminal);
+                }else if(pso_button(p,row(&layout),"Start shell")){
+                    pso_terminal_start(s->terminal,NULL);
+                }
+                RETURN();
+                pso_panel(p,(SDL_Rect){76,512,1068,316},"SHELL OUTPUT");
+                pso_terminal_draw(p,(SDL_Rect){88,552,1044,252},s->terminal);
+                inspector(p,"TERMINAL STATUS");
+                pso_text_ellipsis(p,(SDL_Rect){1310,392,532,96},pso_terminal_status(s->terminal),PSO_TEXT_LEFT);
+                pso_text_wrapped(p,(SDL_Rect){1310,520,532,126},"Physical keyboard input is sent to the local shell. The shell starts only after Start and is stopped when leaving this page.",42,3);
+            }else{
+                pso_widget_enabled(p,false);pso_button(p,row(&layout),"Terminal support not built");pso_widget_enabled(p,true);
+                RETURN();
+                inspector(p,"TERMINAL STATUS");
+                pso_text_wrapped(p,(SDL_Rect){1310,392,532,126},"This build has no libvterm-backed terminal. Reconfigure Meson with -Dterminal=enabled on Linux.",42,3);
+            }
             break;
         case EXTRA_FILTERS: {
             pso_next_widget_id(p,pso_widget_id_from_string("Search combo"));
@@ -838,7 +872,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
     }
     pso_end(p);
     if(back||next>=0)s->filtered.entry.active=false;
-    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;pso_virtual_keyboard_session_dispose(&s->text_session);}
+    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;pso_virtual_keyboard_session_dispose(&s->text_session);if(page==EXTRA_TERMINAL)pso_terminal_stop(s->terminal);}
     if (back) pso_nav_pop(p,&s->nav);
     else if (next >= 0) pso_nav_push(p,&s->nav,next);
 }

@@ -78,11 +78,13 @@ completion.
 
 ## Advanced widgets and dialogs
 
-- [ ] Table/data grid, tree, icon/thumbnail grids, log viewer.
-- [ ] RGB/HSV/alpha color picker, hex entry and color dialogs.
-- [ ] Graphs, histogram, gauge and VU meter.
-- [ ] Information/warning/error/input/progress dialogs, context menu, toasts.
-- [ ] File browser, file picker and directory picker.
+- [x] Table/data grid, tree, icon/thumbnail grids, log viewer.
+- [x] RGB/HSV/alpha color picker, hex entry and color dialogs.
+- [x] Graphs, histogram, gauge and VU meter.
+- [x] Information/warning/error/input/progress dialogs, context menu, toasts.
+- [x] File browser, file picker and directory picker.
+- [x] Optional libvterm-backed Linux PTY terminal with explicit shell launch,
+  nonblocking I/O, resize, cleanup and lifecycle regression test.
 
 ## Configuration and gallery
 

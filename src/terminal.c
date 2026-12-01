@@ -1,0 +1,277 @@
+#include "internal.h"
+#include <vterm.h>
+
+#include <errno.h>
+#include <fcntl.h>
+#include <pty.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+enum { PSO_TERMINAL_QUEUE = 8192 };
+
+struct PsoTerminal {
+    VTerm *vterm;
+    VTermScreen *screen;
+    int rows, columns, master;
+    pid_t child;
+    char output[PSO_TERMINAL_QUEUE];
+    size_t output_length;
+    char status[96];
+};
+
+static void terminal_status(PsoTerminal *terminal, const char *message)
+{
+    SDL_strlcpy(terminal->status, message, sizeof terminal->status);
+}
+
+static void terminal_reap(PsoTerminal *terminal)
+{
+    if (!terminal || terminal->child <= 0) return;
+    int result = 0;
+    pid_t waited = waitpid(terminal->child, &result, WNOHANG);
+    if (waited != terminal->child) return;
+    terminal->child = -1;
+    if (WIFEXITED(result))
+        snprintf(terminal->status, sizeof terminal->status, "Shell exited (%d)", WEXITSTATUS(result));
+    else if (WIFSIGNALED(result))
+        snprintf(terminal->status, sizeof terminal->status, "Shell stopped (signal %d)", WTERMSIG(result));
+    else
+        terminal_status(terminal, "Shell stopped");
+}
+
+static void terminal_close_master(PsoTerminal *terminal)
+{
+    if (terminal->master >= 0) close(terminal->master);
+    terminal->master = -1;
+    terminal->output_length = 0;
+}
+
+/* forkpty makes the child a session/process-group leader. Signalling the
+ * group also closes foreground jobs started by an interactive shell. */
+static void terminal_signal(pid_t child, int signal_number)
+{
+    if (child <= 0) return;
+    if (kill(-child, signal_number) < 0)
+        kill(child, signal_number);
+}
+
+bool pso_terminal_available(void) { return true; }
+
+PsoTerminal *pso_terminal_create(int rows, int columns)
+{
+    if (rows < 1 || columns < 1) return NULL;
+    PsoTerminal *terminal = calloc(1, sizeof *terminal);
+    if (!terminal) return NULL;
+    terminal->vterm = vterm_new(rows, columns);
+    if (!terminal->vterm) { free(terminal); return NULL; }
+    terminal->screen = vterm_obtain_screen(terminal->vterm);
+    terminal->rows = rows;
+    terminal->columns = columns;
+    terminal->master = -1;
+    terminal->child = -1;
+    vterm_screen_enable_altscreen(terminal->screen, 1);
+    vterm_screen_reset(terminal->screen, 1);
+    terminal_status(terminal, "Ready — Start opens a shell");
+    return terminal;
+}
+
+void pso_terminal_stop(PsoTerminal *terminal)
+{
+    if (!terminal) return;
+    terminal_reap(terminal);
+    if (terminal->child > 0) {
+        terminal_signal(terminal->child, SIGHUP);
+        if (waitpid(terminal->child, NULL, WNOHANG) == 0) {
+            terminal_signal(terminal->child, SIGKILL);
+            while (waitpid(terminal->child, NULL, 0) < 0 && errno == EINTR) {}
+        }
+        terminal->child = -1;
+        terminal_status(terminal, "Shell stopped");
+    }
+    terminal_close_master(terminal);
+}
+
+void pso_terminal_destroy(PsoTerminal *terminal)
+{
+    if (!terminal) return;
+    pso_terminal_stop(terminal);
+    vterm_free(terminal->vterm);
+    free(terminal);
+}
+
+bool pso_terminal_start(PsoTerminal *terminal, const char *shell)
+{
+    if (!terminal) return false;
+    terminal_reap(terminal);
+    if (terminal->child > 0) return true;
+    terminal_close_master(terminal);
+    if (!shell || !*shell) shell = getenv("SHELL");
+    if (!shell || !*shell) shell = "/bin/sh";
+    struct winsize size = {0};
+    size.ws_row = (unsigned short)terminal->rows;
+    size.ws_col = (unsigned short)terminal->columns;
+    int master = -1;
+    pid_t child = forkpty(&master, NULL, NULL, &size);
+    if (child < 0) { terminal_status(terminal, "Unable to create PTY"); return false; }
+    if (child == 0) {
+        execl(shell, shell, "-i", (char *)NULL);
+        _exit(127);
+    }
+    int flags = fcntl(master, F_GETFL, 0);
+    if (flags < 0 || fcntl(master, F_SETFL, flags | O_NONBLOCK) < 0) {
+        close(master);
+        terminal_signal(child, SIGHUP);
+        while (waitpid(child, NULL, 0) < 0 && errno == EINTR) {}
+        terminal_status(terminal, "Unable to configure PTY");
+        return false;
+    }
+    terminal->master = master;
+    terminal->child = child;
+    terminal_status(terminal, "Shell running");
+    return true;
+}
+
+bool pso_terminal_running(const PsoTerminal *terminal)
+{
+    return terminal && terminal->child > 0;
+}
+
+const char *pso_terminal_status(const PsoTerminal *terminal)
+{
+    return terminal ? terminal->status : "Terminal unavailable";
+}
+
+bool pso_terminal_write(PsoTerminal *terminal, const void *bytes, size_t length)
+{
+    if (!terminal || !bytes || !length || !pso_terminal_running(terminal) ||
+        length > sizeof terminal->output - terminal->output_length) return false;
+    memcpy(terminal->output + terminal->output_length, bytes, length);
+    terminal->output_length += length;
+    return true;
+}
+
+static bool terminal_key(PsoTerminal *terminal, SDL_Keycode key, SDL_Keymod modifiers)
+{
+    const char *sequence = NULL;
+    size_t length = 0;
+    char control = 0;
+    if ((modifiers & KMOD_CTRL) && key >= SDLK_a && key <= SDLK_z) {
+        control = (char)(key - SDLK_a + 1);
+        sequence = &control; length = 1;
+    } else switch (key) {
+    case SDLK_RETURN: case SDLK_KP_ENTER: sequence = "\r"; length = 1; break;
+    case SDLK_BACKSPACE: sequence = "\177"; length = 1; break;
+    case SDLK_TAB: sequence = "\t"; length = 1; break;
+    case SDLK_ESCAPE: sequence = "\033"; length = 1; break;
+    case SDLK_UP: sequence = "\033[A"; length = 3; break;
+    case SDLK_DOWN: sequence = "\033[B"; length = 3; break;
+    case SDLK_RIGHT: sequence = "\033[C"; length = 3; break;
+    case SDLK_LEFT: sequence = "\033[D"; length = 3; break;
+    case SDLK_HOME: sequence = "\033[H"; length = 3; break;
+    case SDLK_END: sequence = "\033[F"; length = 3; break;
+    case SDLK_DELETE: sequence = "\033[3~"; length = 4; break;
+    case SDLK_PAGEUP: sequence = "\033[5~"; length = 4; break;
+    case SDLK_PAGEDOWN: sequence = "\033[6~"; length = 4; break;
+    default: return true; /* SDL_TEXTINPUT carries printable text. */
+    }
+    return pso_terminal_write(terminal, sequence, length);
+}
+
+bool pso_terminal_event(PsoTerminal *terminal, const SDL_Event *event)
+{
+    if (!terminal || !event || !pso_terminal_running(terminal)) return false;
+    if (event->type == SDL_TEXTINPUT)
+        return pso_terminal_write(terminal, event->text.text, strlen(event->text.text));
+    if (event->type == SDL_KEYDOWN)
+        return terminal_key(terminal, event->key.keysym.sym, (SDL_Keymod)event->key.keysym.mod);
+    return false;
+}
+
+void pso_terminal_resize(PsoTerminal *terminal, int rows, int columns)
+{
+    if (!terminal || rows < 1 || columns < 1) return;
+    terminal->rows = rows;
+    terminal->columns = columns;
+    vterm_set_size(terminal->vterm, rows, columns);
+    if (terminal->master >= 0) {
+        struct winsize size = {0};
+        size.ws_row = (unsigned short)rows;
+        size.ws_col = (unsigned short)columns;
+        ioctl(terminal->master, TIOCSWINSZ, &size);
+    }
+}
+
+void pso_terminal_poll(PsoTerminal *terminal)
+{
+    if (!terminal) return;
+    terminal_reap(terminal);
+    if (terminal->master < 0) return;
+    while (terminal->output_length) {
+        ssize_t written = write(terminal->master, terminal->output, terminal->output_length);
+        if (written > 0) {
+            memmove(terminal->output, terminal->output + written, terminal->output_length - (size_t)written);
+            terminal->output_length -= (size_t)written;
+        } else if (written < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+        else { terminal_status(terminal, "PTY write failed"); terminal_close_master(terminal); return; }
+    }
+    char buffer[4096];
+    for (;;) {
+        ssize_t received = read(terminal->master, buffer, sizeof buffer);
+        if (received > 0) vterm_input_write(terminal->vterm, buffer, (size_t)received);
+        else if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+        else if (received == 0 || (received < 0 && errno == EIO)) { terminal_close_master(terminal); break; }
+        else { terminal_status(terminal, "PTY read failed"); terminal_close_master(terminal); break; }
+    }
+    terminal_reap(terminal);
+}
+
+static SDL_Color terminal_color(VTermScreen *screen, VTermColor color, bool foreground)
+{
+    if ((foreground && VTERM_COLOR_IS_DEFAULT_FG(&color)) ||
+        (!foreground && VTERM_COLOR_IS_DEFAULT_BG(&color)))
+        return foreground ? (SDL_Color){216, 238, 230, 255} : (SDL_Color){3, 15, 19, 255};
+    vterm_screen_convert_color_to_rgb(screen, &color);
+    return (SDL_Color){color.rgb.red, color.rgb.green, color.rgb.blue, 255};
+}
+
+static void terminal_utf8(char out[5], uint32_t codepoint)
+{
+    if (codepoint < 0x80) { out[0] = (char)codepoint; out[1] = '\0'; }
+    else if (codepoint < 0x800) { out[0] = (char)(0xc0 | (codepoint >> 6)); out[1] = (char)(0x80 | (codepoint & 0x3f)); out[2] = '\0'; }
+    else if (codepoint < 0x10000) { out[0] = (char)(0xe0 | (codepoint >> 12)); out[1] = (char)(0x80 | ((codepoint >> 6) & 0x3f)); out[2] = (char)(0x80 | (codepoint & 0x3f)); out[3] = '\0'; }
+    else { out[0] = (char)(0xf0 | (codepoint >> 18)); out[1] = (char)(0x80 | ((codepoint >> 12) & 0x3f)); out[2] = (char)(0x80 | ((codepoint >> 6) & 0x3f)); out[3] = (char)(0x80 | (codepoint & 0x3f)); out[4] = '\0'; }
+}
+
+void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal)
+{
+    if (!ui || !terminal || bounds.w < terminal->columns || bounds.h < terminal->rows) return;
+    int cell_w = bounds.w / terminal->columns;
+    int cell_h = bounds.h / terminal->rows;
+    pso_fill(ui, bounds, (SDL_Color){3, 15, 19, 255});
+    for (int row = 0; row < terminal->rows; ++row) for (int column = 0; column < terminal->columns; ++column) {
+        VTermScreenCell cell;
+        if (!vterm_screen_get_cell(terminal->screen, (VTermPos){row, column}, &cell) || cell.width == 0) continue;
+        SDL_Color fg = terminal_color(terminal->screen, cell.fg, true);
+        SDL_Color bg = terminal_color(terminal->screen, cell.bg, false);
+        if (cell.attrs.reverse) { SDL_Color swap = fg; fg = bg; bg = swap; }
+        if (cell.attrs.conceal) fg = bg;
+        SDL_Rect slot = {bounds.x + column * cell_w, bounds.y + row * cell_h, cell_w, cell_h};
+        pso_fill(ui, slot, bg);
+        if (cell.chars[0] && cell.chars[0] != ' ') {
+            char glyph[5];
+            terminal_utf8(glyph, cell.chars[0]);
+            if (cell.attrs.bold) {
+                fg.r = (Uint8)((fg.r + 255) / 2);
+                fg.g = (Uint8)((fg.g + 255) / 2);
+                fg.b = (Uint8)((fg.b + 255) / 2);
+            }
+            pso_key_label(ui, slot, glyph, fg);
+        }
+    }
+}

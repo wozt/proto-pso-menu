@@ -29,6 +29,11 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_virtual_keyboard` is one focusable, gamepad/remote-navigable keyboard
   with QWERTY, AZERTY, numeric, upper/lowercase, symbols, backspace, space,
   confirm and cancel controls.
+- `PsoTerminal` is an optional Linux/libvterm PTY surface. Creating it does
+  not spawn a shell; start/stop are explicit, physical SDL text and standard
+  terminal keys are accepted, and `pso_terminal_poll` handles nonblocking PTY
+  I/O. It is available as `pso_terminal.h` and remains stubbed out cleanly
+  when the Meson `terminal` feature is unavailable.
 - `PsoScrollView` owns vertical offset, renderer clipping and a draggable
   scrollbar. Initialize it once, call `pso_scroll_view_begin` before content,
   draw relative to its returned content rectangle, then always call

@@ -11,9 +11,20 @@ if img.found()
   image_args += '-DPSO_HAVE_IMAGE=1'
   image_deps += img
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c'],include_directories:inc,dependencies:[sdl,ttf,m]+image_deps,c_args:image_args,install:true,version:'0.9.0',soversion:'0')
-pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps)
-install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h')
+terminal_option=get_option('terminal')
+vterm=dependency('vterm',required:terminal_option)
+terminal_deps=[]
+terminal_sources=['src/terminal_stub.c']
+terminal_args=[]
+if host_machine.system() == 'linux' and vterm.found()
+  util=meson.get_compiler('c').find_library('util',required:true)
+  terminal_sources=['src/terminal.c']
+  terminal_deps += [vterm,util]
+  terminal_args += '-DPSO_HAVE_TERMINAL=1'
+endif
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'0.9.0',soversion:'0')
+pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
 gles_sources=['src/retro_settings.c']
@@ -60,6 +71,10 @@ config_test=executable('config-test','tests/config.c',dependencies:pso_dep)
 test('configuration',config_test,args:[join_paths(meson.current_source_dir(),'presets','sweetspot.conf')])
 cyber_test=executable('cyber-test','tests/cyber.c',dependencies:[m])
 test('cyber-cell-timing',cyber_test)
+if terminal_sources[0] == 'src/terminal.c'
+  terminal_test=executable('terminal-test','tests/terminal.c',dependencies:pso_dep)
+  test('pty-terminal',terminal_test)
+endif
 asset_check=find_program('sh')
 test('frozen-visual-assets',asset_check,args:[join_paths(meson.current_source_dir(),'tests','check-assets.sh'),meson.current_source_dir()])
 

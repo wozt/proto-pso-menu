@@ -76,6 +76,18 @@ focused text entries then request a virtual keyboard while physical keyboard
 activation retains direct text editing. Hosts with custom remotes can use
 `pso_action_from(..., PSO_SOURCE_REMOTE)` for the same behavior.
 
+### Optional PTY terminal
+
+On Linux, configure with `-Dterminal=enabled` to build the libvterm-backed
+terminal API (`pso_terminal.h`). `pso_terminal_create` only allocates an ANSI
+screen; it never starts a program. Start a shell explicitly with
+`pso_terminal_start`, route physical SDL text/key events through
+`pso_terminal_event`, call `pso_terminal_poll` once per frame, and call
+`pso_terminal_draw` inside a host UI frame. Resize with `pso_terminal_resize`.
+`pso_terminal_destroy` stops and reaps its child, so call it before the host
+destroys SDL. Builds without libvterm expose the same API as inert stubs and
+return `false` from `pso_terminal_available`.
+
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns
 true, then call `pso_post_end_ui`; otherwise draw UI directly. This keeps the

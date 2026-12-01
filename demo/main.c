@@ -197,6 +197,8 @@ int main(int argc, char **argv)
     PsoImageCache *images=NULL;
     CyberGlyphs cyber={0};
     SDL_GameController *pad=NULL;
+    DemoMenu s={0};
+    bool menu_ready=false;
     char original_shader[4096];
     int status=1;
     if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0) {
@@ -233,8 +235,8 @@ int main(int argc, char **argv)
     for (int i=0;i<SDL_NumJoysticks()&&!pad;++i)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
-    DemoMenu s;
     demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;
+    menu_ready=true;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
     cyber_init(&cyber,r,font);
@@ -387,6 +389,7 @@ cleanup:
     if (status) fprintf(stderr,"PSO demo failed: %s\n",SDL_GetError());
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
+    if (menu_ready) demo_menu_shutdown(&s);
     if (p) pso_destroy(p);
     cyber_destroy(&cyber);
     pso_image_cache_destroy(images);
