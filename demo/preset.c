@@ -72,26 +72,47 @@ static const Field fields[]={
     FIELD(fx.dropout,0,100),
     FIELD(fx.dropout_rate,1,50),
     FIELD(fx.quality,2,8),
+    FIELD(pattern,0,2),
+    FIELD(brightness,0,100),
  };
 #undef FIELD
 static int *value(DemoMenu *s,size_t i){return (int*)((char*)s+fields[i].offset);}
+/* V2 persists every user-facing display/appearance/CRT/FX setting.
+ * V1 remains readable and is never overwritten. Runtime state is excluded. */
+static bool read_value(FILE *f,const char *name,int lo,int hi,int *out){
+    char line[128],*end,*eq;
+    if(!fgets(line,sizeof line,f)||(eq=strchr(line,'='))==NULL)return false;
+    *eq=0;if(strcmp(line,name))return false;
+    errno=0;long v=strtol(eq+1,&end,10);
+    if(errno||end==eq+1||strcmp(end,"\n")||v<lo||v>hi)return false;
+    *out=(int)v;return true;
+}
 bool demo_preset(DemoMenu *s,bool save){
     char *dir=SDL_GetPrefPath("wozt","proto-pso-menu");if(!dir)return false;
-    char path[4096],tmp[4096];int n=snprintf(path,sizeof path,"%sretro-preset-v1.conf",dir);SDL_free(dir);
-    if(n<0||n>=(int)sizeof path)return false;
+    char path[4096],old[4096],tmp[4096];
+    int n=snprintf(path,sizeof path,"%sretro-preset-v2.conf",dir);
+    int m=snprintf(old,sizeof old,"%sretro-preset-v1.conf",dir);SDL_free(dir);
+    if(n<0||n>=(int)sizeof path||m<0||m>=(int)sizeof old)return false;
     n=snprintf(tmp,sizeof tmp,"%s.tmp",path);if(n<0||n>=(int)sizeof tmp)return false;
-    FILE *f=fopen(save?tmp:path,save?"w":"r");if(!f)return false;
+    FILE *f=fopen(save?tmp:path,save?"w":"r");bool legacy=false;
+    if(!f&&!save&&errno==ENOENT){f=fopen(old,"r");legacy=true;}
+    if(!f)return false;
     bool ok=true;DemoMenu candidate=*s;
-    if(save){if(fputs("PSO_RETRO_PRESET_V1\n",f)<0)ok=false;}
-    else{char line[128];if(!fgets(line,sizeof line,f)||strcmp(line,"PSO_RETRO_PRESET_V1\n"))ok=false;}
-    for(size_t i=0;ok&&i<sizeof fields/sizeof fields[0];++i){
+    if(save){if(fputs("PSO_RETRO_PRESET_V2\n",f)<0)ok=false;}
+    else{char line[128];if(!fgets(line,sizeof line,f)||strcmp(line,legacy?"PSO_RETRO_PRESET_V1\n":"PSO_RETRO_PRESET_V2\n"))ok=false;}
+    size_t count=sizeof fields/sizeof fields[0]-(legacy?2:0);
+    for(size_t i=0;ok&&i<count;++i){
         if(save){if(fprintf(f,"%s=%d\n",fields[i].name,*value(s,i))<0)ok=false;}
-        else{char line[128],*end,*eq;if(!fgets(line,sizeof line,f)||(eq=strchr(line,'='))==NULL){ok=false;break;}*eq=0;if(strcmp(line,fields[i].name)){ok=false;break;}errno=0;long v=strtol(eq+1,&end,10);if(errno||end==eq+1||strcmp(end,"\n")||v<fields[i].lo||v>fields[i].hi){ok=false;break;}*value(&candidate,i)=(int)v;}
+        else ok=read_value(f,fields[i].name,fields[i].lo,fields[i].hi,value(&candidate,i));
+    }
+    if(ok&&!legacy){
+        if(save)ok=fprintf(f,"crt=%d\ntuned=%d\ngrid=%d\n",(int)s->crt,(int)s->tuned,(int)s->grid)>=0;
+        else{int crt,tuned,grid;ok=read_value(f,"crt",0,1,&crt)&&read_value(f,"tuned",0,1,&tuned)&&read_value(f,"grid",0,1,&grid);if(ok){candidate.crt=crt!=0;candidate.tuned=tuned!=0;candidate.grid=grid!=0;}}
     }
     if(!save&&ok&&fgetc(f)!=EOF)ok=false;
     if(ferror(f))ok=false;
     if(fclose(f)!=0)ok=false;
     if(save){if(ok&&rename(tmp,path)!=0)ok=false;if(!ok)remove(tmp);}
-    else if(ok){candidate.fx.power_cycle=false;*s=candidate;}
+    else if(ok){candidate.fx.power_cycle=false;candidate.fx.power_start=0;*s=candidate;}
     return ok;
 }

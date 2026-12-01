@@ -5,7 +5,7 @@
 struct Pso {
  SDL_Renderer *r; TTF_Font *font; PsoTheme theme; PsoCrt crt;
  PsoPanelMaterial material; bool material_set;
- double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click;
+ double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click; int wheel, wheel_x, wheel_y;
  SDL_Color old_color; SDL_BlendMode old_blend;
  struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;
 };

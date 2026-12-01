@@ -43,6 +43,8 @@ bool pso_slider(Pso *p, SDL_Rect r, const char *label, int *value, int min, int 
 bool pso_choice(Pso *p, SDL_Rect r, const char *label, const char *const *items, int count, int *selected);
 /* Optional input helpers: coordinates are in host logical space. */
 void pso_pointer(Pso *p, int x, int y, bool click);
+/* Positive steps = wheel up; coordinates are host logical pixels. */
+void pso_wheel(Pso *p, int x, int y, int steps);
 bool pso_back(Pso *p);
 int pso_focus_index(const Pso *p);
 void pso_focus_set(Pso *p, int index);

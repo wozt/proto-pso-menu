@@ -118,9 +118,10 @@ int main(int argc, char **argv)
                 fprintf(stderr,"[CRT] %s\n",s.crt?"ON":"OFF");
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F3) {
                 demo_menu_profile(&s,gl,!s.tuned);
-            } else if (s.visible&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN)) {
-                int mx=e.type==SDL_MOUSEMOTION?e.motion.x:e.button.x;
-                int my=e.type==SDL_MOUSEMOTION?e.motion.y:e.button.y;
+            } else if (s.visible&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEWHEEL)) {
+                int mx,my;
+                if(e.type==SDL_MOUSEWHEEL) SDL_GetMouseState(&mx,&my);
+                else {mx=e.type==SDL_MOUSEMOTION?e.motion.x:e.button.x;my=e.type==SDL_MOUSEMOTION?e.motion.y:e.button.y;}
                 int x,y;
                 if (gl) {
                     if (s.tuned&&s.crt) {
@@ -132,7 +133,8 @@ int main(int argc, char **argv)
                     SDL_RenderWindowToLogical(r,mx,my,&lx,&ly);
                     x=(int)lx; y=(int)ly;
                 }
-                pso_pointer(p,x,y,e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT);
+                if(e.type==SDL_MOUSEWHEEL){int steps=e.wheel.y;if(e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED)steps=-steps;pso_wheel(p,x,y,steps);}
+                else pso_pointer(p,x,y,e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT);
             } else if (s.visible&&translate(&e,&a)) pso_action(p,a);
         }
         if(smoke) demo_menu_smoke_page(&s,p,frames);

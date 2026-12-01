@@ -45,7 +45,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_INSTABILITY] = {"SIGNAL INSTABILITY", "Instability", "Keep distortions low for a readable UI.", 7},
     [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
     [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
-    [FX_PRESETS] = {"PRESETS & QUALITY", "Presets", "Save or load a custom CRT preset; defaults are safe.", 6},
+    [FX_PRESETS] = {"PRESETS & QUALITY", "Presets", "Save or load all display, appearance and CRT settings.", 6},
 };
 
 static void reset_material(DemoMenu *s)
@@ -424,8 +424,14 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             break;
         case FX_PRESETS:
             STEP("FX resolution divisor",fx.quality,2,8,2);
-            if(pso_button(p,row(&layout),"Save custom preset"))s->preset_status=demo_preset(s,true)?"Preset saved":"Save failed";
-            if(pso_button(p,row(&layout),"Load custom preset"))s->preset_status=demo_preset(s,false)?"Preset loaded":"Load failed";
+            if(pso_button(p,row(&layout),"Save full configuration"))s->preset_status=demo_preset(s,true)?"Preset saved":"Save failed";
+            if(pso_button(p,row(&layout),"Load full configuration")) {
+                if(demo_preset(s,false)) {
+                    s->crt=s->crt&&gl!=NULL;
+                    bool ok=demo_menu_profile(s,gl,s->tuned);
+                    s->preset_status=ok?"Configuration loaded":"Loaded; original fallback";
+                } else s->preset_status="Load failed";
+            }
             if(pso_button(p,row(&layout),"Reset extra effects"))pso_retro_defaults(&s->fx);
             if(pso_button(p,row(&layout),"Restore Sweet Spot")){reset_tuning(s);pso_retro_defaults(&s->fx);s->crt=gl!=NULL;demo_menu_profile(s,gl,true);s->preset_status="Sweet Spot restored";}
             RETURN();
