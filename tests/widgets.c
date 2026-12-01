@@ -6,7 +6,10 @@ int main(void){
     SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,320,240,32,SDL_PIXELFORMAT_RGBA32);
     SDL_Renderer *renderer=surface?SDL_CreateSoftwareRenderer(surface):NULL;
     Pso *ui=renderer?pso_create(renderer,"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",14):NULL;
-    assert(ui);bool checked=false;int selected=-1;
+    assert(ui);
+    /* Exact logical-coordinate assertions must not depend on random CRT jitter. */
+    pso_crt(ui,(PsoCrt){.35f,.015f,0.f});
+    bool checked=false;int selected=-1;
     pso_begin(ui,0);pso_action(ui,PSO_OK);assert(pso_checkbox(ui,(SDL_Rect){8,8,180,32},"Check",&checked));assert(checked);
     pso_focus_set(ui,1);pso_action(ui,PSO_OK);assert(pso_radio(ui,(SDL_Rect){8,44,180,32},"Choice",2,&selected));assert(selected==2);
     pso_text_aligned(ui,(SDL_Rect){8,80,120,24},"center",PSO_TEXT_CENTER);
