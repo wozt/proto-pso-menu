@@ -311,8 +311,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         case LAYOUTS: {
             SDL_Rect content;
             SDL_Rect viewport = {76,380,680,416};
-            if (pso_scroll_view_begin(p,&s->layout_scroll,viewport,704,&content)) {
-                pso_panel_variant(p,(SDL_Rect){content.x,content.y,650,688},"CLIPPED CONTENT",true);
+            if (pso_scroll_view_begin(p,&s->layout_scroll,viewport,900,&content)) {
+                pso_panel_variant(p,(SDL_Rect){content.x,content.y,650,884},"CLIPPED CONTENT",true);
                 pso_text(p,content.x+28,content.y+66,"This panel deliberately extends beyond its viewport.");
                 pso_text(p,content.x+28,content.y+96,"Pointer input outside the clip is ignored.");
                 if (pso_button(p,(SDL_Rect){content.x+28,content.y+132,594,48},"Clipped button"))
@@ -326,14 +326,17 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                     ++s->gallery_clicks;
                 pso_status(p,(SDL_Rect){content.x+28,content.y+504,594,42},"Bottom controls are reachable by scrolling.",
                            (SDL_Color){120,230,150,255});
-                if (pso_button(p,(SDL_Rect){content.x+28,content.y+584,594,48},"Return")) back=true;
+                PsoBoxLayout outer={(SDL_Rect){content.x+28,content.y+570,594,132},{8,8,8,8},12,0,PSO_LAYOUT_HBOX,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};
+                PsoSizeConstraint cards[]={{{120,72},{210,112},{-1,120},1},{{120,72},{300,112},{-1,120},2}};
+                for(int i=0;i<2;++i){SDL_Rect card;if(!pso_box_child_constrained(&outer,i,2,cards,&card))continue;pso_panel(p,card,i?"GROW 2":"GROW 1");PsoBoxLayout inner={card,{18,52,18,14},8,0,PSO_LAYOUT_VBOX,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};PsoSizeConstraint rows[]={{{0,28},{0,28},{-1,28},0},{{0,34},{0,42},{-1,48},1}};SDL_Rect nested;if(pso_box_child_constrained(&inner,0,2,rows,&nested))pso_text_aligned(p,nested,i?"Preferred / maximum":"Minimum / preferred",PSO_TEXT_CENTER);if(pso_box_child_constrained(&inner,1,2,rows,&nested)&&pso_button(p,nested,i?"Expanded cell":"Base cell"))++s->gallery_clicks;}
+                if (pso_button(p,(SDL_Rect){content.x+28,content.y+740,594,48},"Return")) back=true;
                 pso_scroll_view_end(p,&s->layout_scroll);
             }
             inspector(p,"SCROLL STATUS");
             char value[32]; snprintf(value,sizeof value,"%d px",s->layout_scroll.scroll.offset);
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Offset",value);
             pso_key_value(p,(SDL_Rect){1310,454,532,48},"Viewport","416 px");
-            pso_key_value(p,(SDL_Rect){1310,516,532,48},"Content","704 px");
+            pso_key_value(p,(SDL_Rect){1310,516,532,48},"Content","900 px");
             break;
         }
         case TEXT_INPUT: {

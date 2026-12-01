@@ -37,6 +37,8 @@ for remotes and simpler pointer adapters.
 
 Use `PsoLayout` for the compatible vertical row API. `PsoBoxLayout` adds VBox,
 HBox, Grid, Overlay, padding, spacing, alignment and weighted linear children.
+`pso_box_child_constrained` additionally distributes V/H space from minimum to
+preferred and then maximum sizes, using each child's grow weight for surplus.
 For a rendered vertical scroll view, initialize a caller-owned `PsoScrollView`
 once, then bracket the clipped children with `pso_scroll_view_begin` and
 `pso_scroll_view_end`. Draw children relative to the returned content rectangle.

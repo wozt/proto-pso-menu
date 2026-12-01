@@ -89,6 +89,26 @@ bool pso_box_child_weighted(const PsoBoxLayout *l,int index,int count,const int 
     int h=l->vertical==PSO_ALIGN_STRETCH?cell.h:(preferred.y<cell.h?preferred.y:cell.h);
     *out=(SDL_Rect){align_value(cell.x,cell.w,w,l->horizontal),align_value(cell.y,cell.h,h,l->vertical),w,h};return true;
 }
+static int bounded_dimension(int value,int minimum,int maximum)
+{ if(value<minimum)value=minimum;return maximum>=0&&value>maximum?maximum:value; }
+bool pso_box_child_constrained(const PsoBoxLayout *l,int index,int count,const PsoSizeConstraint *c,SDL_Rect *out)
+{
+ if(!l||!c||!out||index<0||index>=count||count<=0||l->spacing<0)return false;
+ if(l->kind!=PSO_LAYOUT_VBOX&&l->kind!=PSO_LAYOUT_HBOX)return pso_box_child(l,index,count,0,0,c[index].preferred,out);
+ SDL_Rect b=pso_rect_inset(l->bounds,l->padding);if(b.w<=0||b.h<=0)return false;
+ int available=(l->kind==PSO_LAYOUT_VBOX?b.h:b.w)-(count-1)*l->spacing;if(available<0)return false;
+ int sizes[count],minimum_total=0;
+ for(int i=0;i<count;++i){int minimum=l->kind==PSO_LAYOUT_VBOX?c[i].minimum.y:c[i].minimum.x;minimum=minimum<0?0:minimum;sizes[i]=minimum;minimum_total+=minimum;}
+ if(minimum_total>available){for(int i=0;i<count;++i)sizes[i]=(int)((long long)sizes[i]*available/minimum_total);}
+ else {int extra=available-minimum_total;for(int pass=0;pass<2&&extra;++pass){bool progressed=true;while(extra&&progressed){progressed=false;for(int i=0;i<count&&extra;++i){int preferred=l->kind==PSO_LAYOUT_VBOX?c[i].preferred.y:c[i].preferred.x;int maximum=l->kind==PSO_LAYOUT_VBOX?c[i].maximum.y:c[i].maximum.x;int target=pass?maximum:preferred;if(target<0)target=available;int repeats=pass?(c[i].grow>0?c[i].grow:0):1;for(int j=0;j<repeats&&extra&&sizes[i]<target;++j){++sizes[i];--extra;progressed=true;}}}}}
+ int offset=0;for(int i=0;i<index;++i)offset+=sizes[i]+l->spacing;
+ SDL_Rect cell=l->kind==PSO_LAYOUT_VBOX?(SDL_Rect){b.x,b.y+offset,b.w,sizes[index]}:(SDL_Rect){b.x+offset,b.y,sizes[index],b.h};
+ int minimum_cross=l->kind==PSO_LAYOUT_VBOX?c[index].minimum.x:c[index].minimum.y,preferred_cross=l->kind==PSO_LAYOUT_VBOX?c[index].preferred.x:c[index].preferred.y,maximum_cross=l->kind==PSO_LAYOUT_VBOX?c[index].maximum.x:c[index].maximum.y;
+ int cross=bounded_dimension(preferred_cross,minimum_cross<0?0:minimum_cross,maximum_cross);int span=l->kind==PSO_LAYOUT_VBOX?cell.w:cell.h;if(cross>span)cross=span;
+ if(l->kind==PSO_LAYOUT_VBOX){int width=l->horizontal==PSO_ALIGN_STRETCH?cell.w:cross;*out=(SDL_Rect){align_value(cell.x,cell.w,width,l->horizontal),cell.y,width,cell.h};}
+ else {int height=l->vertical==PSO_ALIGN_STRETCH?cell.h:cross;*out=(SDL_Rect){cell.x,align_value(cell.y,cell.h,height,l->vertical),cell.w,height};}
+ return true;
+}
 static int scroll_maximum(const PsoScroll *scroll)
 {
     if(!scroll||scroll->content_extent<=scroll->viewport_extent)return 0;

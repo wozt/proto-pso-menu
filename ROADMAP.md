@@ -24,11 +24,14 @@ completion.
 
 - [x] Compatible vertical layout, box/grid/overlay geometry, weighted linear
   allocation and scroll geometry (`src/layout.c`; layout test).
-- [ ] Nested container rendering demo.
+- [x] Nested constrained-container rendering demo (`PsoBoxLayout` plus
+  `PsoSizeConstraint` in the scrollable Layout gallery; layout test).
 - [x] Vertical scroll-view rendering, nested SDL clip restoration, clipped
   standard-widget pointer input, wheel scrolling and draggable scrollbar
   (`PsoScrollView`; gallery demo and widget regression test).
-- [ ] Min/max/preferred automatic sizing and responsive gallery.
+- [x] Minimum/preferred/maximum constrained V/H allocation with grow weights
+  (`pso_box_child_constrained`; layout test and Layout gallery).
+- [ ] Responsive gallery reflow for arbitrary logical canvas sizes.
 
 ## Input and focus
 

@@ -18,6 +18,10 @@ typedef struct {
     PsoLayoutKind kind;
     PsoAlign horizontal, vertical;
 } PsoBoxLayout;
+typedef struct {
+    SDL_Point minimum, preferred, maximum;
+    int grow;
+} PsoSizeConstraint;
 
 /* Geometry/state for a scroll view. Rendering and clipping stay host-owned so
  * this type is safe to use with SDL, GLES, or another renderer. */
@@ -35,6 +39,10 @@ bool pso_box_child(const PsoBoxLayout *layout, int index, int count,
 /* Weighted V/H helper. `weights` has `count` non-negative entries. */
 bool pso_box_child_weighted(const PsoBoxLayout *layout, int index, int count,
                             const int *weights, SDL_Point preferred, SDL_Rect *out);
+/* V/H allocation honoring each child's minimum, preferred and maximum size.
+ * Extra space first satisfies preferred dimensions, then grow weights. */
+bool pso_box_child_constrained(const PsoBoxLayout *layout, int index, int count,
+                               const PsoSizeConstraint *constraints, SDL_Rect *out);
 SDL_Rect pso_rect_inset(SDL_Rect rect, PsoInsets insets);
 void pso_scroll_init(PsoScroll *scroll, int content_extent);
 void pso_scroll_viewport(PsoScroll *scroll, int viewport_extent);

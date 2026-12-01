@@ -23,6 +23,10 @@ int main(void){
     int weights[]={1,3};box.kind=PSO_LAYOUT_HBOX;box.columns=0;box.spacing=0;
     assert(pso_box_child_weighted(&box,1,2,weights,(SDL_Point){0,0},&r));
     assert(r.x==30&&r.w==60&&r.h==80);
+    PsoSizeConstraint constrained[] = {{{20,10},{40,30},{80,60},1},{{20,10},{50,40},{80,80},1}};
+    box.kind=PSO_LAYOUT_HBOX;box.bounds=(SDL_Rect){0,0,120,40};box.padding=(PsoInsets){0};box.spacing=4;box.horizontal=PSO_ALIGN_STRETCH;box.vertical=PSO_ALIGN_STRETCH;
+    assert(pso_box_child_constrained(&box,0,2,constrained,&r));assert(r.x==0&&r.w==53);
+    assert(pso_box_child_constrained(&box,1,2,constrained,&r));assert(r.x==57&&r.w==63);
     PsoScroll scroll;pso_scroll_init(&scroll,400);pso_scroll_viewport(&scroll,100);
     assert(pso_scroll_maximum(&scroll)==300);pso_scroll_by(&scroll,80);assert(scroll.offset==80);
     pso_scroll_by(&scroll,999);assert(scroll.offset==300);pso_scroll_by(&scroll,-999);assert(scroll.offset==0);
