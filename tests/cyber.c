@@ -61,6 +61,34 @@ int main(void){
     cyber_project_xy_v(1300,720,-400,400,&newx,&newy);
     assert(fabsf(newx-960)<fabsf(oldx-960));
     assert(fabsf(newy-540)<fabsf(oldy-540));
+    /* 0952: preserve every setting through 70%, including the reference. */
+    for(int c=-280;c<=0;c+=20)for(int v=0;v<=280;v+=20)
+        for(int i=-10;i<=10;i++)for(int j=-10;j<=10;j++){
+            float sx=960.f+i*96.f,sy=540.f+j*54.f,a,b,rx,ry;
+            cyber_project_reference_70(sx,sy,c,v,&rx,&ry);
+            cyber_project_xy_v(sx,sy,c,v,&a,&b);
+            assert(a==rx&&b==ry);
+        }
+    /* Equal-strength added deformation is radial in normalized coordinates. */
+    for(int i=0;i<=10;i++){
+        float r=i*.1f;
+        float axial=cyber_oval_scale(r*r,1.f);
+        float d=r*.70710678118f;
+        assert(fabsf(axial-cyber_oval_scale(d*d+d*d,1.f))<.00001f);
+        assert(axial>0.f);
+    }
+    assert(cyber_oval_scale(0.f,1.f)<cyber_oval_scale(.25f,1.f));
+    assert(cyber_oval_scale(1.f,1.f)==1.f);
+    for(int c=-400;c<=-280;c+=4)for(int v=280;v<=400;v+=4)
+        for(int i=-10;i<=10;i+=2)for(int j=-10;j<=10;j+=2){
+            float x0=960.f+i*96.f,y0=540.f+j*54.f,a,b,rx,ry,xx,xy,yx,yy;
+            cyber_project_xy_v(x0,y0,c,v,&a,&b);
+            cyber_project_xy_v(1920.f-x0,1080.f-y0,c,v,&rx,&ry);
+            assert(isfinite(a)&&isfinite(b));
+            assert(fabsf(a+rx-1920.f)<.02f&&fabsf(b+ry-1080.f)<.02f);
+            cyber_project_basis_v(x0,y0,c,v,&xx,&xy,&yx,&yy);
+            assert(xx*yy-xy*yx>.0001f);
+        }
     assert(cyber_grid_pitch(64)==32.f);
     assert(cyber_glyph_coordinate(0,3,64)/cyber_grid_pitch(64)==8.f);
     assert(fabsf(cyber_visibility(960,540,4)-.04f)<.001f);

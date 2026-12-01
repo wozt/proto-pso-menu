@@ -71,13 +71,37 @@ static inline float cyber_extended_axis(float t,float strength){
 static inline float cyber_extended_cross(float t,float strength){
     return 1.f-.38f*strength*(t*t/(1.f+t*t));
 }
-static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical,float *px,float *py){
+static inline void cyber_project_reference_70(float x,float y,int curvature,int vertical,float *px,float *py){
     float ex=cyber_extra_strength(curvature),ey=cyber_extra_strength(vertical);
     cyber_project_sphere_250(x,y,curvature,vertical,px,py);
     if(ex==0.f&&ey==0.f)return;
     float a=(*px-960.f)/960.f,b=(*py-540.f)/540.f;
     *px=960.f+960.f*cyber_extended_axis(a,ex)*cyber_extended_cross(b,ey);
     *py=540.f+540.f*cyber_extended_axis(b,ey)*cyber_extended_cross(a,ex);
+}
+/* 0952: keep the exact 70% reference, then strengthen it through a shared
+ * elliptical field in normalized screen space. At equal controls the extra
+ * scale is rotationally symmetric in this space (oval in physical pixels).
+ * Unlike the former separable cubic/cross extension, there are no axial
+ * troughs. The scale is positive, bounded and monotonically increasing with
+ * radius, and stays continuous at the 70% transition. */
+static inline float cyber_oval_strength(int value){
+    float a=fabsf((float)value);
+    return a<=280.f?0.f:a>=400.f?1.f:(a-280.f)/120.f;
+}
+static inline float cyber_oval_scale(float r2,float strength){
+    return 1.f-.42f*strength*(1.f-r2)/(1.f+r2);
+}
+static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical,float *px,float *py){
+    float ex=cyber_oval_strength(curvature),ey=cyber_oval_strength(vertical);
+    int h=curvature < -280 ? -280 : curvature > 280 ? 280 : curvature;
+    int v=vertical > 280 ? 280 : vertical;
+    cyber_project_reference_70(x,y,h,v,px,py);
+    if(ex==0.f&&ey==0.f)return;
+    float a=(*px-960.f)/960.f,b=(*py-540.f)/540.f;
+    float r2=a*a+b*b;
+    *px=960.f+960.f*a*cyber_oval_scale(r2,ex);
+    *py=540.f+540.f*b*cyber_oval_scale(r2,ey);
 }
 static inline void cyber_project_xy(float x,float y,int curvature,float *px,float *py){
     cyber_project_xy_v(x,y,curvature,100,px,py);
