@@ -31,6 +31,24 @@ bool pso_button(Pso *p, SDL_Rect r, const char *label);
 bool pso_toggle(Pso *p, SDL_Rect r, const char *label, bool *value);
 bool pso_slider(Pso *p, SDL_Rect r, const char *label, int *value, int min, int max);
 bool pso_choice(Pso *p, SDL_Rect r, const char *label, const char *const *items, int count, int *selected);
+/* Optional input helpers: coordinates are in host logical space. */
+void pso_pointer(Pso *p, int x, int y, bool click);
+bool pso_back(Pso *p);
+int pso_focus_index(const Pso *p);
+void pso_focus_set(Pso *p, int index);
+typedef struct { int page[16], focus[16], depth; } PsoNav;
+void pso_nav_init(PsoNav *n, int root);
+int pso_nav_page(const PsoNav *n);
+bool pso_nav_push(Pso *p, PsoNav *n, int page);
+bool pso_nav_pop(Pso *p, PsoNav *n);
+typedef struct { int selected, first; } PsoList;
+bool pso_list(Pso *p, SDL_Rect r, const char *const *items, int count, int visible, PsoList *state);
+bool pso_tabs(Pso *p, SDL_Rect r, const char *const *items, int count, int *selected);
+void pso_scrollbar(Pso *p, SDL_Rect r, int first, int visible, int total);
+void pso_badge(Pso *p, SDL_Rect r, const char *text, SDL_Color color);
+void pso_panel_variant(Pso *p, SDL_Rect r, const char *title, bool accent);
+/* Modal is drawn instead of underlying interactive widgets. Returns -1/0/1. */
+int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #ifdef __cplusplus
 }
 #endif

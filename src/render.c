@@ -14,15 +14,17 @@ static void outline(Pso *p,SDL_Rect r,int k,SDL_Color c){
  for(int y=0;y<r.h;y++){int a=inset(y,r.h,k);if(y==0||y==r.h-1)SDL_RenderDrawLine(p->r,x+a,r.y+y,x+r.w-1-a,r.y+y);else{SDL_RenderDrawPoint(p->r,x+a,r.y+y);SDL_RenderDrawPoint(p->r,x+r.w-1-a,r.y+y);}}
 }
 void pso_panel(Pso *p,SDL_Rect r,const char *title){
- if(r.w<48||r.h<48)return;int k=24;
+ if(r.w<48||r.h<48)return;
+ int k=24;
  for(int y=0;y<r.h;y++){
-  int cut=inset(y,r.h,k);float f=1.f-(float)y/r.h;float light=.65f+.55f*f;
-  if(y%3==0)light*=1.f-.35f*p->crt.scanlines;
+  int cut=inset(y,r.h,k);float f=1.f-(float)y/r.h;float light=.72f+.72f*f;
+  if(y%4==0)light*=1.f-.48f*p->crt.scanlines;
   light*=1.f-.12f*p->crt.flicker*(1.f+(float)sin(p->time*11));
   SDL_Color c=p->theme.fill;c.r=(Uint8)(c.r*light>255?255:c.r*light);c.g=(Uint8)(c.g*light>255?255:c.g*light);c.b=(Uint8)(c.b*light>255?255:c.b*light);
   pso_fill(p,(SDL_Rect){r.x+cut,r.y+y,r.w-2*cut,1},c);
  }
  outline(p,r,k,p->theme.edge);
+ outline(p,(SDL_Rect){r.x+1,r.y+1,r.w-2,r.h-2},23,(SDL_Color){69,152,163,220});
  outline(p,(SDL_Rect){r.x+2,r.y+2,r.w-4,r.h-4},22,(SDL_Color){13,48,57,255});
  outline(p,(SDL_Rect){r.x+6,r.y+6,r.w-12,r.h-12},18,p->theme.inner);
  if(title&&*title)pso_label(p,r.x+26,r.y+18,title,p->theme.edge);

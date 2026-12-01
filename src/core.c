@@ -18,7 +18,7 @@ bool pso_has(Pso *p,PsoAction a){return (p->actions&(1u<<a))!=0;}
 void pso_focus_reset(Pso *p){p->focus=0;p->open=-1;p->previous_count=0;}
 static unsigned random_u(Pso *p){p->rng=p->rng*1664525u+1013904223u;return p->rng;}
 void pso_begin(Pso *p,double t){
- if(t<p->time||p->next_glitch==0){p->next_glitch=t+5; p->glitch_until=0;}
+ if(t<p->time||p->next_glitch==0){p->next_glitch=t+8+(random_u(p)%9000)/1000.0; p->glitch_until=0;}
  p->time=t;p->count=0;p->dx=0;
  if(p->crt.jitter>0){
   if(t>=p->next_glitch){p->glitch_dx=(random_u(p)&0x80000000u)?1:-1; p->glitch_until=t+.025; p->next_glitch=t+3+(random_u(p)%7000)/1000.0+(1-p->crt.jitter)*8;}
@@ -26,4 +26,9 @@ void pso_begin(Pso *p,double t){
  }else{p->glitch_until=0;p->next_glitch=t+5;}
 SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->old_color.a);SDL_GetRenderDrawBlendMode(p->r,&p->old_blend);SDL_SetRenderDrawBlendMode(p->r,SDL_BLENDMODE_BLEND);
  if(p->open<0&&p->previous_count>0){if(pso_has(p,PSO_DOWN))p->focus=(p->focus+1)%p->previous_count;if(pso_has(p,PSO_UP))p->focus=(p->focus+p->previous_count-1)%p->previous_count;}}
-void pso_end(Pso *p){p->previous_count=p->count;if(p->focus>=p->count)p->focus=0;p->actions=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);}
+void pso_end(Pso *p){p->previous_count=p->count;if(p->focus>=p->count)p->focus=0;p->actions=0;p->pointer_pending=false;p->pointer_click=false;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);}
+
+void pso_pointer(Pso *p,int x,int y,bool click){p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_click|=click;}
+bool pso_back(Pso *p){return p->open<0&&pso_has(p,PSO_BACK);}
+int pso_focus_index(const Pso *p){return p->focus;}
+void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->open=-1;p->previous_count=0;}
