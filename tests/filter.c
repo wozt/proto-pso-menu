@@ -22,5 +22,6 @@ int main(void){
     PsoSearchCombo combo;pso_search_combo_init(&combo);pso_focus_set(p,0);pso_action(p,PSO_OK);pso_begin(p,4);assert(pso_search_combo_button(p,(SDL_Rect){20,20,500,48},"Choose",items,6,&combo,selected));pso_end(p);assert(combo.open);
     pso_begin(p,5);pso_modal_begin(p,&combo.modal);pso_modal_foreground(p);int result=pso_search_combo_popup(p,(SDL_Rect){20,20,700,520},items,6,&combo,&selected);assert(result==0);pso_modal_end(p,&combo.modal,false);pso_end(p);
     pso_focus_set(p,2);combo.filter.entry.active=false;pso_action(p,PSO_OK);pso_begin(p,6);pso_modal_begin(p,&combo.modal);pso_modal_foreground(p);result=pso_search_combo_popup(p,(SDL_Rect){20,20,700,520},items,6,&combo,&selected);assert(result==-1);pso_modal_end(p,&combo.modal,true);pso_end(p);assert(!combo.open&&selected==2);
+    pso_filtered_list_init(&state);pso_focus_set(p,0);pso_action_from(p,PSO_OK,PSO_SOURCE_CONTROLLER);pso_begin(p,7);assert(!pso_filtered_list(p,(SDL_Rect){20,20,500,360},items,6,&state,&selected));pso_end(p);assert(state.keyboard.active);pso_virtual_keyboard_session_dispose(&state.keyboard);
     pso_destroy(p);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

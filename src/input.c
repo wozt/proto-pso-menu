@@ -61,7 +61,7 @@ bool pso_input_event(PsoInput *input,const SDL_Event *event,int x,int y)
 }
 void pso_input_apply(PsoInput *input, Pso *ui, Uint32 now) {
     if(!input||!ui)return;
-    for(int a=0;a<6;++a) if(input->held&(1u<<a)) { if(!input->next_repeat[a] || (Sint32)(now-input->next_repeat[a])>=0) { pso_action(ui,(PsoAction)a); input->next_repeat[a]=now+(input->next_repeat[a]?input->bindings.repeat_interval_ms:input->bindings.repeat_delay_ms); } }
+    for(int a=0;a<6;++a) if(input->held&(1u<<a)) { if(!input->next_repeat[a] || (Sint32)(now-input->next_repeat[a])>=0) { PsoInputSource source=(input->controller_button_held|input->controller_axis_held)&(1u<<a)?PSO_SOURCE_CONTROLLER:PSO_SOURCE_KEYBOARD;pso_action_from(ui,(PsoAction)a,source); input->next_repeat[a]=now+(input->next_repeat[a]?input->bindings.repeat_interval_ms:input->bindings.repeat_delay_ms); } }
     if(input->pointer_valid) pso_pointer(ui,input->pointer_x,input->pointer_y,input->pointer_click);
     if(input->wheel) pso_wheel(ui,input->pointer_x,input->pointer_y,input->wheel);
     input->pointer_click=false; input->wheel=0;

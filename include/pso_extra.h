@@ -42,7 +42,7 @@ int pso_filter_indices(const char *const *items,int count,const char *query,int 
  * Do not copy initialized state by value. Selection is an ORIGINAL item index. */
 typedef struct {
     char query[128]; PsoTextBuffer buffer; PsoTextEntry entry;
-    PsoList list; int highlighted; bool initialized;
+    PsoVirtualKeyboardSession keyboard; PsoList list; int highlighted; bool initialized;
 } PsoFilteredList;
 void pso_filtered_list_init(PsoFilteredList *state);
 bool pso_filtered_list_event(PsoFilteredList *state,const SDL_Event *event);

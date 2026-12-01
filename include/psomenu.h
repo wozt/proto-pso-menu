@@ -14,12 +14,13 @@ const char *pso_version(void);
 typedef struct { SDL_Color fill, edge, inner, text, selected, track; } PsoTheme;
 typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
+typedef enum { PSO_SOURCE_KEYBOARD, PSO_SOURCE_CONTROLLER, PSO_SOURCE_REMOTE, PSO_SOURCE_POINTER } PsoInputSource;
 typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
 typedef uint64_t PsoWidgetId;
 typedef struct { PsoWidgetId focused_id; } PsoFocusScope;
 typedef struct { int active_handle; } PsoRangeSlider;
 typedef enum { PSO_KEYBOARD_QWERTY, PSO_KEYBOARD_AZERTY, PSO_KEYBOARD_NUMERIC } PsoKeyboardLayout;
-typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
+typedef struct { bool active, password, virtual_requested; PsoTextComposition composition; } PsoTextEntry;
 typedef struct { PsoKeyboardLayout layout; int selected; bool uppercase, symbols, open; } PsoVirtualKeyboard;
 /* A virtual-keyboard draft owns a private copy until confirmation. Keep the
  * target buffer alive until the session closes, then call dispose if aborted. */
@@ -42,6 +43,8 @@ void pso_crt(Pso *p, PsoCrt crt);
 void pso_begin(Pso *p, double seconds);
 void pso_end(Pso *p);
 void pso_action(Pso *p, PsoAction action);
+void pso_action_from(Pso *p,PsoAction action,PsoInputSource source);
+PsoInputSource pso_action_source(const Pso *p,PsoAction action);
 /* Applies to subsequently declared widgets in the current frame. Disabled
  * widgets draw normally but do not receive focus or consume input. */
 void pso_widget_enabled(Pso *p, bool enabled);
@@ -127,6 +130,8 @@ void pso_text_entry_init(PsoTextEntry *entry, bool password);
  * them to navigation actions. Returns true when the event belongs to entry. */
 bool pso_text_entry_event(PsoTextEntry *entry, PsoTextBuffer *buffer,
                           const SDL_Event *event, PsoTextValidator validator, void *userdata);
+/* Consumes a controller/remote activation request raised by a focused field. */
+bool pso_text_entry_take_virtual_request(PsoTextEntry *entry);
 bool pso_text_entry(Pso *p, SDL_Rect r, const char *label, PsoTextEntry *entry,
                     PsoTextBuffer *buffer);
 /* Numeric entry uses pso_text_validate_number in the event/keyboard adapter. */

@@ -124,6 +124,7 @@ bool pso_text_entry_event(PsoTextEntry *entry,PsoTextBuffer *buffer,const SDL_Ev
     if(key==SDLK_BACKSPACE||key==SDLK_DELETE||key==SDLK_LEFT||key==SDLK_RIGHT||key==SDLK_HOME||key==SDLK_END||((mod&KMOD_CTRL)&&(key==SDLK_a||key==SDLK_c||key==SDLK_x||key==SDLK_v))){pso_text_input_event(buffer,&entry->composition,event,validator,userdata);return true;}
     return false;
 }
+bool pso_text_entry_take_virtual_request(PsoTextEntry *entry){if(!entry||!entry->virtual_requested)return false;entry->virtual_requested=false;return true;}
 static size_t next_character(const char *text,size_t n,size_t i){if(i<n)++i;while(i<n&&((unsigned char)text[i]&0xc0)==0x80)++i;return i;}
 static int prefix_width(Pso *p,const char *text,size_t end)
 { char *prefix=malloc(end+1);if(!prefix)return 0;memcpy(prefix,text,end);prefix[end]=0;int width=0;TTF_SizeUTF8(p->font,prefix,&width,NULL);free(prefix);return width; }
@@ -157,7 +158,7 @@ bool pso_text_entry(Pso *p,SDL_Rect r,const char *label,PsoTextEntry *entry,PsoT
     if(click){pso_focus_widget(p,id);focus=true;entry->active=true;p->pointer_click=false;if(hit(p,field,p->pointer_x,p->pointer_y)){buffer->cursor=buffer->anchor=offset_at(p,entry,buffer->data,buffer->length,p->pointer_x-field.x-p->dx+offset);if(p->pointer_down)p->pointer_capture=id;}}
     else if(p->enabled&&p->pointer_down&&p->pointer_capture==id&&focus)buffer->cursor=offset_at(p,entry,buffer->data,buffer->length,p->pointer_x-field.x-p->dx+offset);
     if(entry->active&&!focus){entry->active=false;entry->composition.active=false;}
-    if(focus&&p->open<0&&pso_has(p,PSO_OK)){entry->active=!entry->active;p->actions&=~(1u<<PSO_OK);}
+    if(focus&&p->open<0&&pso_has(p,PSO_OK)){if(pso_action_source(p,PSO_OK)==PSO_SOURCE_CONTROLLER||pso_action_source(p,PSO_OK)==PSO_SOURCE_REMOTE){entry->active=false;entry->virtual_requested=true;}else entry->active=!entry->active;p->actions&=~(1u<<PSO_OK);}
     if(entry->active&&focus&&pso_has(p,PSO_BACK)){entry->active=false;entry->composition.active=false;p->actions&=~(1u<<PSO_BACK);}
     if(entry->active&&focus){pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);if(pso_has(p,PSO_LEFT)){pso_text_move(buffer,-1,false);p->actions&=~(1u<<PSO_LEFT);}if(pso_has(p,PSO_RIGHT)){pso_text_move(buffer,1,false);p->actions&=~(1u<<PSO_RIGHT);}}
     caret=entry_width(p,entry,buffer->data,buffer->cursor);offset=entry->active&&caret>=field.w?caret-field.w+4:0;

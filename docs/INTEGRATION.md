@@ -71,6 +71,10 @@ the PSO theme. `PsoVirtualKeyboardSession` provides a transactional virtual
 keyboard: begin it with the target buffer, draw it instead of background
 widgets, and commit occurs only on its `1` result. Cancellation leaves the
 target unchanged; dispose an unfinished session when its owner closes.
+When the host uses `PsoInput`, controller actions are tagged automatically;
+focused text entries then request a virtual keyboard while physical keyboard
+activation retains direct text editing. Hosts with custom remotes can use
+`pso_action_from(..., PSO_SOURCE_REMOTE)` for the same behavior.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns

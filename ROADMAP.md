@@ -71,6 +71,8 @@ completion.
   (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
 - [x] Transactional reusable virtual-keyboard sessions (`PsoVirtualKeyboardSession`;
   confirm/cancel regression coverage and Text gallery integration).
+- [x] Controller/remote-origin activation for text and filtered-search fields
+  (`PsoInput` provenance, `pso_text_entry_take_virtual_request`; filter test).
 - [ ] Search entry, textarea, scrolling, graphical selection and pointer
   cursor/selection.
 

@@ -459,6 +459,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 }
             }else{
                 pso_text_entry(p,row(&layout),s->text_entry.password?"Password":"Name",&s->text_entry,&s->text_buffer);
+                if(pso_text_entry_take_virtual_request(&s->text_entry))pso_virtual_keyboard_session_begin(p,&s->text_session,&s->text_buffer,(PsoKeyboardLayout)s->keyboard_layout,NULL,NULL);
                 pso_choice(p,row(&layout),"Keyboard layout",layouts,3,&s->keyboard_layout);
                 pso_checkbox(p,row(&layout),"Password masking",&s->text_entry.password);
                 if(pso_button(p,row(&layout),"Open virtual keyboard")){
