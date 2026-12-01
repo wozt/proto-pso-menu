@@ -9,6 +9,7 @@ typedef struct {
     PsoNav nav;
     PsoRetroFx fx;
     PsoList list;
+    PsoScrollView layout_scroll;
     bool crt, tuned, grid, visible, run;
     bool gallery_toggle;
     int pattern, brightness;

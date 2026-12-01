@@ -36,8 +36,10 @@ foundation changes.
   clicks. Stable IDs, scopes, general modal foreground deferral and
   clipping-aware pointer capture are not yet complete.
 - The layout helpers cover boxes, grids, overlays, insets, weighted linear
-  allocation and clamped scroll geometry. Renderer-side scroll clipping and
-  measured text wrapping are still pending.
+  allocation and clamped scroll geometry. `PsoScrollView` adds renderer-side
+  vertical clipping, clipped standard-widget pointer hits, wheel scrolling and
+  a draggable scrollbar; automatic keyboard focus reveal and measured text
+  wrapping are still pending.
 - The UTF-8 text buffer safely handles selection, insertion, deletion,
   clipboard and SDL text/IME composition events. `pso_text_entry` now renders
   a single-line immediate-mode entry; text areas, horizontal scrolling,

@@ -36,9 +36,16 @@ For slider dragging, submit primary-button down/move/up state through
 for remotes and simpler pointer adapters.
 
 Use `PsoLayout` for the compatible vertical row API. `PsoBoxLayout` adds VBox,
-HBox, Grid, Overlay, padding, spacing, alignment and weighted linear children;
-`PsoScroll` supplies clamped scroll-view geometry. All rectangles remain in the host logical coordinate space. The host should
-perform high-DPI/letterbox coordinate conversion before submitting input.
+HBox, Grid, Overlay, padding, spacing, alignment and weighted linear children.
+For a rendered vertical scroll view, initialize a caller-owned `PsoScrollView`
+once, then bracket the clipped children with `pso_scroll_view_begin` and
+`pso_scroll_view_end`. Draw children relative to the returned content rectangle.
+The view handles wheel input over its viewport and thumb dragging when input is
+submitted through `pso_pointer_button`; it restores the SDL clip and pointer
+clip before drawing its scrollbar. `PsoScroll` remains available for hosts that
+only need clamped geometry. All rectangles remain in the host logical coordinate
+space. The host should perform high-DPI/letterbox coordinate conversion before
+submitting input.
 
 For persisted visual settings, load the bundled factory preset with
 `pso_config_load_factory(asset_dir, &config)`, then try a user V2 path and V1

@@ -22,6 +22,12 @@ typedef struct {
 /* Geometry/state for a scroll view. Rendering and clipping stay host-owned so
  * this type is safe to use with SDL, GLES, or another renderer. */
 typedef struct { int offset, content_extent, viewport_extent; } PsoScroll;
+typedef struct {
+    PsoScroll scroll;
+    SDL_Rect viewport, content, bar, old_clip, old_input_clip;
+    SDL_bool had_clip;
+    bool had_input_clip, active, dragging;
+} PsoScrollView;
 
 /* Calculates an equal-sized child rectangle from its index. */
 bool pso_box_child(const PsoBoxLayout *layout, int index, int count,

@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-static bool hit(Pso *p,SDL_Rect r,int x,int y){r.x+=p->dx;return SDL_PointInRect(&(SDL_Point){x,y},&r);}
+static bool hit(Pso *p,SDL_Rect r,int x,int y){r.x+=p->dx;SDL_Point point={x,y};return (!p->input_clip_enabled||SDL_PointInRect(&point,&p->input_clip))&&SDL_PointInRect(&point,&r);}
 static int wheel(Pso *p,SDL_Rect r){if(p->enabled&&p->open<0&&p->wheel&&hit(p,r,p->wheel_x,p->wheel_y)){int n=p->wheel;p->wheel=0;return n;}return 0;}
 void pso_register_focusable(Pso *p,int id){if(p&&id>=0&&id<128)p->focusable[id]=p->enabled;}
 bool pso_row(Pso *p,SDL_Rect r,const char *s,int *id){*id=p->count++;pso_register_focusable(p,*id);if(p->enabled&&p->pointer_pending&&p->open<0&&hit(p,r,p->pointer_x,p->pointer_y)){p->focus=*id;if(p->pointer_click){p->actions|=1u<<PSO_OK;p->pointer_click=false;}}bool focused=p->enabled&&*id==p->focus;if(focused){pso_fill(p,r,(SDL_Color){34,107,117,65});pso_fill(p,(SDL_Rect){r.x,r.y+r.h-2,r.w,1},p->theme.inner);for(int i=0;i<12;i++)pso_fill(p,(SDL_Rect){r.x+4+i,r.y+r.h/2-(12-i),1,2*(12-i)+1},p->theme.selected);}pso_label(p,r.x+28,r.y+6,s,p->enabled?(focused?p->theme.selected:p->theme.text):(SDL_Color){p->theme.text.r,p->theme.text.g,p->theme.text.b,110});return focused;}
@@ -65,6 +65,21 @@ void pso_progress_indeterminate(Pso *p,SDL_Rect r,double seconds,SDL_Color color
  pso_fill(p,r,p->theme.track);int width=r.w/3;if(width<8)width=8;double phase=seconds==seconds?seconds:0;int travel=r.w-width;int x=r.x+(int)(travel*(.5+.5*sin(phase*3.0)));pso_bar(p,(SDL_Rect){x,r.y,width,r.h},1,color);
 }
 void pso_status(Pso *p,SDL_Rect r,const char *text,SDL_Color color){if(!p)return;int dot=r.h<16?r.h:r.h/2;if(dot<4)dot=4;pso_fill(p,(SDL_Rect){r.x,r.y+(r.h-dot)/2,dot,dot},color);pso_text_ellipsis(p,(SDL_Rect){r.x+dot+10,r.y,r.w-dot-10,r.h},text,PSO_TEXT_LEFT);}
+void pso_scroll_view_init(PsoScrollView *view){if(view){memset(view,0,sizeof *view);pso_scroll_init(&view->scroll,0);}}
+bool pso_scroll_view_begin(Pso *p,PsoScrollView *view,SDL_Rect viewport,int content_height,SDL_Rect *content){
+ if(!p||!view||view->active||viewport.w<20||viewport.h<20||content_height<0)return false;
+ view->viewport=viewport;view->scroll.content_extent=content_height;pso_scroll_viewport(&view->scroll,viewport.h);view->bar=(SDL_Rect){viewport.x+viewport.w-14,viewport.y+8,8,viewport.h-16};
+ if(p->enabled&&p->wheel&&hit(p,viewport,p->wheel_x,p->wheel_y)){pso_scroll_by(&view->scroll,-p->wheel*48);p->wheel=0;}
+ if(p->enabled&&p->pointer_click&&hit(p,view->bar,p->pointer_x,p->pointer_y)){view->dragging=true;p->pointer_click=false;}
+ if(view->dragging){int maximum=pso_scroll_maximum(&view->scroll);int thumb=content_height?view->bar.h*viewport.h/content_height:view->bar.h;if(thumb<12)thumb=12;if(thumb>view->bar.h)thumb=view->bar.h;int range=view->bar.h-thumb;if(maximum&&range){int position=p->pointer_y-view->bar.y-thumb/2;if(position<0)position=0;if(position>range)position=range;view->scroll.offset=(int)((long long)position*maximum/range);}if(!p->pointer_down&&!p->pointer_click)view->dragging=false;}
+ view->content=pso_scroll_content_rect(viewport,&view->scroll,false);if(content)*content=view->content;
+ view->had_clip=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,&view->old_clip);SDL_Rect clip={viewport.x+p->dx,viewport.y,viewport.w,viewport.h};if(view->had_clip&&!SDL_IntersectRect(&view->old_clip,&clip,&clip))clip=(SDL_Rect){0,0,0,0};SDL_RenderSetClipRect(p->r,&clip);
+ view->had_input_clip=p->input_clip_enabled;view->old_input_clip=p->input_clip;p->input_clip_enabled=true;p->input_clip=clip;view->active=true;return true;
+}
+void pso_scroll_view_end(Pso *p,PsoScrollView *view){
+ if(!p||!view||!view->active)return;
+ SDL_RenderSetClipRect(p->r,view->had_clip?&view->old_clip:NULL);p->input_clip_enabled=view->had_input_clip;p->input_clip=view->old_input_clip;view->active=false;pso_scrollbar(p,view->bar,view->scroll.offset,view->scroll.viewport_extent,view->scroll.content_extent);
+}
 void pso_text_entry_init(PsoTextEntry *entry,bool password){if(entry)*entry=(PsoTextEntry){.password=password};}
 bool pso_text_entry_event(PsoTextEntry *entry,PsoTextBuffer *buffer,const SDL_Event *event,PsoTextValidator validator,void *userdata)
 { return entry&&entry->active&&pso_text_input_event(buffer,&entry->composition,event,validator,userdata); }

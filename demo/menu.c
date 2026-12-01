@@ -6,7 +6,7 @@
 typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
-    GALLERY, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
+    GALLERY, LAYOUTS, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
     FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, PAGE_COUNT
 } Page;
 
@@ -24,7 +24,8 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CRT_GEOMETRY] = {"CRT GEOMETRY", "Geometry", "Tunable mode only. Zero warp is flat.", 5},
     [CRT_COLOR]    = {"CRT COLOR", "Color", "D93 0% removes the fixed phosphor matrix.", 4},
     [ANALOG]       = {"ANALOG EFFECTS", "Analog", "Jitter is rare. Flicker is Tunable only.", 3},
-    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 5},
+    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 6},
+    [LAYOUTS]      = {"LAYOUT & SCROLL", "Layout", "Wheel over content; drag the scrollbar thumb.", 0},
     [BASIC]        = {"BASIC CONTROLS", "Basic", "Left/right adjust. Enter activates.", 5},
     [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
     [INDICATORS]   = {"INDICATORS", "Indicators", "Change a value to preview the gauges.", 3},
@@ -53,6 +54,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     memset(s, 0, sizeof *s);
     s->render_height=1080;
     pso_nav_init(&s->nav, MAIN);
+    pso_scroll_view_init(&s->layout_scroll);
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
@@ -260,6 +262,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             RETURN();
             break;
         case GALLERY:
+            OPEN("Layout & scroll",LAYOUTS);
             OPEN("Basic controls",BASIC);
             OPEN("Lists & tabs",LISTS);
             OPEN("Indicators",INDICATORS);
@@ -268,6 +271,34 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             inspector(p,"DIALOG RESULT");
             pso_text(p,1310,392,s->dialog_status);
             break;
+        case LAYOUTS: {
+            SDL_Rect content;
+            SDL_Rect viewport = {76,380,680,416};
+            if (pso_scroll_view_begin(p,&s->layout_scroll,viewport,704,&content)) {
+                pso_panel_variant(p,(SDL_Rect){content.x,content.y,650,688},"CLIPPED CONTENT",true);
+                pso_text(p,content.x+28,content.y+66,"This panel deliberately extends beyond its viewport.");
+                pso_text(p,content.x+28,content.y+96,"Pointer input outside the clip is ignored.");
+                if (pso_button(p,(SDL_Rect){content.x+28,content.y+132,594,48},"Clipped button"))
+                    ++s->gallery_clicks;
+                pso_checkbox(p,(SDL_Rect){content.x+28,content.y+196,594,48},"Clipped checkbox",&s->gallery_toggle);
+                pso_slider(p,(SDL_Rect){content.x+28,content.y+260,594,48},"Clipped slider",&s->gallery_level,0,100);
+                pso_text_wrapped(p,(SDL_Rect){content.x+28,content.y+332,594,72},
+                                 "Scroll with the wheel while it is over this region, or drag the thumb at the right. "
+                                 "The renderer clip is restored when the view ends.",24,3);
+                if (pso_button(p,(SDL_Rect){content.x+28,content.y+432,594,48},"Another clipped button"))
+                    ++s->gallery_clicks;
+                pso_status(p,(SDL_Rect){content.x+28,content.y+504,594,42},"Bottom controls are reachable by scrolling.",
+                           (SDL_Color){120,230,150,255});
+                if (pso_button(p,(SDL_Rect){content.x+28,content.y+584,594,48},"Return")) back=true;
+                pso_scroll_view_end(p,&s->layout_scroll);
+            }
+            inspector(p,"SCROLL STATUS");
+            char value[32]; snprintf(value,sizeof value,"%d px",s->layout_scroll.scroll.offset);
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Offset",value);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Viewport","416 px");
+            pso_key_value(p,(SDL_Rect){1310,516,532,48},"Content","704 px");
+            break;
+        }
         case BASIC: {
             static const char *const choices[]={"Low","Medium","High"};
             if (pso_button(p,row(&layout),"Test button")) ++s->gallery_clicks;

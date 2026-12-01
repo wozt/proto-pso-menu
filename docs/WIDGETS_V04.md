@@ -23,6 +23,10 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_virtual_keyboard` is one focusable, gamepad/remote-navigable keyboard
   with QWERTY, AZERTY, numeric, upper/lowercase, symbols, backspace, space,
   confirm and cancel controls.
+- `PsoScrollView` owns vertical offset, renderer clipping and a draggable
+  scrollbar. Initialize it once, call `pso_scroll_view_begin` before content,
+  draw relative to its returned content rectangle, then always call
+  `pso_scroll_view_end`. Wheel input must be submitted before `pso_begin`.
 - Call `pso_widget_enabled(ui, false)` before declaring a control to render it
   as disabled; it will not consume input and focus skips it.
 - `pso_back`: true when back is pressed and no dropdown is open; query before end.
@@ -34,5 +38,5 @@ Mouse support covers row activation, sliders, lists, tabs and popup selection.
 Sliders support pointer capture and continuous dragging when the host uses
 `pso_pointer_button`.
 The input adapter also supports controller D-pad/left stick navigation and
-controller hotplug reporting. Full clipped scroll rendering and text entry remain
-future work.
+controller hotplug reporting. Scroll views currently provide vertical pointer
+and wheel scrolling; automatic keyboard focus reveal remains future work.

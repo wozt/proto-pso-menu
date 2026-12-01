@@ -2,6 +2,7 @@
 #define PSOMENU_H
 #include <SDL.h>
 #include <stdbool.h>
+#include "pso_layout.h"
 #include "pso_text.h"
 #ifdef __cplusplus
 extern "C" {
@@ -63,6 +64,12 @@ void pso_text_wrapped(Pso *p, SDL_Rect r, const char *text, int line_height, int
 void pso_readonly(Pso *p, SDL_Rect r, const char *text);
 void pso_progress_indeterminate(Pso *p, SDL_Rect r, double seconds, SDL_Color color);
 void pso_status(Pso *p, SDL_Rect r, const char *text, SDL_Color color);
+void pso_scroll_view_init(PsoScrollView *view);
+/* Begins a clipped vertical content region. Draw children using the returned
+ * content rectangle; call pso_scroll_view_end after the children. */
+bool pso_scroll_view_begin(Pso *p, PsoScrollView *view, SDL_Rect viewport,
+                           int content_height, SDL_Rect *content);
+void pso_scroll_view_end(Pso *p, PsoScrollView *view);
 void pso_text_entry_init(PsoTextEntry *entry, bool password);
 /* The host routes SDL text/key events to the active entry before translating
  * them to navigation actions. Returns true when the event belongs to entry. */

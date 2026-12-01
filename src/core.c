@@ -24,7 +24,7 @@ void pso_focus_reset(Pso *p){p->focus=0;p->open=-1;p->previous_count=0;}
 static unsigned random_u(Pso *p){p->rng=p->rng*1664525u+1013904223u;return p->rng;}
 void pso_begin(Pso *p,double t){
  if(t<p->time||p->next_glitch==0){p->next_glitch=t+8+(random_u(p)%9000)/1000.0; p->glitch_until=0;}
- p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->enabled=true;memset(p->focusable,1,sizeof p->focusable);
+ p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->enabled=true;p->input_clip_enabled=false;memset(p->focusable,1,sizeof p->focusable);
  if(p->crt.jitter>0){
   if(t>=p->next_glitch){p->glitch_dx=(random_u(p)&0x80000000u)?1:-1; p->glitch_until=t+.025; p->next_glitch=t+3+(random_u(p)%7000)/1000.0+(1-p->crt.jitter)*8;}
   if(t<p->glitch_until)p->dx=p->glitch_dx;

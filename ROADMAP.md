@@ -1,8 +1,8 @@
 # PSO Menu completion checklist
 
-This checklist reflects the implementation state after `689745a`. A checked
-item records implementation, demo exposure where relevant, regression coverage
-and validation in its linked milestone note. Unchecked items are not claims of
+This checklist reflects the current implementation state. A checked item
+records implementation, demo exposure where relevant, regression coverage and
+validation in its linked milestone note. Unchecked items are not claims of
 completion.
 
 ## Backend and Legacy
@@ -24,8 +24,9 @@ completion.
 - [x] Compatible vertical layout, box/grid/overlay geometry, weighted linear
   allocation and scroll geometry (`src/layout.c`; layout test).
 - [ ] Nested container rendering demo.
-- [ ] Scroll view rendering, clip stack and clipped pointer input.
-- [ ] Scrollbar interaction and dragging.
+- [x] Vertical scroll-view rendering, nested SDL clip restoration, clipped
+  standard-widget pointer input, wheel scrolling and draggable scrollbar
+  (`PsoScrollView`; gallery demo and widget regression test).
 - [ ] Min/max/preferred automatic sizing and responsive gallery.
 
 ## Input and focus
@@ -36,7 +37,8 @@ completion.
   foreground rendering, slider pointer capture (`src/core.c`, `src/widgets.c`;
   widget regression tests).
 - [ ] Stable widget IDs, focus groups/scopes/restoration, two-dimensional focus.
-- [ ] General modal capture/foreground overlays, clipped capture, scrollbar drag.
+- [ ] General modal capture/foreground overlays and clipped capture beyond
+  standard scroll-view widgets.
 - [ ] Interactive remote binding editor and dynamic visibility tests.
 
 ## Basic widgets
