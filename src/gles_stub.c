@@ -3,6 +3,7 @@
 struct PsoGles { int unused; };
 void pso_gles_retro_settings(PsoGles *g,const PsoRetroFx *s){(void)g;(void)s;}
 bool pso_gles_retro_ready(const PsoGles *g){(void)g;return false;}
+bool pso_gles_diagnostics(PsoGles *g,PsoGlesDiagnostics *out){(void)g;if(out)*out=(PsoGlesDiagnostics){0};return false;}
 PsoGles *pso_gles_create(SDL_Window *w,const char *p,int x,int y){(void)w;(void)p;(void)x;(void)y;return NULL;}
 void pso_gles_destroy(PsoGles *g){(void)g;}
 bool pso_gles_present(PsoGles *g,SDL_Surface *s,bool e,float a,float b){(void)g;(void)s;(void)e;(void)a;(void)b;return false;}

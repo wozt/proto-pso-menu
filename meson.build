@@ -17,6 +17,7 @@ else
 endif
 gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'0.9.0',soversion:'0')
 demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],install:true)
+gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 install_data('presets/sweetspot.conf',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','presets'))
 install_data('shaders/zfast_crt_geo.glsl','shaders/zfast_crt_geo_tuned.glsl','shaders/zfast_crt_geo_terminal.glsl',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','shaders'))
 test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])

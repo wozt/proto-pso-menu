@@ -4,12 +4,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; int w,h;
+struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; int w,h; bool rendered;
  PsoRetroFx fx; GLuint fx_fbo,fx_tex[5],fx_blur,fx_history,fx_final;
  int fx_w,fx_h,fx_div,fx_ping,fx_jitter_sign; bool fx_history_valid,fx_failed;
  uint32_t fx_last,fx_rng,fx_next_jitter,fx_jitter_until;
 };
 static void retro_release(PsoGles *g);
+static void copy_string(char *out,size_t size,const GLubyte *value){if(!out||!size)return;if(!value){out[0]=0;return;}snprintf(out,size,"%s",(const char *)value);}
+bool pso_gles_diagnostics(PsoGles *g,PsoGlesDiagnostics *out){
+ if(!g||!out||SDL_GL_MakeCurrent(g->window,g->ctx))return false;
+ memset(out,0,sizeof *out);
+ copy_string(out->vendor,sizeof out->vendor,glGetString(GL_VENDOR));copy_string(out->renderer,sizeof out->renderer,glGetString(GL_RENDERER));copy_string(out->version,sizeof out->version,glGetString(GL_VERSION));copy_string(out->glsl_version,sizeof out->glsl_version,glGetString(GL_SHADING_LANGUAGE_VERSION));
+ GLint high_range[2]={0},high_precision=0;glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER,GL_HIGH_FLOAT,high_range,&high_precision);out->fragment_high_precision=high_precision>0||high_range[0]!=0||high_range[1]!=0;
+ glGetIntegerv(GL_MAX_TEXTURE_SIZE,&out->maximum_texture_size);glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS,&out->texture_units);out->shader_compiled=g->shader&&g->copy;out->shader_rendered=g->rendered;out->multipass_rendered=g->fx_final&&!g->fx_failed;
+ GLuint fbo=0,texture=0;GLint previous_fbo=0,previous_texture=0,active_texture=0;glGetIntegerv(GL_FRAMEBUFFER_BINDING,&previous_fbo);glGetIntegerv(GL_ACTIVE_TEXTURE,&active_texture);glActiveTexture(GL_TEXTURE0);glGetIntegerv(GL_TEXTURE_BINDING_2D,&previous_texture);glGenFramebuffers(1,&fbo);glGenTextures(1,&texture);if(fbo&&texture){glBindTexture(GL_TEXTURE_2D,texture);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);glBindFramebuffer(GL_FRAMEBUFFER,fbo);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,texture,0);out->framebuffer_complete=glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE;}glBindFramebuffer(GL_FRAMEBUFFER,(GLuint)previous_fbo);if(texture)glDeleteTextures(1,&texture);if(fbo)glDeleteFramebuffers(1,&fbo);glBindTexture(GL_TEXTURE_2D,(GLuint)previous_texture);glActiveTexture((GLenum)active_texture);return glGetError()==GL_NO_ERROR;
+}
 static const char *copy_src =
 "#if defined(VERTEX)\nattribute vec4 VertexCoord; attribute vec4 TexCoord; varying mediump vec2 vTexCoord; void main(){gl_Position=VertexCoord;vTexCoord=TexCoord.xy;}\n"
 "#else\nprecision mediump float; uniform sampler2D Texture; varying mediump vec2 vTexCoord; void main(){gl_FragColor=texture2D(Texture,vTexCoord);}\n#endif\n";
@@ -79,7 +88,7 @@ static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,float scan,float 
   f1(p,"CrossFrequency",q.cross_frequency);f1(p,"CrossSoftness",q.cross_softness);
  }
  static const GLfloat identity[]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};glUniformMatrix4fv(glGetUniformLocation(p,"MVPMatrix"),1,GL_FALSE,identity);glUniform1i(glGetUniformLocation(p,"FrameDirection"),1);glUniform1i(glGetUniformLocation(p,"FrameCount"),SDL_GetTicks()/16);
- glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=glGetAttribLocation(p,"VertexCoord"),b=glGetAttribLocation(p,"TexCoord");if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}if(tuning){if(!retro_process(g,x,y,w,h))return false;}else{g->fx_history_valid=false;g->fx_next_jitter=0;}SDL_GL_SwapWindow(g->window);return true;
+ glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=glGetAttribLocation(p,"VertexCoord"),b=glGetAttribLocation(p,"TexCoord");if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}if(tuning){if(!retro_process(g,x,y,w,h))return false;}else{g->fx_history_valid=false;g->fx_next_jitter=0;}g->rendered=true;SDL_GL_SwapWindow(g->window);return true;
 }
 void pso_gles_pointer(PsoGles *g,int x,int y,bool enabled,int *lx,int *ly){int dw,dh,ww,wh,vx,vy,vw,vh;SDL_GetWindowSize(g->window,&ww,&wh);SDL_GL_GetDrawableSize(g->window,&dw,&dh);view(g,&vx,&vy,&vw,&vh);if(!ww||!wh||!vw||!vh){*lx=*ly=-1;return;}float u=(x*(float)dw/ww-vx)/vw,v=(y*(float)dh/wh-(dh-vy-vh))/vh;if(enabled){float a=2*u-1,b=2*v-1;u=(a*(1+b*b*.0276f)+1)*.5f;v=(b*(1+a*a*.0414f)+1)*.5f;}*lx=(int)(u*g->w);*ly=(int)(v*g->h);}
 

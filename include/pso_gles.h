@@ -4,8 +4,15 @@
 #include <stdbool.h>
 #include "pso_retro_fx.h"
 typedef struct PsoGles PsoGles;
+typedef struct {
+    char vendor[128], renderer[128], version[128], glsl_version[128];
+    int maximum_texture_size, texture_units;
+    bool fragment_high_precision, framebuffer_complete;
+    bool shader_compiled, shader_rendered, multipass_rendered;
+} PsoGlesDiagnostics;
 void pso_gles_retro_settings(PsoGles *g,const PsoRetroFx *settings);
 bool pso_gles_retro_ready(const PsoGles *g);
+bool pso_gles_diagnostics(PsoGles *g, PsoGlesDiagnostics *out);
 /* Owns GLES resources, not the SDL window. Surface is RGBA32, tightly packed. */
 PsoGles *pso_gles_create(SDL_Window *window, const char *shader_path, int w, int h);
 void pso_gles_destroy(PsoGles *g);

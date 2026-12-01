@@ -1,0 +1,90 @@
+# PSO Menu completion checklist
+
+This checklist reflects the implementation state after `689745a`. A checked
+item records implementation, demo exposure where relevant, regression coverage
+and validation in its linked milestone note. Unchecked items are not claims of
+completion.
+
+## Backend and Legacy
+
+- [x] Software backend (`demo/main.c`; software smoke tests).
+- [x] Legacy SDL CRT API and backend (`src/crt.c`, `pso_post_*`; CRT test).
+- [x] GLES option/fallback and GLES-disabled build (`meson_options.txt`, stubs;
+  normal and Legacy-only test suites).
+- [x] Command-line GPU capability diagnostic (`tools/gpu_info.c`,
+  `pso-gpu-info`; manually validated on Mesa/AMD: context, shader render and
+  framebuffer checks reported correctly).
+- [ ] Demo system capability report.
+- [x] Failed GLES initialization falls back to software for normal launch
+  (`demo/main.c`; behavior is documented, not hardware-validated).
+- [ ] GLES/Legacy capability tests on target hardware.
+
+## Layout
+
+- [x] Compatible vertical layout, box/grid/overlay geometry, weighted linear
+  allocation and scroll geometry (`src/layout.c`; layout test).
+- [ ] Nested container rendering demo.
+- [ ] Scroll view rendering, clip stack and clipped pointer input.
+- [ ] Scrollbar interaction and dragging.
+- [ ] Min/max/preferred automatic sizing and responsive gallery.
+
+## Input and focus
+
+- [x] SDL keyboard/controller/left-stick/mouse/wheel/touch adapter and hotplug
+  reporting (`src/input.c`; input test and demo integration).
+- [x] Disabled standard controls, directional focus skipping, dropdown
+  foreground rendering, slider pointer capture (`src/core.c`, `src/widgets.c`;
+  widget regression tests).
+- [ ] Stable widget IDs, focus groups/scopes/restoration, two-dimensional focus.
+- [ ] General modal capture/foreground overlays, clipped capture, scrollbar drag.
+- [ ] Interactive remote binding editor and dynamic visibility tests.
+
+## Basic widgets
+
+- [x] Existing panel, label, button, toggle, slider, stepper, dropdown, tabs,
+  list, scrollbar, progress, badge, key/value and confirmation dialog.
+- [x] Checkbox, radio/group, icon button, image, readonly/aligned/wrapped/
+  ellipsized text, status and indeterminate progress (`src/widgets.c`; widgets test).
+- [ ] Range slider, spinner, accordion, collapsible section and numeric entry.
+- [ ] Gallery integration for every public widget.
+
+## Text input
+
+- [x] UTF-8 buffer, selection, delete, clipboard, numeric validation and
+  SDL_TEXTINPUT/SDL_TEXTEDITING support (`src/text.c`; text test).
+- [x] Single-line entry and QWERTY/AZERTY/numeric virtual keyboard widgets
+  (`src/widgets.c`; widgets test).
+- [ ] Demo text-entry/keyboard page, search entry, textarea, scrolling,
+  graphical selection and pointer cursor/selection.
+
+## Advanced widgets and dialogs
+
+- [ ] Table/data grid, tree, icon/thumbnail grids, log viewer.
+- [ ] RGB/HSV/alpha color picker, hex entry and color dialogs.
+- [ ] Graphs, histogram, gauge and VU meter.
+- [ ] Information/warning/error/input/progress dialogs, context menu, toasts.
+- [ ] File browser, file picker and directory picker.
+
+## Configuration and gallery
+
+- [x] Sweet Spot factory loading, V1/V2 parse, validation and atomic V2 save
+  (`src/config.c`; configuration and frozen-asset tests).
+- [ ] Named presets, import/export, app-specific settings and factory-reset API.
+- [ ] Exhaustive interactive widget/layout galleries.
+
+## Overlay, performance and distribution
+
+- [x] Legacy alpha-preserving UI layer (`pso_post_begin_ui/end_ui`; CRT test).
+- [ ] GLES overlay-only composition and unchanged-background regression test.
+- [ ] Caches, batching, uniform caching and performance diagnostics/measurements.
+- [x] Static/shared libraries, headers, pkg-config, installed assets and portable
+  demo asset lookup (Meson install validation).
+- [ ] Meson subproject example, API reference and all requested integration examples.
+- [ ] GitHub Actions: native, Legacy-only, GLES/Mesa, sanitizers and ARM builds.
+- [ ] Licensing decision; Dogway notices remain preserved.
+
+## Visual and hardware validation
+
+- [x] Sweet Spot and both Dogway shader blobs protected by hash test.
+- [x] Four resolution options retained by demo CLI.
+- [ ] Visual golden tests and actual CHiQ/Mali-470 validation.
