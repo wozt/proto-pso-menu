@@ -1,3 +1,4 @@
+/* 0935: bounded text and explicit pointer focus */
 #define _XOPEN_SOURCE 700
 #define _POSIX_C_SOURCE 200809L
 #include "internal.h"
@@ -14,7 +15,7 @@
 static int clampi(int x,int a,int b){return x<a?a:x>b?b:x;}
 static float fraction(float x){return !isfinite(x)||x<0?0:x>1?1:x;}
 static bool inside(Pso *p,SDL_Rect r,int x,int y){SDL_Point q={x,y};r.x+=p->dx;return (!p->input_clip_enabled||SDL_PointInRect(&q,&p->input_clip))&&SDL_PointInRect(&q,&r);}
-static bool focused(Pso *p,SDL_Rect r,int *id){*id=p->count++;pso_register_focusable(p,*id);pso_register_widget(p,*id,r);if(p->enabled&&p->open<0&&p->pointer_pending&&inside(p,r,p->pointer_x,p->pointer_y))pso_focus_widget(p,*id);return p->enabled&&p->open<0&&p->focus==*id;}
+static bool focused(Pso *p,SDL_Rect r,int *id){*id=p->count++;pso_register_focusable(p,*id);pso_register_widget(p,*id,r);if(p->enabled&&p->open<0&&p->pointer_click&&inside(p,r,p->pointer_x,p->pointer_y))pso_focus_widget(p,*id);return p->enabled&&p->open<0&&p->focus==*id;}
 static void keep_visible(PsoList *s,int count,int visible){s->selected=clampi(s->selected,0,count-1);if(s->first>s->selected)s->first=s->selected;if(s->first<s->selected-visible+1)s->first=s->selected-visible+1;s->first=clampi(s->first,0,count>visible?count-visible:0);}
 static bool list_input(Pso *p,SDL_Rect r,PsoList *s,int count,int visible,int cols,int rh,int top){
  int id;bool focus=focused(p,r,&id),activate=false;pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);keep_visible(s,count,visible);if(cols>1){int first_row=s->first/cols,selected_row=s->selected/cols,visible_rows=visible/cols;if(selected_row>=first_row+visible_rows)first_row=selected_row-visible_rows+1;s->first=first_row*cols;}

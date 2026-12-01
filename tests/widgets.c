@@ -1,3 +1,4 @@
+/* 0935: bounded text and explicit pointer focus */
 #include "psomenu.h"
 #include <assert.h>
 
@@ -62,5 +63,16 @@ int main(void){
     pso_end(ui);
     pso_get_frame_material(ui,&fm);assert(fm.style==PSO_FRAME_DARK);
     pso_frame_material_reset(ui);pso_get_frame_material(ui,&fm);assert(fm.style==PSO_FRAME_DOUBLE_CYAN&&fm.thickness==6&&fm.highlight_percent==100);
+    /* Mouse motion must not steal keyboard/controller focus. */
+    pso_focus_reset(ui);pso_begin(ui,30);
+    pso_button(ui,(SDL_Rect){8,8,120,32},"First");pso_button(ui,(SDL_Rect){160,8,120,32},"Second");pso_end(ui);
+    pso_pointer(ui,180,20,false);pso_begin(ui,31);
+    assert(!pso_button(ui,(SDL_Rect){8,8,120,32},"First"));assert(!pso_button(ui,(SDL_Rect){160,8,120,32},"Second"));pso_end(ui);assert(pso_focus_index(ui)==0);
+    pso_pointer(ui,180,20,true);pso_begin(ui,32);
+    assert(!pso_button(ui,(SDL_Rect){8,8,120,32},"First"));assert(pso_button(ui,(SDL_Rect){160,8,120,32},"Second"));pso_end(ui);assert(pso_focus_index(ui)==1);
+    SDL_RenderSetClipRect(renderer,&outer);pso_begin(ui,33);
+    pso_text_wrapped(ui,(SDL_Rect){12,12,70,80},"A very long word: abcdefghijklmnopqrstuvwxyz",12,4);
+    SDL_RenderGetClipRect(renderer,&restored);assert(SDL_RenderIsClipEnabled(renderer));assert(SDL_memcmp(&outer,&restored,sizeof outer)==0);pso_end(ui);
+    SDL_RenderSetClipRect(renderer,NULL);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

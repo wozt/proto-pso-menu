@@ -1,3 +1,4 @@
+/* 0935: bounded text and explicit pointer focus */
 #include "menu.h"
 #include <stdio.h>
 #include <string.h>
@@ -179,8 +180,8 @@ static void draw_help(Pso *p, const DemoMenu *s, Page page)
             snprintf(path + used, sizeof path - used, "%s%s", i ? " / " : "", pages[id].crumb);
     }
     pso_panel(p, (SDL_Rect){48,868,1140,152}, NULL);
-    pso_text(p, 72, 886, path);
-    pso_text(p, 72, 938, pages[page].help);
+    pso_text_ellipsis(p,(SDL_Rect){72,880,1092,44},path,PSO_TEXT_LEFT);
+    pso_text_wrapped(p,(SDL_Rect){72,926,1092,86},pages[page].help,42,2);
 }
 
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
@@ -209,7 +210,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
 
         int n = page==TEXT_INPUT&&s->text_keyboard.open?1:pages[page].rows;
         int row_height=page==FRAME?44:56;
-        pso_panel_variant(p, (SDL_Rect){48,288,740,116+n*row_height}, pages[page].title, true);
+        int panel_height=116+n*row_height;
+        if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
+        pso_panel_variant(p, (SDL_Rect){48,288,740,panel_height}, pages[page].title, true);
         PsoLayout layout;
         pso_layout_init(&layout, (SDL_Rect){76,380,680,n*row_height}, row_height, 0);
 #define OPEN(label, target) do { pso_next_widget_id(p,pso_widget_id_from_string(label)); if (pso_button(p,row(&layout),label)) next=(target); } while (0)
@@ -366,7 +369,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                     ++s->gallery_clicks;
                 pso_checkbox(p,(SDL_Rect){content.x+28,content.y+196,594,48},"Clipped checkbox",&s->gallery_toggle);
                 pso_slider(p,(SDL_Rect){content.x+28,content.y+260,594,48},"Clipped slider",&s->gallery_level,0,100);
-                pso_text_wrapped(p,(SDL_Rect){content.x+28,content.y+332,594,72},
+                pso_text_wrapped(p,(SDL_Rect){content.x+28,content.y+328,594,98},
                                  "Scroll with the wheel while it is over this region, or drag the thumb at the right. "
                                  "The renderer clip is restored when the view ends.",24,3);
                 if (pso_button(p,(SDL_Rect){content.x+28,content.y+432,594,48},"Another clipped button"))
@@ -375,7 +378,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                            (SDL_Color){120,230,150,255});
                 PsoBoxLayout outer={(SDL_Rect){content.x+28,content.y+570,594,132},{8,8,8,8},12,0,PSO_LAYOUT_HBOX,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};
                 PsoSizeConstraint cards[]={{{120,72},{210,112},{-1,120},1},{{120,72},{300,112},{-1,120},2}};
-                for(int i=0;i<2;++i){SDL_Rect card;if(!pso_box_child_constrained(&outer,i,2,cards,&card))continue;pso_panel(p,card,i?"GROW 2":"GROW 1");PsoBoxLayout inner={card,{18,52,18,14},8,0,PSO_LAYOUT_VBOX,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};PsoSizeConstraint rows[]={{{0,28},{0,28},{-1,28},0},{{0,34},{0,42},{-1,48},1}};SDL_Rect nested;if(pso_box_child_constrained(&inner,0,2,rows,&nested))pso_text_aligned(p,nested,i?"Preferred / maximum":"Minimum / preferred",PSO_TEXT_CENTER);if(pso_box_child_constrained(&inner,1,2,rows,&nested)&&pso_button(p,nested,i?"Expanded cell":"Base cell"))++s->gallery_clicks;}
+                for(int i=0;i<2;++i){SDL_Rect card;if(!pso_box_child_constrained(&outer,i,2,cards,&card))continue;pso_panel(p,card,i?"GROW 2":"GROW 1");PsoBoxLayout inner={card,{18,52,18,14},8,0,PSO_LAYOUT_VBOX,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};PsoSizeConstraint rows[]={{{0,28},{0,28},{-1,28},0},{{0,34},{0,42},{-1,48},1}};SDL_Rect nested;if(pso_box_child_constrained(&inner,0,2,rows,&nested))pso_text_ellipsis(p,nested,i?"Preferred / max":"Min / preferred",PSO_TEXT_CENTER);if(pso_box_child_constrained(&inner,1,2,rows,&nested)&&pso_button(p,nested,i?"Expanded cell":"Base cell"))++s->gallery_clicks;}
                 if (pso_button(p,(SDL_Rect){content.x+28,content.y+740,594,48},"Return")) back=true;
                 pso_scroll_view_end(p,&s->layout_scroll);
             }
@@ -427,14 +430,15 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_text_aligned(p,(SDL_Rect){76,690,620,40},"Centered aligned text",PSO_TEXT_CENTER);
             pso_range_slider(p,(SDL_Rect){76,740,620,48},"Range",&s->gallery_range,&s->gallery_range_low,&s->gallery_range_high,0,100);
             if (pso_button(p,(SDL_Rect){76,796,620,48},"Return")) back=true;
-            pso_collapsible(p,(SDL_Rect){788,320,420,48},"Display primitives",&s->gallery_extended_open);
-            pso_spinner(p,(SDL_Rect){788,384,420,48},"Spinner",&s->gallery_spinner,0,99,1);
-            if(s->gallery_extended_open){pso_panel_variant(p,(SDL_Rect){788,448,420,382},"DISPLAY PRIMITIVES",true);
-            pso_image(p,(SDL_Rect){816,498,160,120},s->gallery_image);
-            pso_text_ellipsis(p,(SDL_Rect){816,630,360,40},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
-            pso_text_wrapped(p,(SDL_Rect){816,680,360,48},"Wrapped status text stays inside its declared display rectangle.",24,2);
-            pso_progress_indeterminate(p,(SDL_Rect){816,744,360,24},seconds,(SDL_Color){227,221,81,255});
-            pso_status(p,(SDL_Rect){816,784,360,32},"Connected status",(SDL_Color){120,230,150,255});}
+            pso_panel(p,(SDL_Rect){800,288,440,568},NULL);
+            pso_collapsible(p,(SDL_Rect){812,316,416,48},"Display primitives",&s->gallery_extended_open);
+            pso_spinner(p,(SDL_Rect){812,374,416,48},"Spinner",&s->gallery_spinner,0,99,1);
+            if(s->gallery_extended_open){pso_panel_variant(p,(SDL_Rect){808,432,424,408},"DISPLAY PRIMITIVES",true);
+            pso_image(p,(SDL_Rect){830,518,140,88},s->gallery_image);
+            pso_text_ellipsis(p,(SDL_Rect){830,616,378,44},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
+            pso_text_wrapped(p,(SDL_Rect){830,662,378,86},"Wrapped status text stays inside its declared display rectangle.",24,2);
+            pso_progress_indeterminate(p,(SDL_Rect){830,756,378,24},seconds,(SDL_Color){227,221,81,255});
+            pso_status(p,(SDL_Rect){830,786,378,44},"Connected status",(SDL_Color){120,230,150,255});}
             inspector(p,"EXTENDED STATUS");
             char value[32]; snprintf(value,sizeof value,"%d",s->gallery_icon_clicks);
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Icon clicks",value);
@@ -495,7 +499,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             inspector(p,"EDITOR STATE");
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Search",s->search_storage);
             pso_key_value(p,(SDL_Rect){1310,454,532,48},"Number",s->numeric_storage);
-            pso_text_wrapped(p,(SDL_Rect){1310,520,532,100},"Ctrl+A selects all. Drag to select. Home/End and arrows move the caret.",26,3);
+            pso_text_wrapped(p,(SDL_Rect){1310,520,532,126},"Ctrl+A selects all. Drag to select. Home/End moves the caret.",42,3);
             break;
         case EXTRA_DATA: {
             static const char *const modes[]={"Table","Tree","Icons","Log","Accordion"};
@@ -550,7 +554,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(pso_toggle(p,(SDL_Rect){76,380,680,56},"Directories only",&s->directory_mode)){s->file_browser_ready=pso_file_browser_open(&s->browser,s->browser.path[0]?s->browser.path:".",s->directory_mode);pso_focus_reset(p);}
             if(s->file_browser_ready){int result=pso_file_browser(p,(SDL_Rect){76,448,680,392},&s->browser);if(result<0)back=true;if(result>0)pso_toast_push(&s->toasts,"Selection confirmed",seconds,3);}
             else if(pso_button(p,(SDL_Rect){76,448,680,56},"Return"))back=true;
-            inspector(p,"SELECTED PATH");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},s->browser.result[0]?s->browser.result:"No selection",26,5);if(s->browser.truncated)pso_text(p,1310,580,"Directory listing limited to 256 entries");pso_toasts(p,(SDL_Rect){800,660,460,52},&s->toasts,seconds);
+            inspector(p,"SELECTED PATH");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},s->browser.result[0]?s->browser.result:"No selection",26,5);if(s->browser.truncated)pso_text_ellipsis(p,(SDL_Rect){1310,580,532,48},"Directory listing limited to 256 entries",PSO_TEXT_LEFT);pso_toasts(p,(SDL_Rect){800,660,460,52},&s->toasts,seconds);
             break;
         }
         case FX_ROOT:
@@ -686,7 +690,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 pso_text(p,1310,516,"Jitter works in all modes");
             else pso_text(p,1310,516,"F2: CRT   F3: profile");
         }
-        if(page>=FX_ROOT){
+        if(page>=FX_ROOT && page<=FX_PRESETS){
             inspector(p,"RETRO FX STATUS");
             pso_text(p,1310,392,s->crt&&s->tuned?"Tunable active":"Requires Tunable CRT");
             pso_text(p,1310,454,pso_retro_active(&s->fx)?"Extra FX enabled":"Sweet Spot bypass");
