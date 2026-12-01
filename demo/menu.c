@@ -21,8 +21,8 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference projection; changes apply live.", 11},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
-    [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 6},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 6},
+    [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 5},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -259,6 +259,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
 #define RETURN() do { pso_next_widget_id(p,pso_widget_id_from_string("Return")); if (pso_button(p,row(&layout),"Return")) back=true; } while (0)
         switch (page) {
         case MAIN:
+            OPEN("Cyber background", CYBER_SETTINGS);
             OPEN("Display", DISPLAY);
             OPEN("Appearance", APPEARANCE);
             OPEN("CRT effects", CRT);
@@ -271,7 +272,6 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_choice(p,row(&layout),"Pattern",patterns,4,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
             pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
-            OPEN("Cyber grid settings",CYBER_SETTINGS);
             OPEN("Remote bindings",INPUT_BINDINGS);
             RETURN();
             break;
