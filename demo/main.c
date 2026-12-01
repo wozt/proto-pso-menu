@@ -137,6 +137,7 @@ int main(int argc, char **argv)
 
     DemoMenu s;
     demo_menu_init(&s,gl!=NULL||legacy);
+    demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
     demo_menu_set_gallery_image(&s,gallery_image);
     if (!demo_sweetspot(&s,gl!=NULL||legacy)) {

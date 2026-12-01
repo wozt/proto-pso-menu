@@ -88,6 +88,12 @@ void demo_menu_set_gallery_image(DemoMenu *s, SDL_Texture *texture)
     if (s) s->gallery_image=texture;
 }
 
+void demo_menu_capabilities(DemoMenu *s, PsoGles *gl)
+{
+    if (!s) return;
+    s->gpu_diagnostics_valid=pso_gles_diagnostics(gl,&s->gpu_diagnostics);
+}
+
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s)
 {
     return (PsoGlesTuning){
@@ -570,6 +576,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         char resolution[32];
         snprintf(resolution,sizeof resolution,"0.9.0 / %dp",s->render_height);
         pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype",resolution);
+        char capability[80];
+        if (s->gpu_diagnostics_valid) {
+            snprintf(capability,sizeof capability,"max %d / %d units",s->gpu_diagnostics.maximum_texture_size,s->gpu_diagnostics.texture_units);
+            pso_key_value(p,(SDL_Rect){1312,964,528,48},"GPU",capability);
+        } else pso_key_value(p,(SDL_Rect){1312,964,528,48},"GPU","Not available");
     }
     pso_end(p);
     if (back) pso_nav_pop(p,&s->nav);

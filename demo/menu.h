@@ -14,9 +14,10 @@ typedef struct {
     PsoTextEntry text_entry;
     PsoVirtualKeyboard text_keyboard;
     PsoRangeSlider gallery_range;
+    PsoGlesDiagnostics gpu_diagnostics;
     SDL_Texture *gallery_image;
     char text_storage[128];
-    bool crt, tuned, grid, visible, run;
+    bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;
     bool gallery_toggle;
     int pattern, brightness;
     int render_height; /* runtime only; selected on command line */
@@ -38,6 +39,7 @@ bool demo_reset_appearance(DemoMenu *s);
 bool demo_reset_tuning(DemoMenu *s);
 bool demo_asset_path(char *out, size_t out_size, const char *relative_path);
 void demo_menu_init(DemoMenu *s, bool has_gl);
+void demo_menu_capabilities(DemoMenu *s, PsoGles *gl);
 void demo_menu_set_gallery_image(DemoMenu *s, SDL_Texture *texture);
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds);
 bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned);

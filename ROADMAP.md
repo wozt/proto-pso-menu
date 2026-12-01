@@ -14,7 +14,8 @@ completion.
 - [x] Command-line GPU capability diagnostic (`tools/gpu_info.c`,
   `pso-gpu-info`; manually validated on Mesa/AMD: context, shader render and
   framebuffer checks reported correctly).
-- [ ] Demo system capability report.
+- [x] Demo system capability report (`pso_gles_diagnostics` captured at startup
+  and shown in the system-information panel; unavailable without GLES).
 - [x] Failed GLES initialization falls back to software for normal launch
   (`demo/main.c`; behavior is documented, not hardware-validated).
 - [ ] GLES/Legacy capability tests on target hardware.
