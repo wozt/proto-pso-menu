@@ -10,5 +10,7 @@ textures are cached for the lifetime of the demo renderer. No new CRT shader,
 font file or third-party artwork is bundled. By default glyphs use the normal
 Latin font. To use a separately obtained PSO symbol font mapped to ASCII A-Z
 and 0-9, run with `PSO_GLYPH_FONT=/path/to/font.ttf ./build/pso-demo`.
-The authentic symbol font and dedicated GLES procedural renderer are pending.
+No authentic symbol font is bundled: the available official material does not
+provide a verified redistributable PSO symbol font. The external override
+remains the supported route for a lawfully obtained ASCII-mapped font.
 Do not choose this decorative pattern for calibration measurements.

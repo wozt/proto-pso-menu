@@ -281,8 +281,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             s->pattern=3;
             bool glyphs=s->cyber.glyphs!=0;
             pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
-            STEP("Cell size px",cyber.cell,24,80,4);
-            STEP("Concave distortion %",cyber.curvature,0,100,5);
+            STEP("Glyph spacing px",cyber.cell,24,80,4);
+            STEP("Surface curvature %",cyber.curvature,-100,100,5);
             STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
             STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);
             STEP("Center visibility %",cyber.center_visibility,1,100,1);

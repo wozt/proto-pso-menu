@@ -29,7 +29,7 @@ static const Field frame_fields[] = {
     FIELD(frame_shadow,0,100), FIELD(frame_highlight,0,100)
 };
 static const Field cyber_fields[] = {
-    FIELD(cyber.glyphs,0,1), FIELD(cyber.cell,24,80), FIELD(cyber.curvature,0,100),
+    FIELD(cyber.glyphs,0,1), FIELD(cyber.cell,24,80), FIELD(cyber.curvature,-100,100),
     FIELD(cyber.grid_intensity,0,100), FIELD(cyber.glyph_intensity,0,100),
     FIELD(cyber.center_visibility,1,100), FIELD(cyber.refresh_ms,60,2000),
     FIELD(cyber.hold_percent,40,94), FIELD(cyber.blank_percent,0,4), FIELD(cyber.messages,0,1)
@@ -37,7 +37,7 @@ static const Field cyber_fields[] = {
 #undef FIELD
 
 PsoCyberSettings pso_cyber_defaults(void) {
-    return (PsoCyberSettings){.glyphs=1,.cell=32,.curvature=65,.grid_intensity=45,
+    return (PsoCyberSettings){.glyphs=1,.cell=32,.curvature=-65,.grid_intensity=45,
         .glyph_intensity=60,.center_visibility=12,.refresh_ms=120,.hold_percent=80,
         .blank_percent=2,.messages=1};
 }
@@ -61,8 +61,9 @@ bool pso_config_load_path(const char *path, PsoConfig *out) {
     char header[32] = {0};
     bool v1 = !fgets(header, sizeof header, f) || !strcmp(header, "PSO_RETRO_PRESET_V1\n");
     if (v1 && strcmp(header, "PSO_RETRO_PRESET_V1\n")) { fclose(f); return false; }
+    bool v5 = !strcmp(header, "PSO_RETRO_PRESET_V5\n");
     bool v4 = !strcmp(header, "PSO_RETRO_PRESET_V4\n");
-    bool v3 = v4 || !strcmp(header, "PSO_RETRO_PRESET_V3\n");
+    bool v3 = v5 || v4 || !strcmp(header, "PSO_RETRO_PRESET_V3\n");
     if (!v1 && !v3 && strcmp(header, "PSO_RETRO_PRESET_V2\n")) { fclose(f); return false; }
     PsoConfig candidate = *out;
     candidate.cyber=pso_cyber_defaults();
@@ -77,8 +78,10 @@ bool pso_config_load_path(const char *path, PsoConfig *out) {
     }
     if (v3) for (size_t i=0; ok && i<sizeof frame_fields/sizeof frame_fields[0]; ++i)
         ok=read_value(f,&frame_fields[i],field_value(&candidate,&frame_fields[i]));
-    if (v4) for (size_t i=0; ok && i<sizeof cyber_fields/sizeof cyber_fields[0]; ++i)
+    if (v4 || v5) for (size_t i=0; ok && i<sizeof cyber_fields/sizeof cyber_fields[0]; ++i)
         ok=read_value(f,&cyber_fields[i],field_value(&candidate,&cyber_fields[i]));
+    /* V4 used a positive-only concave control.  Preserve its visual sense. */
+    if (ok && v4) candidate.cyber.curvature=-candidate.cyber.curvature;
     if (ok && fgetc(f) != EOF) ok = false;
     if (ferror(f)) ok = false;
     if (fclose(f) != 0) ok = false;
@@ -110,7 +113,7 @@ bool pso_config_save_path(const char *path, const PsoConfig *config) {
     }
     char tmp[4096]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
     FILE *f = fopen(tmp, "w"); if (!f) return false;
-    bool ok = fputs("PSO_RETRO_PRESET_V4\n", f) >= 0;
+    bool ok = fputs("PSO_RETRO_PRESET_V5\n", f) >= 0;
     for (size_t i=0; ok && i<sizeof fields/sizeof fields[0]; ++i)
         ok = fprintf(f, "%s=%d\n", fields[i].name, *field_value((PsoConfig *)config, &fields[i])) >= 0;
     if (ok) ok = fprintf(f,"crt=%d\ntuned=%d\ngrid=%d\n",config->crt,config->tuned,config->grid) >= 0;

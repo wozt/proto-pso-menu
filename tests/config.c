@@ -17,6 +17,12 @@ int main(int argc,char **argv){
     assert(profile.frame_style==2&&profile.frame_shadow_depth==48&&profile.frame_shadow==75);
     assert(profile.fx.breathing==5);
     assert(profile.cyber.cell==48&&profile.cyber.center_visibility==25&&profile.cyber.refresh_ms==240);
+    /* V4 stored concavity as a positive-only number; preserve that rendering. */
+    c.cyber.curvature=42;assert(pso_config_save_path("legacy-v4-test.conf",&c));
+    FILE *v4=fopen("legacy-v4-test.conf","r+");assert(v4);
+    assert(fputs("PSO_RETRO_PRESET_V4\n",v4)>=0);assert(fclose(v4)==0);
+    assert(pso_config_load_path("legacy-v4-test.conf",&profile));
+    assert(profile.cyber.curvature==-42);assert(remove("legacy-v4-test.conf")==0);
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
     assert(profile.gradient==80&&profile.radius==22);
