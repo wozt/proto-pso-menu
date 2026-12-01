@@ -32,6 +32,7 @@ typedef struct {
     void *userdata;
     char *storage;
     int return_focus;
+    PsoWidgetId return_id;
     bool active;
 } PsoVirtualKeyboardSession;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */

@@ -27,12 +27,12 @@ void pso_next_widget_id(Pso *p,PsoWidgetId id){if(p)p->next_widget_id=id;}
 void pso_focus_scope_init(PsoFocusScope *scope){if(scope)scope->focused_id=0;}
 void pso_focus_scope_begin(Pso *p,PsoFocusScope *scope){if(!p)return;p->scope=scope;p->scope_start=p->count;}
 void pso_focus_scope_end(Pso *p,PsoFocusScope *scope){if(!p||p->scope!=scope)return;if(scope&&p->focus>=p->scope_start&&p->focus<p->count&&p->focus<128)scope->focused_id=p->ids[p->focus];p->scope=NULL;}
-void pso_focus_reset(Pso *p){p->focus=0;p->focused_id=0;p->open=-1;p->previous_count=0;}
+void pso_focus_reset(Pso *p){p->focus=0;p->focused_id=0;p->focus_restore_pending=false;p->open=-1;p->previous_count=0;}
 void pso_register_widget(Pso *p,int id,SDL_Rect rect){
  if(!p||id<0||id>=128)return;
  PsoWidgetId stable=p->next_widget_id?p->next_widget_id:(PsoWidgetId)(id+1);p->next_widget_id=0;p->ids[id]=stable;p->rects[id]=rect;
  if(p->modal.owner&&!p->modal.foreground)return;
- if(p->enabled&&p->focused_id&&stable==p->focused_id)p->focus=id;
+ if(p->enabled&&p->focused_id&&stable==p->focused_id){p->focus=id;p->focus_restore_pending=false;}
  if(!p->focused_id&&p->scope&&p->scope->focused_id&&stable==p->scope->focused_id)p->focus=id;
 }
 void pso_focus_widget(Pso *p,int id){p->focus=id;p->focused_id=id>=0&&id<128?p->ids[id]:0;if(p->scope&&id>=p->scope_start)p->scope->focused_id=p->focused_id;}
@@ -55,14 +55,14 @@ SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->
  }}
 void pso_end(Pso *p){
  if(p->popup.pending)pso_draw_deferred(p);else if(p->open>=0)p->open=-1;
- p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);memcpy(p->previous_ids,p->ids,sizeof p->ids);memcpy(p->previous_rects,p->rects,sizeof p->rects);memcpy(p->previous_nav_axes,p->nav_axes,sizeof p->nav_axes);if(p->focus<0||p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}p->focused_id=p->previous_count?p->ids[p->focus]:0;if(p->modal.restore){p->focus=p->modal.saved_focus;p->focused_id=p->modal.saved_id;p->previous_count=0;p->modal.restore=false;}if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;memset(p->action_sources,0,sizeof p->action_sources);p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
+ p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);memcpy(p->previous_ids,p->ids,sizeof p->ids);memcpy(p->previous_rects,p->rects,sizeof p->rects);memcpy(p->previous_nav_axes,p->nav_axes,sizeof p->nav_axes);bool focus_valid=p->focus>=0&&p->focus<p->previous_count&&p->focusable[p->focus];if(!focus_valid){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}if(!p->focus_restore_pending&&(focus_valid||!p->focused_id))p->focused_id=p->previous_count?p->ids[p->focus]:0;if(p->modal.restore){p->focus=p->modal.saved_focus;p->focused_id=p->modal.saved_id;p->previous_count=0;p->modal.restore=false;}if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;memset(p->action_sources,0,sizeof p->action_sources);p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
 }
 
 void pso_pointer(Pso *p,int x,int y,bool click){p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_click|=click;}
 void pso_pointer_button(Pso *p,int x,int y,bool down){if(!p)return;bool pressed=down&&!p->pointer_down;p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_down=down;p->pointer_click|=pressed;}
 bool pso_back(Pso *p){return p->open<0&&pso_has(p,PSO_BACK);}
 int pso_focus_index(const Pso *p){return p->focus;}
-void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->focused_id=0;p->open=-1;p->previous_count=0;}
+void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->focused_id=0;p->focus_restore_pending=false;p->open=-1;p->previous_count=0;}
 
 void pso_wheel(Pso *p,int x,int y,int steps){if(!p)return;p->wheel_x=x;p->wheel_y=y;long long n=(long long)p->wheel+steps;p->wheel=n>32?32:n< -32?-32:(int)n;}
 

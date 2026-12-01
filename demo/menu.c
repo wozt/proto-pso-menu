@@ -17,7 +17,7 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
-    [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 2},
+    [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 3},
     [CYBER_SETTINGS] = {"CYBER GRID", "Cyber grid", "Fixed square cells; changes apply live.", 10},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
@@ -93,6 +93,8 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     pso_text_entry_init(&s->search_entry,false);pso_text_entry_init(&s->numeric_entry,false);pso_text_area_init(&s->notes_area);
     pso_virtual_keyboard_session_init(&s->extra_session);
     pso_virtual_keyboard_session_init(&s->dialog_session);
+    pso_virtual_keyboard_session_init(&s->terminal_session);
+    pso_text_buffer_init(&s->terminal_buffer,s->terminal_input,sizeof s->terminal_input,0);
     s->preview_color=(SDL_Color){108,224,91,255};s->accordion=-1;
     PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
@@ -114,6 +116,7 @@ void demo_menu_shutdown(DemoMenu *s)
     pso_virtual_keyboard_session_dispose(&s->text_session);
     pso_virtual_keyboard_session_dispose(&s->extra_session);
     pso_virtual_keyboard_session_dispose(&s->dialog_session);
+    pso_virtual_keyboard_session_dispose(&s->terminal_session);
     pso_terminal_destroy(s->terminal);
     s->terminal = NULL;
 }
@@ -122,7 +125,7 @@ bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
 {
     if (!s || !event) return false;
     int page=pso_nav_page(&s->nav);
-    if(page==EXTRA_TERMINAL)return pso_terminal_event(s->terminal,event);
+    if(page==EXTRA_TERMINAL)return !s->terminal_session.active&&pso_terminal_event(s->terminal,event);
     if(page==EXTRA_FILTERS)return pso_filtered_list_event(s->combo.open?&s->combo.filter:&s->filtered,event);
     if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return !s->dialog_session.active&&pso_text_entry_event(&s->dialog_entry,&s->dialog_buffer,event,NULL,NULL);
     if(page==TEXT_INPUT)return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
@@ -139,7 +142,7 @@ bool demo_menu_text_active(const DemoMenu *s)
 {
     if(!s||!s->visible)return false;
     int page=pso_nav_page(&s->nav);
-    if(page==EXTRA_TERMINAL)return pso_terminal_running(s->terminal);
+    if(page==EXTRA_TERMINAL)return !s->terminal_session.active&&pso_terminal_running(s->terminal);
     if(page==EXTRA_FILTERS)return (s->combo.open?s->combo.filter.entry.active:s->filtered.entry.active);
     if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return !s->dialog_session.active&&s->dialog_entry.active;
     return (page==TEXT_INPUT&&s->text_entry.active)||(page==EXTRA_INPUT&&(s->search_entry.active||s->numeric_entry.active||s->notes_area.entry.active));
@@ -569,17 +572,28 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(!s->terminal)s->terminal=pso_terminal_create(20,60);
             if(s->terminal){
                 pso_terminal_poll(s->terminal);
-                if(pso_terminal_running(s->terminal)){
+                if(s->terminal_session.active){
+                    int result=pso_virtual_keyboard_session(p,(SDL_Rect){76,380,680,408},&s->terminal_session);
+                    if(result>0){
+                        pso_terminal_write(s->terminal,s->terminal_buffer.data,s->terminal_buffer.length);
+                        pso_terminal_write(s->terminal,"\r",1);
+                        pso_text_buffer_set(&s->terminal_buffer,"",NULL,NULL);
+                    }
+                }else if(pso_terminal_running(s->terminal)){
                     if(pso_button(p,row(&layout),"Stop shell"))pso_terminal_stop(s->terminal);
+                    if(pso_button(p,row(&layout),"Open virtual keyboard"))
+                        pso_virtual_keyboard_session_begin(p,&s->terminal_session,&s->terminal_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
                 }else if(pso_button(p,row(&layout),"Start shell")){
                     pso_terminal_start(s->terminal,NULL);
                 }
-                RETURN();
-                pso_panel(p,(SDL_Rect){76,512,1068,316},"SHELL OUTPUT");
-                pso_terminal_draw(p,(SDL_Rect){88,552,1044,252},s->terminal);
+                if(!s->terminal_session.active)RETURN();
+                if(!s->terminal_session.active){
+                    pso_panel(p,(SDL_Rect){76,512,1068,316},"SHELL OUTPUT");
+                    pso_terminal_draw(p,(SDL_Rect){88,552,1044,252},s->terminal);
+                }
                 inspector(p,"TERMINAL STATUS");
                 pso_text_ellipsis(p,(SDL_Rect){1310,392,532,96},pso_terminal_status(s->terminal),PSO_TEXT_LEFT);
-                pso_text_wrapped(p,(SDL_Rect){1310,520,532,126},"Physical keyboard input is sent to the local shell. The shell starts only after Start and is stopped when leaving this page.",42,3);
+                pso_text_wrapped(p,(SDL_Rect){1310,520,532,126},"Physical keyboard input is sent to the local shell. Controllers can open the virtual keyboard. The shell starts only after Start and is stopped when leaving this page.",42,3);
             }else{
                 pso_widget_enabled(p,false);pso_button(p,row(&layout),"Terminal support not built");pso_widget_enabled(p,true);
                 RETURN();
@@ -896,7 +910,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
     }
     pso_end(p);
     if(back||next>=0)s->filtered.entry.active=false;
-    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;pso_virtual_keyboard_session_dispose(&s->text_session);pso_virtual_keyboard_session_dispose(&s->extra_session);if(page==EXTRA_TERMINAL)pso_terminal_stop(s->terminal);}
+    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;pso_virtual_keyboard_session_dispose(&s->text_session);pso_virtual_keyboard_session_dispose(&s->extra_session);if(page==EXTRA_TERMINAL){pso_virtual_keyboard_session_dispose(&s->terminal_session);pso_terminal_stop(s->terminal);}}
     if (back) pso_nav_pop(p,&s->nav);
     else if (next >= 0) pso_nav_push(p,&s->nav,next);
 }

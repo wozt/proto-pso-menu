@@ -49,6 +49,9 @@ typedef struct {
     PsoFilteredList filtered; PsoSearchCombo combo;
     int filter_selected,combo_selected;
     PsoTerminal *terminal;
+    PsoVirtualKeyboardSession terminal_session;
+    PsoTextBuffer terminal_buffer;
+    char terminal_input[256];
     PsoCyberSettings cyber;
     char text_storage[128];
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;
