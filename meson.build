@@ -45,6 +45,8 @@ test('retro-settings',retro_test)
 
 config_test=executable('config-test','tests/config.c',dependencies:pso_dep)
 test('configuration',config_test,args:[join_paths(meson.current_source_dir(),'presets','sweetspot.conf')])
+cyber_test=executable('cyber-test','tests/cyber.c',dependencies:[m])
+test('cyber-cell-timing',cyber_test)
 asset_check=find_program('sh')
 test('frozen-visual-assets',asset_check,args:[join_paths(meson.current_source_dir(),'tests','check-assets.sh'),meson.current_source_dir()])
 

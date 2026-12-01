@@ -8,15 +8,19 @@ int main(int argc,char **argv){
     assert(c.gamma==130&&c.crt&&c.tuned&&!c.grid);
     assert(c.fx.bloom==45&&c.fx.breathing==5&&c.fx.quality==4);
     assert(c.frame_style==0&&c.frame_width==6&&c.frame_shadow_depth==48&&c.frame_shadow==75&&c.frame_highlight==100);
+    assert(c.cyber.cell==32&&c.cyber.hold_percent==80&&c.cyber.blank_percent==2);
+    c.cyber.cell=48;c.cyber.center_visibility=25;c.cyber.refresh_ms=240;
     c.frame_style=2;c.frame_width=6;c.frame_shadow_depth=48;c.frame_shadow=75;c.frame_highlight=100;
     PsoConfig old=c; assert(!pso_config_load_path("/does/not/exist",&c)); assert(!memcmp(&old,&c,sizeof c));
     char named[256];assert(pso_config_named_path(named,sizeof named,".","Player 1"));assert(!pso_config_named_path(named,sizeof named,".","../unsafe"));
     assert(pso_config_save_named(".","Player 1",&c));PsoConfig profile={0};assert(pso_config_load_named(".","Player 1",&profile));assert(!memcmp(&c,&profile,sizeof c));assert(remove(named)==0);
     assert(profile.frame_style==2&&profile.frame_shadow_depth==48&&profile.frame_shadow==75);
     assert(profile.fx.breathing==5);
+    assert(profile.cyber.cell==48&&profile.cyber.center_visibility==25&&profile.cyber.refresh_ms==240);
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
     assert(profile.gradient==80&&profile.radius==22);
+    assert(profile.cyber.cell==32&&profile.cyber.refresh_ms==120);
     assert(profile.frame_width==6&&profile.frame_highlight==100);
     /* V2 migration: derive a legacy fixture from the canonical V3 fields. */
     FILE *source=fopen(argv[1],"r"),*legacy=fopen("legacy-v2-test.conf","w");
@@ -30,6 +34,7 @@ int main(int argc,char **argv){
     profile.pattern=3;assert(pso_config_save_path("cyber-pattern-test.conf",&profile));
     profile.pattern=1;assert(pso_config_load_path("cyber-pattern-test.conf",&profile)&&profile.pattern==3);
     assert(remove("cyber-pattern-test.conf")==0);
+    c.cyber.cell=0;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.cell=32;
     c.frame_width=99;assert(!pso_config_save_path("invalid-frame.conf",&c));
     return 0;
 }

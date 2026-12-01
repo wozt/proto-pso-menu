@@ -9,6 +9,13 @@
 extern "C" {
 #endif
 
+/* Decorative cyber-grid settings, independent from CRT effects. */
+typedef struct {
+    int glyphs, cell, curvature, grid_intensity, glyph_intensity, center_visibility;
+    int refresh_ms, hold_percent, blank_percent, messages;
+} PsoCyberSettings;
+PsoCyberSettings pso_cyber_defaults(void);
+
 /* Persistent visual settings. Runtime navigation and input state are excluded. */
 typedef struct {
     int opacity, red, green, blue;
@@ -20,14 +27,15 @@ typedef struct {
     int pattern, brightness;
     bool crt, tuned, grid;
     int frame_style, frame_width, frame_shadow_depth, frame_shadow, frame_highlight;
+    PsoCyberSettings cyber;
 } PsoConfig;
 
-/* Reads V3, or compatible V1/V2 files with default frame settings. The output is not
+/* Reads V4, or compatible V1/V2/V3 files with default missing settings. The output is not
  * modified on failure.  Factory settings must be read from the installed
  * sweetspot.conf; this prevents a second, drifting copy of its values. */
 bool pso_config_load_path(const char *path, PsoConfig *out);
 bool pso_config_load_factory(const char *asset_directory, PsoConfig *out);
-/* Writes V3 through path.tmp and renames it only after close succeeds. */
+/* Writes V4 through path.tmp and renames it only after close succeeds. */
 bool pso_config_save_path(const char *path, const PsoConfig *config);
 /* A profile name is ASCII letters/digits plus '-', '_' or space. The caller
  * owns the profile directory; no directory is created by these helpers. */

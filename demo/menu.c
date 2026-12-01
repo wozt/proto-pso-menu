@@ -8,14 +8,16 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
 static const PageInfo pages[PAGE_COUNT] = {
+    [CYBER_SETTINGS] = {"CYBER GRID", "Cyber grid", "Fixed square cells; changes apply live.", 10},
+    [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 6},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 7},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 6},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -84,11 +86,12 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     s->preview_color=(SDL_Color){108,224,91,255};s->accordion=-1;
     PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
+    s->cyber=pso_cyber_defaults();
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
     s->gallery_extended_open=true;
     s->gallery_range_low=25;s->gallery_range_high=75;
-    s->bg_messages=true;s->bg_scroll_speed=24;
+
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
     s->preset_status = "No preset action";
@@ -215,7 +218,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
 
         int n = page==TEXT_INPUT&&s->text_keyboard.open?1:pages[page].rows;
-        int row_height=(page==FRAME||page==EXTRA_DIALOGS)?44:56;
+        int row_height=(page==FRAME||page==EXTRA_DIALOGS||page==CYBER_SETTINGS)?44:56;
         int panel_height=116+n*row_height;
         if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
         pso_panel_variant(p, (SDL_Rect){48,288,740,panel_height}, pages[page].title, true);
@@ -238,12 +241,37 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_choice(p,row(&layout),"Pattern",patterns,4,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
             pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
-            pso_widget_enabled(p,s->pattern==3);
-            pso_toggle(p,row(&layout),"Hidden messages",&s->bg_messages);
-            pso_stepper(p,row(&layout),"Message speed",&s->bg_scroll_speed,4,80,4);
-            pso_widget_enabled(p,true);
+            OPEN("Cyber grid settings",CYBER_SETTINGS);
             OPEN("Remote bindings",INPUT_BINDINGS);
             RETURN();
+            break;
+        }
+        case CYBER_SETTINGS: {
+            /* Entering this page previews the decorative background. */
+            s->pattern=3;
+            bool glyphs=s->cyber.glyphs!=0;
+            pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
+            STEP("Cell size px",cyber.cell,24,80,4);
+            STEP("Concave distortion %",cyber.curvature,0,100,5);
+            STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
+            STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);
+            STEP("Center visibility %",cyber.center_visibility,1,100,1);
+            STEP("Refresh interval ms",cyber.refresh_ms,60,2000,20);
+            OPEN("Glyph timing",CYBER_TIMING);
+            if(pso_button(p,row(&layout),"Reset Cyber Grid"))s->cyber=pso_cyber_defaults();
+            RETURN();
+            break;
+        }
+        case CYBER_TIMING: {
+            STEP("Visible duration %",cyber.hold_percent,40,94,1);
+            STEP("Blank duration %",cyber.blank_percent,0,4,1);
+            bool messages=s->cyber.messages!=0;
+            pso_toggle(p,row(&layout),"Hidden messages",&messages);s->cyber.messages=messages;
+            RETURN();
+            inspector(p,"GLYPH CYCLE");
+            char phase[32];snprintf(phase,sizeof phase,"%.1f %%",(100-s->cyber.hold_percent-s->cyber.blank_percent)/2.0);
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Fade out",phase);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Fade in",phase);
             break;
         }
         case INPUT_BINDINGS: {

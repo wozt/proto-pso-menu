@@ -34,7 +34,7 @@ static void export_config(const DemoMenu *s,PsoConfig *c)
         .corner=s->corner,.gamma=s->gamma,.phosphor=s->phosphor,.compensation=s->compensation,.flicker=s->flicker,
         .frame_style=s->frame_style,.frame_width=s->frame_width,.frame_shadow_depth=s->frame_shadow_depth,
         .frame_shadow=s->frame_shadow,.frame_highlight=s->frame_highlight,
-        .fx=s->fx,.pattern=s->pattern,.brightness=s->brightness,.crt=s->crt,.tuned=s->tuned,.grid=s->grid};
+        .fx=s->fx,.pattern=s->pattern,.brightness=s->brightness,.crt=s->crt,.tuned=s->tuned,.grid=s->grid,.cyber=s->cyber};
 }
 static void import_config(DemoMenu *s,const PsoConfig *c)
 {
@@ -45,7 +45,7 @@ static void import_config(DemoMenu *s,const PsoConfig *c)
     s->corner=c->corner;s->gamma=c->gamma;s->phosphor=c->phosphor;s->compensation=c->compensation;s->flicker=c->flicker;
     s->frame_style=c->frame_style;s->frame_width=c->frame_width;s->frame_shadow_depth=c->frame_shadow_depth;
     s->frame_shadow=c->frame_shadow;s->frame_highlight=c->frame_highlight;
-    s->fx=c->fx;s->pattern=c->pattern;s->brightness=c->brightness;s->crt=c->crt;s->tuned=c->tuned;s->grid=c->grid;
+    s->fx=c->fx;s->pattern=c->pattern;s->brightness=c->brightness;s->crt=c->crt;s->tuned=c->tuned;s->grid=c->grid;s->cyber=c->cyber;
 }
 static bool user_path(char *path,size_t size,const char *name)
 {

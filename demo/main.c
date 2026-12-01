@@ -4,10 +4,12 @@
 #include <stdlib.h>
 #include <math.h>
 #include <SDL_ttf.h>
+#include "cyber_math.h"
 
-/* 0940: decorative grid and scrolling messages, outside the UI layer. */
+/* 0941: anchored glyph cells and independent fade cycles. */
 typedef struct {
     SDL_Texture *glyphs[36];
+    int width[36],height[36];
 } CyberGlyphs;
 static void cyber_destroy(CyberGlyphs *g)
 {
@@ -23,51 +25,73 @@ static void cyber_init(CyberGlyphs *g,SDL_Renderer *r,const char *fallback)
         char c[2]={(char)(i<26?'A'+i:'0'+i-26),0};
         SDL_Surface *surface=TTF_RenderUTF8_Blended(font,c,(SDL_Color){255,255,255,255});
         if(surface){g->glyphs[i]=SDL_CreateTextureFromSurface(r,surface);SDL_FreeSurface(surface);}
-        if(g->glyphs[i])SDL_SetTextureBlendMode(g->glyphs[i],SDL_BLENDMODE_BLEND);
+        if(g->glyphs[i]){SDL_SetTextureBlendMode(g->glyphs[i],SDL_BLENDMODE_BLEND);SDL_QueryTexture(g->glyphs[i],NULL,NULL,&g->width[i],&g->height[i]);}
     }
     TTF_CloseFont(font);
 }
-static SDL_Point cyber_project(float x,float y)
+static SDL_Point cyber_project(float x,float y,int curvature)
 {
-    /* Symmetric curvature: lines bow outward toward the perimeter. */
-    float a=(x-960.f)/960.f,b=(y-540.f)/540.f;
-    return (SDL_Point){(int)(960.f+960.f*a*(1.f+.17f*b*b)),(int)(540.f+540.f*b*(1.f+.17f*a*a))};
+    float px,py;cyber_project_xy(x,y,curvature,&px,&py);
+    return (SDL_Point){(int)lroundf(px),(int)lroundf(py)};
+}
+static int cyber_index(char c){return c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;}
+static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages)
+{
+    static const char *const text[]={"DISPLAY SYSTEM ONLINE","PIONEER 2 ACCESS RING","RAGOL TELEMETRY READY","WUP THINSERVER READY","CHIQ CALIBRATION MODE","HUNTERS GUILD","RGB FULL RANGE","PSO MENU SYSTEM"};
+    /* Sparse message rows encode ASCII in the optional PSO font; every other
+       cell uses an independent deterministic sequence. Spaces stay populated. */
+    if(messages && row%5==1){
+        const char *msg=text[(unsigned)(row/5)%8];
+        size_t pos=((size_t)col+(size_t)(epoch/12))%strlen(msg);
+        int i=cyber_index(msg[pos]);if(i>=0)return i;
+    }
+    return (int)(cyber_hash(seed^cyber_hash(epoch))%36u);
 }
 static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,double seconds)
 {
+    const PsoCyberSettings *q=&s->cyber;
+    int cell=q->cell>=24&&q->cell<=80?q->cell:32;
+    int cols=(1920+cell-1)/cell,rows=(1080+cell-1)/cell;
+    float ox=(1920-cols*cell)*.5f,oy=(1080-rows*cell)*.5f;
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);
     SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(r,4,12,23,255);SDL_RenderClear(r);
-    SDL_Point line[81];
-    for(int y=0;y<=1080;y+=36){
-        int alpha=92-abs(y-540)*55/540;
-        SDL_SetRenderDrawColor(r,18,81,151,(Uint8)alpha);
-        for(int i=0;i<=80;i++)line[i]=cyber_project((float)i*24,y);
-        SDL_RenderDrawLines(r,line,81);
+    SDL_Point line[161];
+    SDL_SetRenderDrawColor(r,18,81,151,(Uint8)(q->grid_intensity*255/100));
+    /* Both axes use the SAME cell pitch and the SAME static projection. */
+    for(int row=0;row<=rows;row++){
+        float y=oy+row*cell;
+        for(int i=0;i<=cols*2;i++)line[i]=cyber_project(ox+i*cell*.5f,y,q->curvature);
+        SDL_RenderDrawLines(r,line,cols*2+1);
     }
-    for(int x=0;x<=1920;x+=48){
-        int alpha=100-abs(x-960)*63/960;
-        SDL_SetRenderDrawColor(r,18,81,151,(Uint8)alpha);
-        for(int i=0;i<=60;i++)line[i]=cyber_project(x,(float)i*18);
-        SDL_RenderDrawLines(r,line,61);
+    for(int col=0;col<=cols;col++){
+        float x=ox+col*cell;
+        for(int i=0;i<=rows*2;i++)line[i]=cyber_project(x,oy+i*cell*.5f,q->curvature);
+        SDL_RenderDrawLines(r,line,rows*2+1);
     }
-    if(s->bg_messages){
-        static const char *const messages[]={"DISPLAY SYSTEM ONLINE","PIONEER 2 ACCESS RING","RAGOL TELEMETRY READY","WUP THINSERVER READY","CHIQ CALIBRATION MODE","HUNTERS GUILD","RGB FULL RANGE","PSO MENU SYSTEM"};
-        for(int col=0;col<16;col++){
-            const char *msg=messages[col%8];size_t len=strlen(msg);
-            int x=col<8?24+col*44:1552+(col-8)*44;
-            double offset=fmod(seconds*(s->bg_scroll_speed+col%4*3),1152.0);
-            for(int j=0;j<36;j++){
-                int y=(int)fmod(j*32.0+offset+col*63.0,1152.0)-36;
-                char c=msg[j%len];int index=c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;
-                if(index<0||!g->glyphs[index])continue;
-                SDL_Point p=cyber_project(x,y);SDL_Texture *t=g->glyphs[index];int w,h;
-                if(SDL_QueryTexture(t,NULL,NULL,&w,&h)!=0||h<=0)continue;
-                int dw=w*23/h;if(dw<1)dw=1;
-                SDL_SetTextureColorMod(t,34,170,160);
-                SDL_SetTextureAlphaMod(t,(Uint8)(25+(col%4)*8));
-                SDL_RenderCopy(r,t,NULL,&(SDL_Rect){p.x,p.y,dw,23});
-            }
+    if(q->glyphs){
+        /* Wrap after a long, bounded interval, avoiding integer overflow. */
+        double cycle=fmod(seconds*1000.0/(q->refresh_ms>=60?q->refresh_ms:120),1048576.0);
+        for(int row=0;row<rows;row++)for(int col=0;col<cols;col++){
+            float x=ox+(col+.5f)*cell,y=oy+(row+.5f)*cell;
+            SDL_Point p=cyber_project(x,y,q->curvature);
+            if(p.x<0||p.x>=1920||p.y<0||p.y>=1080)continue;
+            uint32_t seed=cyber_hash((uint32_t)(row*4096+col+1));
+            double t=cycle+(seed&65535u)/65536.0;
+            uint32_t epoch=(uint32_t)floor(t);
+            CyberPhase phase=cyber_phase(t-floor(t),q->hold_percent,q->blank_percent);
+            int index=cyber_glyph(row,col,epoch+(uint32_t)phase.next,seed,q->messages);
+            SDL_Texture *tex=g->glyphs[index];int w=g->width[index],h=g->height[index];
+            if(!tex||w<=0||h<=0||phase.alpha<=0)continue;
+            float visibility=cyber_visibility(x,y,q->center_visibility);
+            int alpha=(int)lroundf(255.f*q->glyph_intensity/100.f*visibility*phase.alpha);
+            if(alpha<=0)continue;
+            int size=cell*62/100,dw=size,dh=size;
+            if(w>h)dh=size*h/w;else dw=size*w/h;
+            if(dw<1)dw=1;if(dh<1)dh=1;
+            SDL_SetTextureColorMod(tex,34,170,160);
+            SDL_SetTextureAlphaMod(tex,(Uint8)alpha);
+            SDL_RenderCopy(r,tex,NULL,&(SDL_Rect){p.x-dw/2,p.y-dh/2,dw,dh});
         }
     }
     SDL_SetRenderDrawBlendMode(r,blend);
