@@ -15,17 +15,24 @@ static void outline(Pso *p,SDL_Rect r,int k,SDL_Color c){
 }
 void pso_panel(Pso *p,SDL_Rect r,const char *title){
  if(r.w<48||r.h<48)return;
- int k=24;
+ int k=p->material_set?p->material.radius:24;
+ if(k>r.w/2)k=r.w/2;
+ if(k>r.h/2)k=r.h/2;
+ int thickness=p->material_set?p->material.thickness:1+(int)(p->crt.scanlines*3);
+ int pitch=p->material_set?pso_material_pitch(p->material):6;
+ float contrast=p->material_set?p->material.contrast_percent/100.f:.45f*p->crt.scanlines;
+ float gradient=p->material_set?p->material.gradient_percent/100.f:1.f;
  for(int y=0;y<r.h;y++){
   int cut=inset(y,r.h,k);float f=1.f-(float)y/r.h;float light=.72f+.72f*f;
-  int thickness=1+(int)(p->crt.scanlines*3); if(y%6 < thickness)light*=1.f-.45f*p->crt.scanlines; /* horizontal PSO material */
+  light=1.f+(light-1.f)*gradient;
+  if(y%pitch < thickness)light*=1.f-contrast; /* horizontal PSO material */
   SDL_Color c=p->theme.fill;c.r=(Uint8)(c.r*light>255?255:c.r*light);c.g=(Uint8)(c.g*light>255?255:c.g*light);c.b=(Uint8)(c.b*light>255?255:c.b*light);
   pso_fill(p,(SDL_Rect){r.x+cut,r.y+y,r.w-2*cut,1},c);
  }
  outline(p,r,k,p->theme.edge);
- outline(p,(SDL_Rect){r.x+1,r.y+1,r.w-2,r.h-2},23,(SDL_Color){69,152,163,220});
- outline(p,(SDL_Rect){r.x+2,r.y+2,r.w-4,r.h-4},22,(SDL_Color){13,48,57,255});
- outline(p,(SDL_Rect){r.x+6,r.y+6,r.w-12,r.h-12},18,p->theme.inner);
+ outline(p,(SDL_Rect){r.x+1,r.y+1,r.w-2,r.h-2},k>1?k-1:0,(SDL_Color){69,152,163,220});
+ outline(p,(SDL_Rect){r.x+2,r.y+2,r.w-4,r.h-4},k>2?k-2:0,(SDL_Color){13,48,57,255});
+ outline(p,(SDL_Rect){r.x+6,r.y+6,r.w-12,r.h-12},k>6?k-6:0,p->theme.inner);
  if(title&&*title)pso_label(p,r.x+26,r.y+18,title,p->theme.edge);
 }
 void pso_label(Pso *p,int x,int y,const char *s,SDL_Color c){if(!s||!*s)return;unsigned i;for(i=0;i<128;i++)if(p->cache[i].key&&!strcmp(p->cache[i].key,s))break;

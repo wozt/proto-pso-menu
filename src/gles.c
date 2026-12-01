@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo; int w,h; };
+#include <math.h>
+struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; int w,h; };
 static const char *copy_src =
 "#if defined(VERTEX)\nattribute vec4 VertexCoord; attribute vec4 TexCoord; varying mediump vec2 vTexCoord; void main(){gl_Position=VertexCoord;vTexCoord=TexCoord.xy;}\n"
 "#else\nprecision mediump float; uniform sampler2D Texture; varying mediump vec2 vTexCoord; void main(){gl_FragColor=texture2D(Texture,vTexCoord);}\n#endif\n";
@@ -25,7 +26,7 @@ static GLuint stage(const char *src, GLenum type){
 }
 static GLuint program(const char *src){GLuint v=stage(src,GL_VERTEX_SHADER),f=stage(src,GL_FRAGMENT_SHADER),p=0;if(v&&f){p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){char log[2048]={0};glGetProgramInfoLog(p,sizeof log,NULL,log);fprintf(stderr,"GLSL link: %s\n",log);glDeleteProgram(p);p=0;}}if(v)glDeleteShader(v);if(f)glDeleteShader(f);return p;}
 static void view(PsoGles *g,int *x,int *y,int *w,int *h){int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);*w=dw;*h=(int)((double)dw*g->h/g->w);if(*h>dh){*h=dh;*w=(int)((double)dh*g->w/g->h);}*x=(dw-*w)/2;*y=(dh-*h)/2;}
-void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->shader)glDeleteProgram(g->shader);if(g->copy)glDeleteProgram(g->copy);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
+void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
 PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
  char *src=read_source(path);if(!src){fprintf(stderr,"Cannot read shader: %s\n",path);goto fail;}g->shader=program(src);free(src);g->copy=program(copy_src);if(!g->shader||!g->copy)goto fail;
@@ -39,16 +40,73 @@ PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
 }
 static void f1(GLuint p,const char *n,float v){glUniform1f(glGetUniformLocation(p,n),v);}
 static void f2(GLuint p,const char *n,float x,float y){glUniform2f(glGetUniformLocation(p,n),x,y);}
-bool pso_gles_present(PsoGles *g,SDL_Surface *s,bool enabled,float scan,float mask){
+static float bounded(float v,float lo,float hi,float fallback){
+ return !isfinite(v)?fallback:v<lo?lo:v>hi?hi:v;
+}
+static PsoGlesTuning normalized(PsoGlesTuning q){
+ q.warp_x=bounded(q.warp_x,0,.08f,.0276f);q.warp_y=bounded(q.warp_y,0,.10f,.0414f);
+ q.vignette=bounded(q.vignette,0,1,1);q.corner=bounded(q.corner,0,.02f,.0001f);
+ q.gamma=bounded(q.gamma,.5f,2,1);q.sharpness=bounded(q.sharpness,0,1,1);
+ q.phosphor=bounded(q.phosphor,0,1,0);q.compensation=bounded(q.compensation,0,1,1);
+ q.flicker=bounded(q.flicker,0,.03f,0);q.virtual_lines=bounded(q.virtual_lines,120,540,270);
+ q.cross_strength=bounded(q.cross_strength,0,1,1);q.cross_frequency=bounded(q.cross_frequency,.25f,2,1);
+ q.cross_softness=bounded(q.cross_softness,0,1,0);return q;
+}
+static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,float scan,float mask,const PsoGlesTuning *tuning){
  if(!g||!s||s->w!=g->w||s->h!=g->h||s->pitch!=g->w*4||s->format->format!=SDL_PIXELFORMAT_RGBA32)return false;
  if(SDL_GL_MakeCurrent(g->window,g->ctx))return false;
  int x,y,w,h;view(g,&x,&y,&w,&h);if(w<=0||h<=0)return true;
  glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);glDisable(GL_SCISSOR_TEST);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);glViewport(x,y,w,h);
  glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,g->tex);glPixelStorei(GL_UNPACK_ALIGNMENT,4);
  if(SDL_MUSTLOCK(s)&&SDL_LockSurface(s))return false;glTexSubImage2D(GL_TEXTURE_2D,0,0,0,g->w,g->h,GL_RGBA,GL_UNSIGNED_BYTE,s->pixels);if(SDL_MUSTLOCK(s))SDL_UnlockSurface(s);
- GLuint p=enabled?g->shader:g->copy;glUseProgram(p);glUniform1i(glGetUniformLocation(p,"Texture"),0);
+ glUseProgram(p);glUniform1i(glGetUniformLocation(p,"Texture"),0);
  f2(p,"OutputSize",w,h);f2(p,"TextureSize",g->w,g->h);f2(p,"InputSize",g->w,g->h);f1(p,"SCANLINE_WEIGHT",scan);f1(p,"MASK_DARK",mask);
+ /* The original/copy path passes NULL and executes no additional GL calls. */
+ if(tuning){
+  PsoGlesTuning q=normalized(*tuning);
+  f1(p,"WarpX",q.warp_x);f1(p,"WarpY",q.warp_y);f1(p,"Vignette",q.vignette);f1(p,"Corner",q.corner);
+  f1(p,"Gamma",q.gamma);f1(p,"Sharpness",q.sharpness);f1(p,"Phosphor",q.phosphor);
+  f1(p,"Compensation",q.compensation);f1(p,"Flicker",q.flicker);f1(p,"Time",SDL_GetTicks()/1000.f);
+  f1(p,"VirtualLines",q.virtual_lines);f1(p,"CrossStrength",q.cross_strength);
+  f1(p,"CrossFrequency",q.cross_frequency);f1(p,"CrossSoftness",q.cross_softness);
+ }
  static const GLfloat identity[]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};glUniformMatrix4fv(glGetUniformLocation(p,"MVPMatrix"),1,GL_FALSE,identity);glUniform1i(glGetUniformLocation(p,"FrameDirection"),1);glUniform1i(glGetUniformLocation(p,"FrameCount"),SDL_GetTicks()/16);
  glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=glGetAttribLocation(p,"VertexCoord"),b=glGetAttribLocation(p,"TexCoord");if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}SDL_GL_SwapWindow(g->window);return true;
 }
 void pso_gles_pointer(PsoGles *g,int x,int y,bool enabled,int *lx,int *ly){int dw,dh,ww,wh,vx,vy,vw,vh;SDL_GetWindowSize(g->window,&ww,&wh);SDL_GL_GetDrawableSize(g->window,&dw,&dh);view(g,&vx,&vy,&vw,&vh);if(!ww||!wh||!vw||!vh){*lx=*ly=-1;return;}float u=(x*(float)dw/ww-vx)/vw,v=(y*(float)dh/wh-(dh-vy-vh))/vh;if(enabled){float a=2*u-1,b=2*v-1;u=(a*(1+b*b*.0276f)+1)*.5f;v=(b*(1+a*a*.0414f)+1)*.5f;}*lx=(int)(u*g->w);*ly=(int)(v*g->h);}
+
+bool pso_gles_present(PsoGles *g,SDL_Surface *s,bool enabled,float scan,float mask){
+ return g&&present_program(g,s,enabled?g->shader:g->copy,scan,mask,NULL);
+}
+bool pso_gles_load_tuned(PsoGles *g,const char *path){
+ if(!g||!path)return false;
+ if(g->tuned)return true;
+ if(SDL_GL_MakeCurrent(g->window,g->ctx))return false;
+ char *src=read_source(path);
+ if(!src){fprintf(stderr,"[CRT] Cannot read optional shader: %s\n",path);return false;}
+ GLuint p=program(src);free(src);if(!p)return false;
+ static const char *const required[]={"Texture","TextureSize","InputSize","OutputSize","MVPMatrix",
+ "SCANLINE_WEIGHT","MASK_DARK","WarpX","WarpY","Vignette","Corner","Gamma","Sharpness","Phosphor",
+ "Compensation","Flicker","Time","VirtualLines","CrossStrength","CrossFrequency","CrossSoftness"};
+ for(size_t i=0;i<sizeof required/sizeof required[0];++i){
+  if(glGetUniformLocation(p,required[i])<0){fprintf(stderr,"[CRT] Optional shader missing %s\n",required[i]);glDeleteProgram(p);return false;}
+ }
+ if(glGetAttribLocation(p,"VertexCoord")<0||glGetAttribLocation(p,"TexCoord")<0){glDeleteProgram(p);return false;}
+ g->tuned=p;fprintf(stderr,"[CRT] Optional tuned profile compiled: %s\n",path);return true;
+}
+bool pso_gles_present_tuned(PsoGles *g,SDL_Surface *s,float scan,float mask,const PsoGlesTuning *tuning){
+ return g&&g->tuned&&tuning&&present_program(g,s,g->tuned,bounded(scan,0,15,7),bounded(mask,0,1,0),tuning);
+}
+void pso_gles_pointer_tuned(PsoGles *g,int x,int y,const PsoGlesTuning *tuning,int *lx,int *ly){
+ if(!lx||!ly)return;
+ if(!g||!tuning){*lx=*ly=-1;return;}
+ int dw,dh,ww,wh,vx,vy,vw,vh;
+ SDL_GetWindowSize(g->window,&ww,&wh);SDL_GL_GetDrawableSize(g->window,&dw,&dh);view(g,&vx,&vy,&vw,&vh);
+ if(!ww||!wh||!vw||!vh){*lx=*ly=-1;return;}
+ PsoGlesTuning q=normalized(*tuning);
+ float u=(x*(float)dw/ww-vx)/vw,v=(y*(float)dh/wh-(dh-vy-vh))/vh;
+ float a=2*u-1,b=2*v-1;
+ u=(a*(1+b*b*q.warp_x)+1)*.5f;v=(b*(1+a*a*q.warp_y)+1)*.5f;
+ if(u<0||u>=1||v<0||v>=1){*lx=*ly=-1;return;}
+ *lx=(int)(u*g->w);*ly=(int)(v*g->h);
+}

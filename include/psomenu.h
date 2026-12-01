@@ -19,6 +19,16 @@ void pso_begin(Pso *p, double seconds);
 void pso_end(Pso *p);
 void pso_action(Pso *p, PsoAction action);
 void pso_focus_reset(Pso *p);
+/* Explicit material settings are optional; legacy pso_crt scanlines still work. */
+typedef struct { int thickness, gap_percent, contrast_percent, gradient_percent, radius; } PsoPanelMaterial;
+void pso_panel_material(Pso *p, PsoPanelMaterial material);
+void pso_panel_material_reset(Pso *p);
+int pso_material_gap(PsoPanelMaterial material);
+int pso_material_pitch(PsoPanelMaterial material);
+/* Vertical layout in the host's logical coordinate system. */
+typedef struct { SDL_Rect bounds; int row_height, gap, cursor; } PsoLayout;
+void pso_layout_init(PsoLayout *layout, SDL_Rect bounds, int row_height, int gap);
+bool pso_layout_next(PsoLayout *layout, SDL_Rect *row);
 void pso_panel(Pso *p, SDL_Rect r, const char *title);
 void pso_text(Pso *p, int x, int y, const char *text);
 void pso_bar(Pso *p, SDL_Rect r, float fraction, SDL_Color color);

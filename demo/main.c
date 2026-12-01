@@ -1,23 +1,160 @@
-#include "psomenu.h"
-#include "pso_gles.h"
+#include "menu.h"
 #include <stdio.h>
 #include <string.h>
-static bool translate(SDL_Event *e,PsoAction *a){int k=-1;if(e->type==SDL_KEYDOWN)k=e->key.keysym.sym;else if(e->type==SDL_CONTROLLERBUTTONDOWN){switch(e->cbutton.button){case SDL_CONTROLLER_BUTTON_DPAD_UP:k=SDLK_UP;break;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:k=SDLK_DOWN;break;case SDL_CONTROLLER_BUTTON_DPAD_LEFT:k=SDLK_LEFT;break;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:k=SDLK_RIGHT;break;case SDL_CONTROLLER_BUTTON_A:k=SDLK_RETURN;break;case SDL_CONTROLLER_BUTTON_B:k=SDLK_ESCAPE;break;default:break;}}switch(k){case SDLK_UP:*a=PSO_UP;break;case SDLK_DOWN:*a=PSO_DOWN;break;case SDLK_LEFT:*a=PSO_LEFT;break;case SDLK_RIGHT:*a=PSO_RIGHT;break;case SDLK_RETURN:*a=PSO_OK;break;case SDLK_ESCAPE:*a=PSO_BACK;break;default:return false;}return true;}
-int main(int argc,char **argv){bool smoke=argc>1&&!strcmp(argv[1],"--smoke");bool gl_smoke=argc>1&&!strcmp(argv[1],"--gl-smoke");const char *font=argc>1&&!smoke&&!gl_smoke?argv[1]:"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0)return 1;
- SDL_Surface *surface=NULL; PsoGles *gl=NULL; SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_ES); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0); SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
- SDL_Window *w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1920,1080,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|(smoke?0:SDL_WINDOW_OPENGL));if(!w&&!smoke){w=SDL_CreateWindow("PSO Menu Prototype (SDL fallback)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1920,1080,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);}if(!w){SDL_Quit();return 1;}SDL_Renderer *r=NULL; if(!smoke&&(SDL_GetWindowFlags(w)&SDL_WINDOW_OPENGL)){gl=pso_gles_create(w,PSO_SHADER_PATH,1920,1080);if(gl){surface=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);if(surface)r=SDL_CreateSoftwareRenderer(surface);if(!r){SDL_FreeSurface(surface);surface=NULL;pso_gles_destroy(gl);gl=NULL;}}}if(!r&&!smoke){fprintf(stderr,"[CRT] initialization failed: %s\n",SDL_GetError());SDL_DestroyWindow(w);SDL_Quit();return 1;}if(!r)r=SDL_CreateRenderer(w,-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC);if(!r)r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);if(!r){SDL_DestroyWindow(w);SDL_Quit();return 1;}SDL_RenderSetLogicalSize(r,1920,1080);Pso *p=pso_create(r,font,36);if(!p){fprintf(stderr,"Font or UI initialization failed: %s\n",SDL_GetError());SDL_DestroyRenderer(r);SDL_DestroyWindow(w);SDL_Quit();return 1;}
- SDL_GameController *pad=NULL;for(int i=0;i<SDL_NumJoysticks()&&!pad;i++)if(SDL_IsGameController(i))pad=SDL_GameControllerOpen(i);
- if(!gl&&!smoke)fprintf(stderr,"GLES unavailable: CRT disabled, native SDL rendering only.\n");
- int opacity=88, jitter=12, scan=70, mask=0, panel_scan=75;
- bool run=true,crt=gl!=NULL,visible=true,grid=false; PsoNav nav; pso_nav_init(&nav,0); PsoList list={0,0}; int tab=0; const char *tabs[]={"Video","Audio","System"}; const char *entries[]={"Color bars","Grid","Solid black","White field","Red field","Green field","Blue field","Checkerboard","Gradient","Geometry","Motion","Custom"};int brightness=70,pattern=1,frames=0;const char *patterns[]={"Color bars","Grid","Solid black"};while(run){SDL_Event e;while(SDL_PollEvent(&e)){PsoAction a;if(e.type==SDL_QUIT)run=false;else if(e.type==SDL_KEYDOWN&&e.key.keysym.sym==SDLK_F1)visible=!visible;else if(e.type==SDL_KEYDOWN&&e.key.keysym.sym==SDLK_F2){crt=gl&&!crt;fprintf(stderr,"[CRT] %s\n",crt?"ON (Dogway GLSL)":"OFF");}else if(visible&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN)){float x,y; int mx=e.type==SDL_MOUSEMOTION?e.motion.x:e.button.x,my=e.type==SDL_MOUSEMOTION?e.motion.y:e.button.y; if(gl){int lx,ly;pso_gles_pointer(gl,mx,my,crt&&visible,&lx,&ly);x=lx;y=ly;}else SDL_RenderWindowToLogical(r,mx,my,&x,&y);pso_pointer(p,(int)x,(int)y,e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT);}else if(translate(&e,&a)){if(visible)pso_action(p,a);}}
- double t=SDL_GetTicks()/1000.0;SDL_SetRenderDrawColor(r,5,14,23,255);SDL_RenderClear(r);if(pattern==0){SDL_Color cs[]={{180,180,180,255},{180,180,0,255},{0,180,180,255},{0,180,0,255},{180,0,180,255},{180,0,0,255},{0,0,180,255}};for(int i=0;i<7;i++){SDL_SetRenderDrawColor(r,cs[i].r,cs[i].g,cs[i].b,255);SDL_Rect b={i*1920/7,0,(i+1)*1920/7-i*1920/7,1080};SDL_RenderFillRect(r,&b);}}else if(pattern==1&&grid){SDL_SetRenderDrawColor(r,55,90,100,255);for(int x=0;x<1920;x+=64)SDL_RenderDrawLine(r,x,0,x,1080);for(int y=0;y<1080;y+=64)SDL_RenderDrawLine(r,0,y,1920,y);}
 
- if(visible){PsoTheme theme; pso_get_theme(p,&theme);theme.fill.a=(Uint8)(opacity*255/100);pso_theme(p,theme);pso_crt(p,(PsoCrt){panel_scan/100.f,0,jitter/100.f});pso_begin(p,t);pso_panel(p,(SDL_Rect){48,48,740,208},"DISPLAY SYSTEM / ONLINE");pso_text(p,84,124,"SIGNAL");pso_bar(p,(SDL_Rect){256,130,480,24},.94f,(SDL_Color){86,225,112,255});pso_text(p,84,180,"LEVEL");pso_bar(p,(SDL_Rect){256,186,480,24},brightness/100.f,(SDL_Color){227,221,81,255});int page=pso_nav_page(&nav), next=-1; bool back=false; if(page!=3)pso_panel_variant(p,(SDL_Rect){48,288,740,548},page==1?"OPTIONS":page==2?"WIDGET GALLERY":page==4?"CRT POST-FX":"MAIN MENU",true);
- if(page==1){pso_toggle(p,(SDL_Rect){76,380,680,64},"GLSL CRT (full frame)",&crt);pso_toggle(p,(SDL_Rect){76,452,680,64},"Grid enabled",&grid);pso_slider(p,(SDL_Rect){76,524,680,64},"Level",&brightness,0,100);pso_stepper(p,(SDL_Rect){76,588,680,56},"Opacity",&opacity,0,100,5);pso_stepper(p,(SDL_Rect){76,644,680,56},"Jitter",&jitter,0,100,5);if(pso_button(p,(SDL_Rect){76,700,680,56},"CRT filter settings"))next=4;if(pso_button(p,(SDL_Rect){76,756,680,56},"Return"))back=true;}else if(page==0){pso_choice(p,(SDL_Rect){76,380,680,64},"Pattern",patterns,3,&pattern);if(pso_button(p,(SDL_Rect){76,452,680,64},"Options"))next=1;if(pso_button(p,(SDL_Rect){76,524,680,64},"Widget gallery"))next=2;if(pso_button(p,(SDL_Rect){76,596,680,64},"Quit"))next=3;}
- else if(page==2){pso_tabs(p,(SDL_Rect){76,380,680,62},tabs,3,&tab);pso_list(p,(SDL_Rect){76,460,680,280},entries,12,4,&list);if(pso_button(p,(SDL_Rect){76,756,680,56},"Return"))back=true;pso_panel_variant(p,(SDL_Rect){850,288,940,380},"WIDGET INSPECTOR",true);pso_key_value(p,(SDL_Rect){890,400,850,50},"Category",tabs[tab]);pso_key_value(p,(SDL_Rect){890,470,850,50},"Selection",entries[list.selected]);pso_badge(p,(SDL_Rect){890,550,360,56},"READY",(SDL_Color){120,230,150,255});}
- else if(page==4){pso_stepper(p,(SDL_Rect){76,380,680,56},"Scanline x10",&scan,0,150,5);pso_stepper(p,(SDL_Rect){76,444,680,56},"CRT mask %",&mask,0,100,5);pso_stepper(p,(SDL_Rect){76,500,680,56},"Panel lines %",&panel_scan,0,100,5);if(pso_button(p,(SDL_Rect){76,756,680,56},"Return"))back=true;}
- else if(page==3){int answer=pso_confirm(p,(SDL_Rect){520,300,880,380},"EXIT SYSTEM","Close the prototype?");if(answer==1)run=false;else if(answer<0)back=true;}
- pso_tooltip(p,(SDL_Rect){48,868,1140,152},page==2?"Left / Right: select   Up / Down: focus   Esc: back":"Arrows / D-pad   Enter / A   Esc: back   F1: hide   F2: CRT");pso_panel(p,(SDL_Rect){1280,696,592,324},"SYSTEM INFORMATION");pso_separator(p,(SDL_Rect){1306,764,540,4});pso_key_value(p,(SDL_Rect){1312,778,528,48},"Renderer",gl?(crt?"Dogway GLSL ON":"GLSL OFF"):"SDL2");pso_key_value(p,(SDL_Rect){1312,840,528,48},"Overlay","RGBA");pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype","0.7 / 1080p");if(page!=0&&page!=3&&pso_back(p))back=true;pso_end(p);if(back)pso_nav_pop(p,&nav);else if(next>=0)pso_nav_push(p,&nav,next);}
- SDL_RenderPresent(r);if(gl&&!pso_gles_present(gl,surface,visible&&crt,scan/10.f,mask/100.f)){fprintf(stderr,"GLES presentation failed\n");run=false;frames=-100;}if((smoke||gl_smoke)&&++frames>=3)run=false;SDL_Delay(8);}
- if(pad){SDL_GameControllerClose(pad);}
- pso_destroy(p);SDL_DestroyRenderer(r);SDL_FreeSurface(surface);pso_gles_destroy(gl);SDL_DestroyWindow(w);SDL_Quit();return frames<0?1:0;}
+static bool translate(const SDL_Event *e, PsoAction *action)
+{
+    int key = -1;
+    if (e->type == SDL_KEYDOWN) key = e->key.keysym.sym;
+    else if (e->type == SDL_CONTROLLERBUTTONDOWN) {
+        switch (e->cbutton.button) {
+        case SDL_CONTROLLER_BUTTON_DPAD_UP: key=SDLK_UP; break;
+        case SDL_CONTROLLER_BUTTON_DPAD_DOWN: key=SDLK_DOWN; break;
+        case SDL_CONTROLLER_BUTTON_DPAD_LEFT: key=SDLK_LEFT; break;
+        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: key=SDLK_RIGHT; break;
+        case SDL_CONTROLLER_BUTTON_A: key=SDLK_RETURN; break;
+        case SDL_CONTROLLER_BUTTON_B: key=SDLK_ESCAPE; break;
+        default: break;
+        }
+    }
+    switch (key) {
+    case SDLK_UP: *action=PSO_UP; break;
+    case SDLK_DOWN: *action=PSO_DOWN; break;
+    case SDLK_LEFT: *action=PSO_LEFT; break;
+    case SDLK_RIGHT: *action=PSO_RIGHT; break;
+    case SDLK_RETURN: *action=PSO_OK; break;
+    case SDLK_ESCAPE: *action=PSO_BACK; break;
+    default: return false;
+    }
+    return true;
+}
+
+static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
+{
+    SDL_SetRenderDrawColor(r,5,14,23,255);
+    if (s->pattern==2) SDL_SetRenderDrawColor(r,0,0,0,255);
+    SDL_RenderClear(r);
+    if (s->pattern==0) {
+        static const SDL_Color colors[]={
+            {180,180,180,255},{180,180,0,255},{0,180,180,255},
+            {0,180,0,255},{180,0,180,255},{180,0,0,255},{0,0,180,255}
+        };
+        for (int i=0;i<7;++i) {
+            SDL_Color c=colors[i];
+            SDL_SetRenderDrawColor(r,c.r,c.g,c.b,c.a);
+            SDL_Rect b={i*1920/7,0,(i+1)*1920/7-i*1920/7,1080};
+            SDL_RenderFillRect(r,&b);
+        }
+    }
+    if (s->grid) {
+        SDL_SetRenderDrawColor(r,55,90,100,255);
+        for (int x=0;x<1920;x+=64) SDL_RenderDrawLine(r,x,0,x,1080);
+        for (int y=0;y<1080;y+=64) SDL_RenderDrawLine(r,0,y,1920,y);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    bool smoke=argc>1&&!strcmp(argv[1],"--smoke");
+    bool gl_smoke=argc>1&&!strcmp(argv[1],"--gl-smoke");
+    bool tuned_smoke=argc>1&&!strcmp(argv[1],"--gl-tuned-smoke");
+    const char *font=argc>1&&!smoke&&!gl_smoke&&!tuned_smoke?argv[1]:
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    SDL_Window *w=NULL;
+    SDL_Renderer *r=NULL;
+    SDL_Surface *surface=NULL;
+    PsoGles *gl=NULL;
+    Pso *p=NULL;
+    SDL_GameController *pad=NULL;
+    int status=1;
+    if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0) {
+        fprintf(stderr,"SDL initialization failed: %s\n",SDL_GetError());
+        return 1;
+    }
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
+    w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
+                       1920,1080,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
+                       (smoke?0:SDL_WINDOW_OPENGL));
+    if (!w) goto cleanup;
+    if (smoke) {
+        r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);
+    } else {
+        /* Original path is initialized first, exactly as in 0909. */
+        gl=pso_gles_create(w,PSO_SHADER_PATH,1920,1080);
+        if (!gl) goto cleanup;
+        surface=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
+        if (surface) r=SDL_CreateSoftwareRenderer(surface);
+    }
+    if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
+    p=pso_create(r,font,36);
+    if (!p) goto cleanup;
+    for (int i=0;i<SDL_NumJoysticks()&&!pad;++i)
+        if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
+
+    DemoMenu s;
+    demo_menu_init(&s,gl!=NULL);
+    if (tuned_smoke&&!demo_menu_profile(&s,gl,true)) goto cleanup;
+    int frames=0;
+    while (s.run) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            PsoAction a;
+            if (e.type==SDL_QUIT) s.run=false;
+            else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F1) {
+                s.visible=!s.visible;
+            } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F2) {
+                s.crt=gl&&!s.crt;
+                fprintf(stderr,"[CRT] %s\n",s.crt?"ON":"OFF");
+            } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F3) {
+                demo_menu_profile(&s,gl,!s.tuned);
+            } else if (s.visible&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN)) {
+                int mx=e.type==SDL_MOUSEMOTION?e.motion.x:e.button.x;
+                int my=e.type==SDL_MOUSEMOTION?e.motion.y:e.button.y;
+                int x,y;
+                if (gl) {
+                    if (s.tuned&&s.crt) {
+                        PsoGlesTuning tuning=demo_menu_tuning(&s);
+                        pso_gles_pointer_tuned(gl,mx,my,&tuning,&x,&y);
+                    } else pso_gles_pointer(gl,mx,my,s.crt,&x,&y);
+                } else {
+                    float lx,ly;
+                    SDL_RenderWindowToLogical(r,mx,my,&lx,&ly);
+                    x=(int)lx; y=(int)ly;
+                }
+                pso_pointer(p,x,y,e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT);
+            } else if (s.visible&&translate(&e,&a)) pso_action(p,a);
+        }
+        if(smoke) demo_menu_smoke_page(&s,p,frames);
+        draw_pattern(r,&s);
+        demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
+        SDL_RenderPresent(r);
+        if (gl) {
+            bool ok;
+            if (s.visible&&s.crt&&s.tuned) {
+                PsoGlesTuning tuning=demo_menu_tuning(&s);
+                ok=pso_gles_present_tuned(gl,surface,s.scan/10.f,s.mask/100.f,&tuning);
+            } else {
+                /* Original GLSL and copy path: same uniforms as 0909. */
+                ok=pso_gles_present(gl,surface,s.visible&&s.crt,s.scan/10.f,s.mask/100.f);
+            }
+            if (!ok) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
+        }
+        if (smoke && ++frames>=demo_menu_smoke_count()) s.run=false;
+        else if ((gl_smoke||tuned_smoke)&&++frames>=3) s.run=false;
+        SDL_Delay(8);
+    }
+    status=0;
+cleanup:
+    if (status) fprintf(stderr,"PSO demo failed: %s\n",SDL_GetError());
+    if (pad) SDL_GameControllerClose(pad);
+    if (p) pso_destroy(p);
+    if (r) SDL_DestroyRenderer(r);
+    if (surface) SDL_FreeSurface(surface);
+    pso_gles_destroy(gl);
+    if (w) SDL_DestroyWindow(w);
+    SDL_Quit();
+    return status;
+}

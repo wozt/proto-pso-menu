@@ -1,0 +1,351 @@
+#include "menu.h"
+#include <stdio.h>
+#include <string.h>
+
+/* The only owner of page IDs and layout is the demo, not libpsomenu. */
+typedef enum {
+    MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
+    CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
+    GALLERY, BASIC, LISTS, INDICATORS, DIALOG, QUIT, PAGE_COUNT
+} Page;
+
+typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
+static const PageInfo pages[PAGE_COUNT] = {
+    [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 5},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 4},
+    [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
+    [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
+    [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
+    [FRAME]        = {"FRAME GEOMETRY", "Frame", "Adjust radius and gradient at native 1080p.", 4},
+    [CRT]          = {"CRT EFFECTS", "CRT", "Original is unchanged. F3 toggles Tunable.", 7},
+    [CRT_ADVANCED] = {"CRT ADVANCED", "Advanced", "These controls apply only in Tunable mode.", 5},
+    [CRT_BEAM]     = {"BEAM & BLUR", "Beam", "Cross 100%: Dogway warped beam; 0%: flat.", 6},
+    [CRT_GEOMETRY] = {"CRT GEOMETRY", "Geometry", "Tunable mode only. Zero warp is flat.", 5},
+    [CRT_COLOR]    = {"CRT COLOR", "Color", "D93 0% removes the fixed phosphor matrix.", 4},
+    [ANALOG]       = {"ANALOG EFFECTS", "Analog", "Jitter is rare. Flicker is Tunable only.", 3},
+    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 5},
+    [BASIC]        = {"BASIC CONTROLS", "Basic", "Left/right adjust. Enter activates.", 5},
+    [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
+    [INDICATORS]   = {"INDICATORS", "Indicators", "Change a value to preview the gauges.", 3},
+    [DIALOG]       = {"DIALOG", "Dialog", "A modal owns the focus until dismissed.", 0},
+    [QUIT]         = {"QUIT", "Quit", "Cancel returns to the previous menu.", 0}
+};
+
+static void reset_material(DemoMenu *s)
+{
+    s->thickness = 3; s->gap = 100; s->contrast = 34;
+    s->gradient = 100; s->radius = 24;
+    s->opacity = 88; s->red = 5; s->green = 38; s->blue = 47;
+}
+
+static void reset_tuning(DemoMenu *s)
+{
+    /* Preserve the warped Dogway beam, rather than silently replacing it. */
+    s->cross = 100; s->frequency = 100; s->softness = 0;
+    s->lines = 270; s->sharpness = 100;
+    s->warp_x = 276; s->warp_y = 414; s->vignette = 100;
+    s->corner = 1; s->gamma = 100; s->phosphor = 0;
+    s->compensation = 100; s->flicker = 0;
+}
+
+void demo_menu_init(DemoMenu *s, bool has_gl)
+{
+    memset(s, 0, sizeof *s);
+    pso_nav_init(&s->nav, MAIN);
+    reset_material(s); reset_tuning(s);
+    s->crt = has_gl; s->visible = true; s->run = true;
+    s->pattern = 1; s->brightness = 70; s->scan = 70; s->mask = 0;
+    s->jitter = 12; s->gallery_level = 60;
+    s->profile_status = has_gl ? "Original ready" : "SDL test mode";
+    s->dialog_status = "Not tested";
+}
+
+PsoGlesTuning demo_menu_tuning(const DemoMenu *s)
+{
+    return (PsoGlesTuning){
+        .warp_x = s->warp_x / 10000.f, .warp_y = s->warp_y / 10000.f,
+        .vignette = s->vignette / 100.f, .corner = s->corner / 10000.f,
+        .gamma = s->gamma / 100.f, .sharpness = s->sharpness / 100.f,
+        .phosphor = s->phosphor / 100.f, .compensation = s->compensation / 100.f,
+        .flicker = s->flicker / 100.f, .virtual_lines = (float)s->lines,
+        .cross_strength = s->cross / 100.f, .cross_frequency = s->frequency / 100.f,
+        .cross_softness = s->softness / 100.f
+    };
+}
+
+bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned)
+{
+    if (!tuned) {
+        s->tuned = false;
+        s->profile_status = gl ? "Original ready" : "SDL test mode";
+        return true;
+    }
+    if (!gl || !pso_gles_load_tuned(gl, PSO_TUNED_SHADER_PATH)) {
+        s->tuned = false;
+        s->profile_status = "Tuning failed; original kept";
+        fprintf(stderr, "[CRT] Tunable profile unavailable; keeping original\n");
+        return false;
+    }
+    s->tuned = true;
+    s->profile_status = "Tunable ready";
+    return true;
+}
+
+static SDL_Rect row(PsoLayout *layout)
+{
+    SDL_Rect rect = {0};
+    bool ok = pso_layout_next(layout, &rect);
+    SDL_assert(ok);
+    return rect;
+}
+
+static void inspector(Pso *p, const char *title)
+{
+    pso_panel_variant(p, (SDL_Rect){1280,288,592,370}, title, true);
+}
+
+static void draw_help(Pso *p, const DemoMenu *s, Page page)
+{
+    char path[160] = "";
+    for (int i = 0; i <= s->nav.depth; ++i) {
+        int id = s->nav.page[i];
+        if (id < 0 || id >= PAGE_COUNT) continue;
+        size_t used = strlen(path);
+        if (used < sizeof path - 1)
+            snprintf(path + used, sizeof path - used, "%s%s", i ? " / " : "", pages[id].crumb);
+    }
+    pso_panel(p, (SDL_Rect){48,868,1140,152}, NULL);
+    pso_text(p, 72, 886, path);
+    pso_text(p, 72, 938, pages[page].help);
+}
+
+void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
+{
+    if (!s->visible) return;
+    PsoTheme theme;
+    pso_get_theme(p, &theme);
+    theme.fill = (SDL_Color){(Uint8)s->red, (Uint8)s->green, (Uint8)s->blue,
+                             (Uint8)(s->opacity * 255 / 100)};
+    pso_theme(p, theme);
+    pso_panel_material(p, (PsoPanelMaterial){s->thickness,s->gap,s->contrast,s->gradient,s->radius});
+    pso_crt(p, (PsoCrt){0,0,s->jitter/100.f});
+    pso_begin(p, seconds);
+
+    Page page = (Page)pso_nav_page(&s->nav);
+    if (page < 0 || page >= PAGE_COUNT) page = MAIN;
+    int next = -1;
+    bool back = false;
+    if (page != DIALOG && page != QUIT) {
+        pso_panel(p, (SDL_Rect){48,48,740,208}, "DISPLAY SYSTEM / ONLINE");
+        pso_text(p,84,124,"SIGNAL");
+        pso_bar(p,(SDL_Rect){256,130,480,24},.94f,(SDL_Color){86,225,112,255});
+        pso_text(p,84,180,"LEVEL");
+        pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
+
+        int n = pages[page].rows;
+        pso_panel_variant(p, (SDL_Rect){48,288,740,116+n*56}, pages[page].title, true);
+        PsoLayout layout;
+        pso_layout_init(&layout, (SDL_Rect){76,380,680,n*56}, 56, 0);
+#define OPEN(label, target) do { if (pso_button(p,row(&layout),label)) next=(target); } while (0)
+#define STEP(label, field, lo, hi, inc) pso_stepper(p,row(&layout),label,&s->field,lo,hi,inc)
+#define RETURN() do { if (pso_button(p,row(&layout),"Return")) back=true; } while (0)
+        switch (page) {
+        case MAIN:
+            OPEN("Display", DISPLAY);
+            OPEN("Appearance", APPEARANCE);
+            OPEN("CRT effects", CRT);
+            OPEN("Widget gallery", GALLERY);
+            OPEN("Quit", QUIT);
+            break;
+        case DISPLAY: {
+            static const char *const patterns[]={"Color bars","Dark field","Solid black"};
+            pso_choice(p,row(&layout),"Pattern",patterns,3,&s->pattern);
+            pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
+            pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
+            RETURN();
+            break;
+        }
+        case APPEARANCE:
+            OPEN("Panel material", MATERIAL);
+            OPEN("Colors & opacity", COLORS);
+            OPEN("Frame geometry", FRAME);
+            if (pso_button(p,row(&layout),"Reset appearance")) reset_material(s);
+            RETURN();
+            break;
+        case MATERIAL: {
+            STEP("Line height px",thickness,1,16,1);
+            STEP("Gap ratio %",gap,50,400,25);
+            STEP("Line contrast %",contrast,0,100,5);
+            if (pso_button(p,row(&layout),"Reset lines")) {
+                s->thickness=3; s->gap=100; s->contrast=34;
+            }
+            RETURN();
+            char value[32];
+            PsoPanelMaterial m={s->thickness,s->gap,s->contrast,s->gradient,s->radius};
+            inspector(p,"LINE PREVIEW");
+            snprintf(value,sizeof value,"%d px",pso_material_gap(m));
+            pso_key_value(p,(SDL_Rect){1310,388,532,48},"Gap",value);
+            snprintf(value,sizeof value,"%d px",pso_material_pitch(m));
+            pso_key_value(p,(SDL_Rect){1310,450,532,48},"Pitch",value);
+            pso_panel(p,(SDL_Rect){1310,518,532,110},NULL);
+            break;
+        }
+        case COLORS:
+            STEP("Panel red",red,0,255,1);
+            STEP("Panel green",green,0,255,1);
+            STEP("Panel blue",blue,0,255,1);
+            STEP("Opacity %",opacity,0,100,5);
+            if (pso_button(p,row(&layout),"Reset colors")) {
+                s->red=5;s->green=38;s->blue=47;s->opacity=88;
+            }
+            RETURN();
+            break;
+        case FRAME:
+            STEP("Corner radius px",radius,0,60,2);
+            STEP("Gradient %",gradient,0,100,5);
+            if (pso_button(p,row(&layout),"Reset frame")) {s->radius=24;s->gradient=100;}
+            RETURN();
+            break;
+        case CRT: {
+            if (pso_toggle(p,row(&layout),"Dogway GLSL",&s->crt) && !gl) s->crt=false;
+            bool tuned=s->tuned;
+            if (pso_toggle(p,row(&layout),"Tunable profile",&tuned))
+                demo_menu_profile(s,gl,tuned);
+            STEP("Scanline x10",scan,0,150,5);
+            STEP("Mask intensity %",mask,0,100,5);
+            if (pso_button(p,row(&layout),"Open tunable settings")) {
+                if (s->tuned || demo_menu_profile(s,gl,true)) next=CRT_ADVANCED;
+            }
+            OPEN("Analog effects", ANALOG);
+            RETURN();
+            inspector(p,"PROFILE STATUS");
+            pso_text(p,1310,392,s->tuned?"Tunable Dogway":"Original Dogway");
+            pso_text(p,1310,454,s->profile_status);
+            pso_text(p,1310,516,"F2: CRT   F3: profile");
+            break;
+        }
+        case CRT_ADVANCED:
+            OPEN("Beam & blur",CRT_BEAM);
+            OPEN("Geometry",CRT_GEOMETRY);
+            OPEN("Color",CRT_COLOR);
+            if (pso_button(p,row(&layout),"Reset tuning")) reset_tuning(s);
+            RETURN();
+            break;
+        case CRT_BEAM:
+            STEP("Cross intensity %",cross,0,100,5);
+            STEP("Cross frequency %",frequency,25,200,5);
+            STEP("Cross softness %",softness,0,100,5);
+            STEP("Virtual lines",lines,120,540,30);
+            STEP("Sharpness %",sharpness,0,100,5);
+            RETURN();
+            break;
+        case CRT_GEOMETRY:
+            STEP("Warp X x10000",warp_x,0,800,20);
+            STEP("Warp Y x10000",warp_y,0,1000,20);
+            STEP("Vignette %",vignette,0,100,5);
+            STEP("Corner x10000",corner,0,200,1);
+            RETURN();
+            break;
+        case CRT_COLOR:
+            STEP("Gamma %",gamma,50,200,5);
+            STEP("D93 phosphor %",phosphor,0,100,5);
+            STEP("Beam compensation %",compensation,0,100,5);
+            RETURN();
+            break;
+        case ANALOG:
+            STEP("Rare jitter %",jitter,0,100,5);
+            STEP("Tuned flicker %",flicker,0,3,1);
+            RETURN();
+            break;
+        case GALLERY:
+            OPEN("Basic controls",BASIC);
+            OPEN("Lists & tabs",LISTS);
+            OPEN("Indicators",INDICATORS);
+            OPEN("Test dialog",DIALOG);
+            RETURN();
+            inspector(p,"DIALOG RESULT");
+            pso_text(p,1310,392,s->dialog_status);
+            break;
+        case BASIC: {
+            static const char *const choices[]={"Low","Medium","High"};
+            if (pso_button(p,row(&layout),"Test button")) ++s->gallery_clicks;
+            pso_toggle(p,row(&layout),"Test toggle",&s->gallery_toggle);
+            pso_slider(p,row(&layout),"Level",&s->gallery_level,0,100);
+            pso_choice(p,row(&layout),"Quality",choices,3,&s->gallery_choice);
+            RETURN();
+            inspector(p,"CONTROL STATUS");
+            char value[32]; snprintf(value,sizeof value,"%d",s->gallery_clicks);
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Clicks",value);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Quality",choices[s->gallery_choice]);
+            pso_badge(p,(SDL_Rect){1310,520,532,56},s->gallery_toggle?"ON":"OFF",(SDL_Color){120,230,150,255});
+            break;
+        }
+        case LISTS: {
+            static const char *const tabs[]={"Video","Audio","System"};
+            static const char *const entries[]={"Color bars","Grid","Black field","White field","Red field","Green field","Blue field","Checkerboard","Gradient","Geometry","Motion","Custom"};
+            pso_tabs(p,(SDL_Rect){76,380,680,56},tabs,3,&s->gallery_tab);
+            pso_list(p,(SDL_Rect){76,444,680,268},entries,12,4,&s->list);
+            if (pso_button(p,(SDL_Rect){76,716,680,56},"Return")) back=true;
+            inspector(p,"LIST INSPECTOR");
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Tab",tabs[s->gallery_tab]);
+            pso_text(p,1310,454,entries[s->list.selected]);
+            break;
+        }
+        case INDICATORS:
+            pso_slider(p,row(&layout),"Level",&s->gallery_level,0,100);
+            if(pso_button(p,row(&layout),"Reset level"))s->gallery_level=60;
+            RETURN();
+            inspector(p,"INDICATOR PREVIEW");
+            pso_text(p,1310,392,"HP");
+            pso_bar(p,(SDL_Rect){1410,400,430,26},s->gallery_level/100.f,(SDL_Color){108,224,91,255});
+            pso_text(p,1310,454,"TP");
+            pso_bar(p,(SDL_Rect){1410,462,430,26},1-s->gallery_level/100.f,(SDL_Color){227,221,81,255});
+            pso_badge(p,(SDL_Rect){1310,520,532,56},s->gallery_level>20?"READY":"LOW",(SDL_Color){120,230,150,255});
+            break;
+        default: break;
+        }
+#undef OPEN
+#undef STEP
+#undef RETURN
+        if (page==CRT_ADVANCED || page==CRT_BEAM || page==CRT_GEOMETRY || page==CRT_COLOR || page==ANALOG) {
+            inspector(p,"PROFILE STATUS");
+            pso_text(p,1310,392,s->tuned?"Tunable Dogway":"Original Dogway");
+            pso_text(p,1310,454,s->crt&&s->tuned?"Tuning applied":"Tuning stored only");
+            if(page==CRT_BEAM)
+                pso_text(p,1310,516,s->cross==100?"Virtual lines inactive":"Virtual lines active");
+            else if(page==ANALOG)
+                pso_text(p,1310,516,"Jitter works in all modes");
+            else pso_text(p,1310,516,"F2: CRT   F3: profile");
+        }
+        if (page != MAIN && pso_back(p)) back=true;
+    } else {
+        int answer = pso_confirm(p,(SDL_Rect){520,300,880,380},
+                                  page==QUIT?"EXIT SYSTEM":"TEST DIALOG",
+                                  page==QUIT?"Close the prototype?":"Confirm this test action?");
+        if (answer != 0) {
+            if (page==QUIT && answer==1) s->run=false;
+            else {
+                if (page==DIALOG) s->dialog_status=answer==1?"Confirmed":"Cancelled";
+                back=true;
+            }
+        }
+    }
+
+    draw_help(p,s,page);
+    if (page != DIALOG && page != QUIT) {
+        pso_panel(p,(SDL_Rect){1280,696,592,324},"SYSTEM INFORMATION");
+        pso_separator(p,(SDL_Rect){1306,764,540,4});
+        pso_key_value(p,(SDL_Rect){1312,778,528,48},"Renderer",gl?"GLES2":"SDL2");
+        pso_key_value(p,(SDL_Rect){1312,840,528,48},"CRT",s->crt?(s->tuned?"Tunable":"Original"):"OFF");
+        pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype","0.8.1 / 1080p");
+    }
+    pso_end(p);
+    if (back) pso_nav_pop(p,&s->nav);
+    else if (next >= 0) pso_nav_push(p,&s->nav,next);
+}
+
+int demo_menu_smoke_count(void) { return PAGE_COUNT; }
+void demo_menu_smoke_page(DemoMenu *s, Pso *p, int index)
+{
+    if(index>=0&&index<PAGE_COUNT){pso_nav_init(&s->nav,index);pso_focus_reset(p);}
+}
