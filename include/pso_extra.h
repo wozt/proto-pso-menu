@@ -29,6 +29,11 @@ void pso_vu_meter(Pso *p, SDL_Rect r, float fraction);
 /* Modal helpers must be drawn instead of the host's interactive background. */
 bool pso_message(Pso *p, SDL_Rect r, const char *title, const char *message);
 int pso_progress_dialog(Pso *p, SDL_Rect r, const char *title, float progress, bool cancellable);
+/* Foreground helpers: caller owns draft state, commits only on result 1. */
+int pso_text_dialog(Pso *p,SDL_Rect r,const char *title,PsoTextEntry *entry,PsoTextBuffer *draft);
+int pso_color_dialog(Pso *p,SDL_Rect r,SDL_Color *draft,PsoTextEntry *hex_entry,PsoTextBuffer *hex,bool hsv);
+/* Returns selected zero-based item, -1 while open, -2 on cancel. */
+int pso_context_menu(Pso *p,SDL_Rect r,const char *const *items,int count);
 /* Toast strings are copied; caller owns queue. */
 #define PSO_TOAST_CAPACITY 4
 typedef struct { char text[PSO_TOAST_CAPACITY][160]; double until[PSO_TOAST_CAPACITY]; int count; } PsoToastQueue;

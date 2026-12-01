@@ -29,6 +29,11 @@ typedef struct {
     bool color_hsv, directory_mode, file_browser_ready;
     double progress_start;
     int dialog_kind;
+    PsoModal modal;
+    PsoTextEntry dialog_entry;
+    PsoTextBuffer dialog_buffer;
+    char dialog_draft[128], dialog_value[128];
+    SDL_Color dialog_color;
 
     PsoGlesDiagnostics gpu_diagnostics;
     SDL_Texture *gallery_image;

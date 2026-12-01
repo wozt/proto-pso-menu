@@ -29,6 +29,7 @@ void pso_focus_reset(Pso *p){p->focus=0;p->focused_id=0;p->open=-1;p->previous_c
 void pso_register_widget(Pso *p,int id,SDL_Rect rect){
  if(!p||id<0||id>=128)return;
  PsoWidgetId stable=p->next_widget_id?p->next_widget_id:(PsoWidgetId)(id+1);p->next_widget_id=0;p->ids[id]=stable;p->rects[id]=rect;
+ if(p->modal.owner&&!p->modal.foreground)return;
  if(p->focused_id&&stable==p->focused_id)p->focus=id;
  if(!p->focused_id&&p->scope&&p->scope->focused_id&&stable==p->scope->focused_id)p->focus=id;
 }
@@ -51,7 +52,7 @@ SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->
  }}
 void pso_end(Pso *p){
  if(p->popup.pending)pso_draw_deferred(p);else if(p->open>=0)p->open=-1;
- p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);memcpy(p->previous_ids,p->ids,sizeof p->ids);memcpy(p->previous_rects,p->rects,sizeof p->rects);memcpy(p->previous_nav_axes,p->nav_axes,sizeof p->nav_axes);if(p->focus<0||p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}p->focused_id=p->previous_count?p->ids[p->focus]:0;if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
+ p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);memcpy(p->previous_ids,p->ids,sizeof p->ids);memcpy(p->previous_rects,p->rects,sizeof p->rects);memcpy(p->previous_nav_axes,p->nav_axes,sizeof p->nav_axes);if(p->focus<0||p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}p->focused_id=p->previous_count?p->ids[p->focus]:0;if(p->modal.restore){p->focus=p->modal.saved_focus;p->focused_id=p->modal.saved_id;p->previous_count=0;p->modal.restore=false;}if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
 }
 
 void pso_pointer(Pso *p,int x,int y,bool click){p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_click|=click;}
@@ -61,3 +62,25 @@ int pso_focus_index(const Pso *p){return p->focus;}
 void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->focused_id=0;p->open=-1;p->previous_count=0;}
 
 void pso_wheel(Pso *p,int x,int y,int steps){if(!p)return;p->wheel_x=x;p->wheel_y=y;long long n=(long long)p->wheel+steps;p->wheel=n>32?32:n< -32?-32:(int)n;}
+
+void pso_modal_begin(Pso *p,PsoModal *m){
+ if(!p||!m||p->modal.owner)return;
+ bool fresh=!m->active;
+ if(fresh){m->active=true;m->saved_focus=p->focus;m->saved_id=p->focused_id;pso_focus_reset(p);p->pointer_capture=-1;}
+ p->modal.owner=m;p->modal.foreground=false;
+ p->modal.actions=fresh?0:p->actions;p->modal.wheel=fresh?0:p->wheel;
+ p->modal.click=!fresh&&p->pointer_click;p->modal.down=!fresh&&p->pointer_down;
+ p->modal.pending=!fresh&&p->pointer_pending;p->modal.hover=!fresh&&p->pointer_hover_valid;
+ p->actions=0;p->wheel=0;p->pointer_click=p->pointer_down=p->pointer_pending=p->pointer_hover_valid=false;p->enabled=false;
+}
+void pso_modal_foreground(Pso *p){
+ if(!p||!p->modal.owner||p->modal.foreground)return;
+ p->modal.foreground=true;p->count=0;p->next_widget_id=0;p->scope=NULL;p->enabled=true;
+ p->actions=p->modal.actions;p->wheel=p->modal.wheel;p->pointer_click=p->modal.click;p->pointer_down=p->modal.down;p->pointer_pending=p->modal.pending;p->pointer_hover_valid=p->modal.hover;
+ memset(p->ids,0,sizeof p->ids);memset(p->nav_axes,0,sizeof p->nav_axes);memset(p->focusable,1,sizeof p->focusable);
+}
+void pso_modal_end(Pso *p,PsoModal *m,bool close){
+ if(!p||p->modal.owner!=m)return;
+ if(close){m->active=false;p->modal.restore=true;p->modal.saved_focus=m->saved_focus;p->modal.saved_id=m->saved_id;p->actions=0;p->pointer_click=false;p->wheel=0;p->pointer_capture=-1;p->open=-1;p->popup.pending=false;}
+ p->modal.owner=NULL;p->enabled=true;
+}

@@ -75,3 +75,11 @@ true, then call `pso_post_end_ui`; otherwise draw UI directly. This keeps the
 host scene outside the optional UI effect. Do not use full-frame post-processing
 on calibration patterns. GLES currently presents the demo's complete frame;
 GLES overlay-only composition is still pending.
+
+### Foreground modal (0938)
+Call `pso_modal_begin(ui,&state)` after `pso_begin` and before background widgets,
+then `pso_modal_foreground(ui)` after all background drawing. Draw modal controls
+and call `pso_modal_end(ui,&state,close)` before `pso_end`. Initialize state to zero.
+One modal per context; no nested modal stack. Host routes text events exclusively
+to the active draft entry. Text/color drafts are caller-owned; commit only on 1.
+The context menu is explicitly opened by the host (e.g. right click or remote key).

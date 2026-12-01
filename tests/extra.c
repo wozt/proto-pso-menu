@@ -22,5 +22,13 @@ int main(void){
     PsoToastQueue q={0};pso_toast_push(&q,"hello",2,1);assert(q.count==1);pso_begin(ui,4);pso_toasts(ui,(SDL_Rect){8,8,300,48},&q,4);pso_end(ui);assert(q.count==0);
     char storage[80]="ab\ncd";PsoTextBuffer text;PsoTextArea area;assert(pso_text_buffer_init(&text,storage,sizeof storage,0));pso_text_area_init(&area);pso_focus_set(ui,0);pso_action(ui,PSO_OK);pso_begin(ui,5);assert(pso_text_area(ui,(SDL_Rect){8,8,300,120},&area,&text));pso_end(ui);SDL_Event event={0};event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_UP;assert(pso_text_area_event(&area,&text,&event));assert(text.cursor==2);event.key.keysym.sym=SDLK_RETURN;assert(pso_text_area_event(&area,&text,&event));assert(!strcmp(storage,"ab\n\ncd"));
     float samples[]={0,.25f,.75f,1};pso_begin(ui,6);pso_graph(ui,(SDL_Rect){8,8,300,120},samples,4,0,1,false,color);pso_graph(ui,(SDL_Rect){8,140,300,120},samples,4,0,1,true,color);pso_gauge(ui,(SDL_Rect){330,8,100,100},.5f,color);pso_vu_meter(ui,(SDL_Rect){330,140,160,20},.75f);pso_end(ui);
+    PsoModal modal={0};pso_focus_set(ui,1);pso_begin(ui,7);
+    pso_button(ui,(SDL_Rect){8,8,120,32},"One");pso_button(ui,(SDL_Rect){8,48,120,32},"Two");pso_end(ui);
+    pso_action(ui,PSO_OK);pso_begin(ui,8);pso_modal_begin(ui,&modal);
+    assert(!pso_button(ui,(SDL_Rect){8,48,120,32},"Background"));pso_modal_foreground(ui);
+    assert(!pso_button(ui,(SDL_Rect){8,100,120,32},"Modal"));pso_modal_end(ui,&modal,false);pso_end(ui);
+    pso_action(ui,PSO_OK);pso_begin(ui,9);pso_modal_begin(ui,&modal);
+    assert(!pso_button(ui,(SDL_Rect){8,48,120,32},"Background"));pso_modal_foreground(ui);
+    assert(pso_button(ui,(SDL_Rect){8,100,120,32},"Modal"));pso_modal_end(ui,&modal,true);pso_end(ui);assert(pso_focus_index(ui)==1);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

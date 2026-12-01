@@ -55,7 +55,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_DATA] = {"DATA WIDGETS", "Data", "Left/right selects; Enter activates. Wheel scrolls.", 2},
     [EXTRA_COLOR] = {"COLOR PICKER", "Color", "Edit preview color without changing the saved CRT preset.", 2},
     [EXTRA_GRAPHS] = {"GRAPH & GAUGE", "Graphs", "Change level; live graphs and meter follow it.", 3},
-    [EXTRA_DIALOGS] = {"MESSAGES & TOASTS", "Messages", "Messages temporarily replace interactive controls.", 7},
+    [EXTRA_DIALOGS] = {"MESSAGES & TOASTS", "Messages", "Dialogs capture input until closed.", 10},
     [EXTRA_FILES] = {"FILE BROWSER", "Files", "Select a directory to open it. No files are modified.", 0},
 };
 
@@ -97,6 +97,7 @@ bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
 {
     if (!s || !event) return false;
     int page=pso_nav_page(&s->nav);
+    if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return pso_text_entry_event(&s->dialog_entry,&s->dialog_buffer,event,NULL,NULL);
     if(page==TEXT_INPUT)return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
     if(page==EXTRA_INPUT){
         if(s->search_entry.active)return pso_text_entry_event(&s->search_entry,&s->search_buffer,event,NULL,NULL);
@@ -110,6 +111,7 @@ bool demo_menu_text_active(const DemoMenu *s)
 {
     if(!s||!s->visible)return false;
     int page=pso_nav_page(&s->nav);
+    if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return s->dialog_entry.active;
     return (page==TEXT_INPUT&&s->text_entry.active)||(page==EXTRA_INPUT&&(s->search_entry.active||s->numeric_entry.active||s->notes_area.entry.active));
 }
 
@@ -196,6 +198,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
     pso_frame_material(p,(PsoFrameMaterial){(PsoFrameStyle)s->frame_style,s->frame_width,s->frame_shadow_depth,s->frame_shadow,s->frame_highlight});
     pso_crt(p, (PsoCrt){0,0,s->jitter/100.f});
     pso_begin(p, seconds);
+    bool modal_frame=pso_nav_page(&s->nav)==EXTRA_DIALOGS&&s->dialog_kind!=0;
+    if(modal_frame)pso_modal_begin(p,&s->modal);
 
     Page page = (Page)pso_nav_page(&s->nav);
     if (page < 0 || page >= PAGE_COUNT) page = MAIN;
@@ -209,7 +213,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
 
         int n = page==TEXT_INPUT&&s->text_keyboard.open?1:pages[page].rows;
-        int row_height=page==FRAME?44:56;
+        int row_height=(page==FRAME||page==EXTRA_DIALOGS)?44:56;
         int panel_height=116+n*row_height;
         if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
         pso_panel_variant(p, (SDL_Rect){48,288,740,panel_height}, pages[page].title, true);
@@ -525,26 +529,31 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             static const char *const graph_modes[]={"Line graph","Bar graph","Histogram"};
             pso_slider(p,row(&layout),"Level",&s->gallery_level,0,100);pso_choice(p,row(&layout),"Graph",graph_modes,3,&s->graph_mode);RETURN();
             float samples[32];for(int i=0;i<32;i++)samples[i]=(float)s->gallery_level*(float)(i%9+2)/10.f;
-            if(s->graph_mode==2)pso_histogram(p,(SDL_Rect){800,320,460,220},samples,32,0,100,10,s->preview_color);
-            else pso_graph(p,(SDL_Rect){800,320,460,220},samples,32,0,100,s->graph_mode!=0,s->preview_color);
-            pso_gauge(p,(SDL_Rect){800,550,230,230},s->gallery_level/100.f,s->preview_color);pso_vu_meter(p,(SDL_Rect){800,796,460,32},s->gallery_level/100.f);
+            pso_panel_variant(p,(SDL_Rect){800,288,460,556},"LIVE METERS",true);
+            if(s->graph_mode==2)pso_histogram(p,(SDL_Rect){824,380,412,164},samples,32,0,100,10,s->preview_color);
+            else pso_graph(p,(SDL_Rect){824,380,412,164},samples,32,0,100,s->graph_mode!=0,s->preview_color);
+            pso_gauge(p,(SDL_Rect){920,550,220,220},s->gallery_level/100.f,s->preview_color);pso_vu_meter(p,(SDL_Rect){824,788,412,32},s->gallery_level/100.f);
             break;
         }
         case EXTRA_DIALOGS: {
-            if(s->dialog_kind){
-                int result=0;
-                if(s->dialog_kind==4)result=pso_progress_dialog(p,(SDL_Rect){800,330,460,300},"Progress",(float)((seconds-s->progress_start)/5),true);
-                else if(pso_message(p,(SDL_Rect){800,330,460,300},s->dialog_kind==1?"Information":s->dialog_kind==2?"Warning":"Error","Sample message; this does not change application settings."))result=1;
-                if(result){s->dialog_kind=0;pso_focus_reset(p);}
-            }else{
-                if(pso_button(p,row(&layout),"Information")){s->dialog_kind=1;pso_focus_reset(p);}
-                if(pso_button(p,row(&layout),"Warning")){s->dialog_kind=2;pso_focus_reset(p);}
-                if(pso_button(p,row(&layout),"Error")){s->dialog_kind=3;pso_focus_reset(p);}
-                if(pso_button(p,row(&layout),"Progress")){s->dialog_kind=4;s->progress_start=seconds;pso_focus_reset(p);}
-                if(pso_button(p,row(&layout),"Send toast"))pso_toast_push(&s->toasts,"Test notification",seconds,4);
-                if(pso_button(p,row(&layout),"Confirmation dialog"))next=DIALOG;
-                if(pso_button(p,row(&layout),"Return"))back=true;
+            if(pso_button(p,row(&layout),"Information"))s->dialog_kind=1;
+            if(pso_button(p,row(&layout),"Warning"))s->dialog_kind=2;
+            if(pso_button(p,row(&layout),"Error"))s->dialog_kind=3;
+            if(pso_button(p,row(&layout),"Progress")){s->dialog_kind=4;s->progress_start=seconds;}
+            if(pso_button(p,row(&layout),"Text input dialog")){
+                s->dialog_kind=5;SDL_strlcpy(s->dialog_draft,s->dialog_value,sizeof s->dialog_draft);
+                pso_text_buffer_init(&s->dialog_buffer,s->dialog_draft,sizeof s->dialog_draft,64);pso_text_entry_init(&s->dialog_entry,false);
             }
+            if(pso_button(p,row(&layout),"Color picker dialog")){
+                s->dialog_kind=6;s->dialog_color=s->preview_color;
+                snprintf(s->dialog_draft,sizeof s->dialog_draft,"%02X%02X%02X%02X",s->dialog_color.r,s->dialog_color.g,s->dialog_color.b,s->dialog_color.a);
+                pso_text_buffer_init(&s->dialog_buffer,s->dialog_draft,sizeof s->dialog_draft,8);pso_text_entry_init(&s->dialog_entry,false);
+            }
+            if(pso_button(p,row(&layout),"Context menu"))s->dialog_kind=7;
+            if(pso_button(p,row(&layout),"Send toast"))pso_toast_push(&s->toasts,"Test notification",seconds,4);
+            if(pso_button(p,row(&layout),"Confirmation dialog"))next=DIALOG;
+            if(pso_button(p,row(&layout),"Return"))back=true;
+            inspector(p,"DIALOG RESULT");pso_text_ellipsis(p,(SDL_Rect){1310,392,532,48},s->dialog_value,PSO_TEXT_LEFT);
             pso_toasts(p,(SDL_Rect){800,660,460,52},&s->toasts,seconds);
             break;
         }
@@ -728,6 +737,15 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             snprintf(capability,sizeof capability,"max %d / %d units",s->gpu_diagnostics.maximum_texture_size,s->gpu_diagnostics.texture_units);
             pso_key_value(p,(SDL_Rect){1312,964,528,48},"GPU",capability);
         } else pso_key_value(p,(SDL_Rect){1312,964,528,48},"GPU","Not available");
+    }
+    if(modal_frame){
+        pso_modal_foreground(p);int result=0;
+        if(s->dialog_kind==4)result=pso_progress_dialog(p,(SDL_Rect){650,330,620,300},"Progress",(float)((seconds-s->progress_start)/5),true);
+        else if(s->dialog_kind==5){result=pso_text_dialog(p,(SDL_Rect){520,300,880,340},"TEXT INPUT",&s->dialog_entry,&s->dialog_buffer);if(result==1)SDL_strlcpy(s->dialog_value,s->dialog_draft,sizeof s->dialog_value);}
+        else if(s->dialog_kind==6){result=pso_color_dialog(p,(SDL_Rect){520,180,880,680},&s->dialog_color,&s->dialog_entry,&s->dialog_buffer,s->color_hsv);if(result==1)s->preview_color=s->dialog_color;}
+        else if(s->dialog_kind==7){static const char *const items[]={"Copy","Refresh","Cancel"};int choice=pso_context_menu(p,(SDL_Rect){800,360,400,192},items,3);if(choice!=-1){result=1;if(choice==0)SDL_SetClipboardText(s->dialog_value);if(choice==1)pso_toast_push(&s->toasts,"Refreshed",seconds,3);}}
+        else if(pso_message(p,(SDL_Rect){520,300,880,340},s->dialog_kind==1?"Information":s->dialog_kind==2?"Warning":"Error","Sample message; this does not change application settings."))result=1;
+        pso_modal_end(p,&s->modal,result!=0);if(result){s->dialog_kind=0;s->dialog_entry.active=false;}
     }
     pso_end(p);
     if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;}

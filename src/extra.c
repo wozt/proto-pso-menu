@@ -82,3 +82,32 @@ static int file_cmp(const void *a,const void *b){const PsoFileItem *x=a,*y=b;if(
 static bool join_path(char *out,size_t cap,const char *path,const char *name){int n=snprintf(out,cap,"%s%s%s",path,!strcmp(path,"/")?"":"/",name);return n>=0&&(size_t)n<cap;}
 bool pso_file_browser_open(PsoFileBrowser *b,const char *path,bool dirs){if(!b||!path||!*path)return false;char resolved[PSO_PATH_CAPACITY];char *absolute=realpath(path,NULL);if(!absolute)return false;if(strlen(absolute)>=sizeof resolved){free(absolute);return false;}strcpy(resolved,absolute);free(absolute);DIR *d=opendir(resolved);if(!d)return false;PsoFileBrowser *next=calloc(1,sizeof *next);if(!next){closedir(d);return false;}strcpy(next->path,resolved);next->directories_only=dirs;struct dirent *e;while((e=readdir(d))){if(!strcmp(e->d_name,"."))continue;char full[PSO_PATH_CAPACITY];struct stat st;if(strlen(e->d_name)>=sizeof next->items[0].name||!join_path(full,sizeof full,resolved,e->d_name)||stat(full,&st))continue;bool directory=S_ISDIR(st.st_mode);if((dirs&&!directory)||(!directory&&!S_ISREG(st.st_mode)))continue;if(next->count>=PSO_FILE_CAPACITY){next->truncated=true;continue;}PsoFileItem *item=&next->items[next->count++];strcpy(item->name,e->d_name);item->directory=directory;}closedir(d);qsort(next->items,(size_t)next->count,sizeof next->items[0],file_cmp);*b=*next;free(next);return true;}
 int pso_file_browser(Pso *p,SDL_Rect r,PsoFileBrowser *b){if(!p||!b||r.h<240||r.w<200)return 0;pso_text_ellipsis(p,(SDL_Rect){r.x,r.y,r.w,40},b->path,PSO_TEXT_LEFT);const char *labels[PSO_FILE_CAPACITY];char display[PSO_FILE_CAPACITY][260];for(int i=0;i<b->count;i++){snprintf(display[i],sizeof display[i],"%s%s",b->items[i].directory?"/ ":"  ",b->items[i].name);labels[i]=display[i];}if(b->count&&pso_list(p,(SDL_Rect){r.x,r.y+44,r.w,r.h-148},labels,b->count,clampi((r.h-200)/(TTF_FontHeight(p->font)+8),1,b->count),&b->list)){PsoFileItem *item=&b->items[b->list.selected];char full[PSO_PATH_CAPACITY];if(join_path(full,sizeof full,b->path,item->name)){if(item->directory)pso_file_browser_open(b,full,b->directories_only);else{SDL_strlcpy(b->result,full,sizeof b->result);return 1;}}}if(b->directories_only&&pso_button(p,(SDL_Rect){r.x,r.y+r.h-100,r.w,44},"Select this directory")){SDL_strlcpy(b->result,b->path,sizeof b->result);return 1;}if(pso_button(p,(SDL_Rect){r.x,r.y+r.h-48,r.w,44},"Cancel")||pso_back(p))return -1;return 0;}
+
+int pso_text_dialog(Pso *p,SDL_Rect r,const char *title,PsoTextEntry *entry,PsoTextBuffer *draft){
+ if(!p||!entry||!draft||r.w<300||r.h<220)return 0;
+ pso_panel_light(p,r,title);
+ pso_text_entry(p,(SDL_Rect){r.x+24,r.y+88,r.w-48,56},"",entry,draft);
+ if(pso_button(p,(SDL_Rect){r.x+24,r.y+r.h-112,r.w-48,48},"OK"))return 1;
+ if(pso_button(p,(SDL_Rect){r.x+24,r.y+r.h-60,r.w-48,48},"Cancel")||pso_back(p)){p->actions&=~(1u<<PSO_BACK);return -1;}
+ return 0;
+}
+int pso_color_dialog(Pso *p,SDL_Rect r,SDL_Color *draft,PsoTextEntry *entry,PsoTextBuffer *hex,bool hsv){
+ if(!p||!draft||!entry||!hex||r.w<420||r.h<500)return 0;
+ pso_panel_light(p,r,"COLOR PICKER");
+ if(pso_color_picker(p,(SDL_Rect){r.x+24,r.y+80,r.w-48,r.h-270},draft,hsv)){
+  char value[16];snprintf(value,sizeof value,"%02X%02X%02X%02X",draft->r,draft->g,draft->b,draft->a);pso_text_buffer_set(hex,value,NULL,NULL);
+ }
+ pso_text_entry(p,(SDL_Rect){r.x+24,r.y+r.h-178,r.w-48,52},"Hex",entry,hex);
+ SDL_Color value;bool valid=pso_color_parse_hex(hex->data,&value);
+ pso_widget_enabled(p,valid);
+ bool accept=pso_button(p,(SDL_Rect){r.x+24,r.y+r.h-112,r.w-48,48},valid?"OK":"Invalid hex");pso_widget_enabled(p,true);
+ if(accept){*draft=value;return 1;}
+ if(pso_button(p,(SDL_Rect){r.x+24,r.y+r.h-60,r.w-48,48},"Cancel")||pso_back(p)){p->actions&=~(1u<<PSO_BACK);return -1;}
+ return 0;
+}
+int pso_context_menu(Pso *p,SDL_Rect r,const char *const *items,int count){
+ if(!p||!items||count<1||count>32||r.h/count<28)return -2;
+ pso_panel(p,r,NULL);int rh=(r.h-16)/count;
+ for(int i=0;i<count;i++)if(pso_button(p,(SDL_Rect){r.x+8,r.y+8+i*rh,r.w-16,rh},items[i]))return i;
+ if(pso_back(p)){p->actions&=~(1u<<PSO_BACK);return -2;}return -1;
+}
