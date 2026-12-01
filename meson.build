@@ -30,6 +30,9 @@ test('layout-material',layout_test)
 input_test=executable('input-test','tests/input.c',dependencies:pso_dep)
 test('input-adapter',input_test)
 
+widgets_test=executable('widgets-test','tests/widgets.c',dependencies:pso_dep)
+test('basic-widgets',widgets_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+
 retro_test=executable('retro-settings-test',['tests/retro_settings.c','src/retro_settings.c'],include_directories:inc)
 test('retro-settings',retro_test)
 

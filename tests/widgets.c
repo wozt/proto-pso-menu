@@ -1,0 +1,18 @@
+#include "psomenu.h"
+#include <assert.h>
+
+int main(void){
+    assert(SDL_Init(SDL_INIT_VIDEO)==0);
+    SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,320,240,32,SDL_PIXELFORMAT_RGBA32);
+    SDL_Renderer *renderer=surface?SDL_CreateSoftwareRenderer(surface):NULL;
+    Pso *ui=renderer?pso_create(renderer,"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",14):NULL;
+    assert(ui);bool checked=false;int selected=-1;
+    pso_begin(ui,0);pso_action(ui,PSO_OK);assert(pso_checkbox(ui,(SDL_Rect){8,8,180,32},"Check",&checked));assert(checked);
+    pso_focus_set(ui,1);pso_action(ui,PSO_OK);assert(pso_radio(ui,(SDL_Rect){8,44,180,32},"Choice",2,&selected));assert(selected==2);
+    pso_text_aligned(ui,(SDL_Rect){8,80,120,24},"center",PSO_TEXT_CENTER);
+    pso_text_ellipsis(ui,(SDL_Rect){8,108,50,24},"A long UTF-8 label: é",PSO_TEXT_RIGHT);
+    pso_text_wrapped(ui,(SDL_Rect){8,136,100,80},"wrapped words stay valid UTF-8",16,3);
+    pso_progress_indeterminate(ui,(SDL_Rect){140,108,120,16},.5,(SDL_Color){100,220,100,255});
+    pso_status(ui,(SDL_Rect){140,136,160,24},"Connected",(SDL_Color){100,220,100,255});pso_end(ui);
+    pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
+}

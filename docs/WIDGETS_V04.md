@@ -12,10 +12,17 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_pointer`: supply logical coordinates before `pso_begin`. SDL window apps can
   convert using SDL_RenderWindowToLogical. TV adapters may omit pointer input.
 - `pso_panel_variant`, `pso_badge`, `pso_scrollbar`: decorative, no focus slot.
+- `pso_checkbox`, `pso_radio`, `pso_radio_group` and `pso_icon_button` use the
+  same focus/action model as buttons. `pso_image` takes a host-owned SDL texture.
+- `pso_text_aligned`, `pso_text_ellipsis`, `pso_text_wrapped`, `pso_readonly`,
+  `pso_progress_indeterminate` and `pso_status` are non-focusable display
+  primitives. Ellipsis stops only at UTF-8 character boundaries.
 - `pso_back`: true when back is pressed and no dropdown is open; query before end.
 
 Keep the widget order stable across frames. No host clear/present is performed.
 The demo gallery is illustrative; it does not change TV settings. List activation
 is returned to the caller, which decides what to do. Modal messages are single-line.
-Mouse support is basic: row activation, list and tab selection; no slider drag or
-popup mouse selection yet. Full clipping and responsive text layout remain future work.
+Mouse support covers row activation, sliders, lists, tabs and popup selection.
+The input adapter also supports controller D-pad/left stick navigation and
+controller hotplug reporting. Full clipped scroll rendering and text entry remain
+future work.

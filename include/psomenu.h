@@ -11,6 +11,7 @@ const char *pso_version(void);
 typedef struct { SDL_Color fill, edge, inner, text, selected, track; } PsoTheme;
 typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
+typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
 void pso_destroy(Pso *p);
@@ -43,6 +44,18 @@ bool pso_button(Pso *p, SDL_Rect r, const char *label);
 bool pso_toggle(Pso *p, SDL_Rect r, const char *label, bool *value);
 bool pso_slider(Pso *p, SDL_Rect r, const char *label, int *value, int min, int max);
 bool pso_choice(Pso *p, SDL_Rect r, const char *label, const char *const *items, int count, int *selected);
+bool pso_checkbox(Pso *p, SDL_Rect r, const char *label, bool *value);
+bool pso_radio(Pso *p, SDL_Rect r, const char *label, int value, int *selected);
+bool pso_radio_group(Pso *p, SDL_Rect r, const char *const *items, int count, int *selected);
+bool pso_icon_button(Pso *p, SDL_Rect r, const char *icon, const char *tooltip);
+/* Texture lifetime remains host-owned; no image decoder is required. */
+void pso_image(Pso *p, SDL_Rect r, SDL_Texture *texture);
+void pso_text_aligned(Pso *p, SDL_Rect r, const char *text, PsoTextAlign alignment);
+void pso_text_ellipsis(Pso *p, SDL_Rect r, const char *text, PsoTextAlign alignment);
+void pso_text_wrapped(Pso *p, SDL_Rect r, const char *text, int line_height, int max_lines);
+void pso_readonly(Pso *p, SDL_Rect r, const char *text);
+void pso_progress_indeterminate(Pso *p, SDL_Rect r, double seconds, SDL_Color color);
+void pso_status(Pso *p, SDL_Rect r, const char *text, SDL_Color color);
 /* Optional input helpers: coordinates are in host logical space. */
 void pso_pointer(Pso *p, int x, int y, bool click);
 /* Positive steps = wheel up; coordinates are host logical pixels. */
