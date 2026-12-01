@@ -27,6 +27,8 @@ libraries, public headers and `psomenu.pc` are installed by `meson install`.
 The demo accepts `--resolution 480p|720p|1080p|1440p`, `--smoke`,
 `--gl-smoke`, `--gl-tuned-smoke` and `--gl-fx-smoke`. Resolution selection is
 runtime-only and never changes a saved visual configuration.
+For reproducible Cyber-only comparison images, use `--cyber-capture out.bmp`
+with `--cyber-projection legacy|flat|spherical|cylindrical`; this renders no UI.
 When GLES is active, the demo's system-information panel reports the queried
 maximum texture size and texture-unit count; it is diagnostic information, not
 target-device certification.

@@ -236,10 +236,10 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 }
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
-typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font; } DemoArgs;
+typedef struct { int w,h,cyber_projection; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
-    *a=(DemoArgs){.w=1920,.h=1080,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+    *a=(DemoArgs){.w=1920,.h=1080,.cyber_projection=-1,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
     bool font_set=false;
     for(int i=1;i<argc;i++){
         const char *arg=argv[i],*res=NULL;
@@ -253,6 +253,10 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         else if(!strcmp(arg,"--gl-smoke"))a->gl_smoke=true;
         else if(!strcmp(arg,"--gl-tuned-smoke"))a->tuned_smoke=true;
         else if(!strcmp(arg,"--gl-fx-smoke"))a->fx_smoke=true;
+        else if(!strcmp(arg,"--cyber-capture")){if(++i>=argc)return -1;a->cyber_capture=argv[i];}
+        else if(!strcmp(arg,"--cyber-projection")){const char *m=++i<argc?argv[i]:NULL;if(!m)return -1;
+            if(!strcmp(m,"legacy"))a->cyber_projection=0;else if(!strcmp(m,"flat"))a->cyber_projection=1;
+            else if(!strcmp(m,"spherical"))a->cyber_projection=2;else if(!strcmp(m,"cylindrical"))a->cyber_projection=3;else return -1;}
         else if(!strcmp(arg,"--backend")||!strncmp(arg,"--backend=",10)) {
             const char *b=arg[9]=='='?arg+10:(++i<argc?argv[i]:NULL);
             if(!b)return -1;
@@ -280,10 +284,10 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--cyber-capture file.bmp --cyber-projection legacy|flat|spherical|cylindrical] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
-    bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke;
+    bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke,capture=args.cyber_capture!=NULL;
     const char *font=args.font;
     fprintf(stderr,"[Display] Native render target: %dx%d (logical UI 1920x1080)\n",args.w,args.h);
     SDL_Window *w=NULL;
@@ -309,7 +313,7 @@ int main(int argc, char **argv)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
     bool legacy=args.backend==BACKEND_LEGACY;
-    bool wants_gl=!smoke&&!legacy&&args.backend!=BACKEND_SOFTWARE;
+    bool wants_gl=!smoke&&!capture&&!legacy&&args.backend!=BACKEND_SOFTWARE;
     w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
                        args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
                        (wants_gl?SDL_WINDOW_OPENGL:0));
@@ -370,6 +374,7 @@ int main(int argc, char **argv)
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
         goto cleanup;
     }
+    if(capture){s.pattern=3;s.grid=false;if(args.cyber_projection>=0)s.cyber.projection=args.cyber_projection;}
     if(legacy) { s.crt=true;legacy_fx=pso_post_create(r,1920,1080);if(!legacy_fx)fprintf(stderr,"[Backend] Legacy CRT unavailable; drawing unfiltered UI\n"); }
     s.render_height=args.h;
     /* Smoke tests must remain deterministic and ignore user configuration. */
@@ -459,6 +464,11 @@ int main(int argc, char **argv)
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
         draw_pattern(r,&s,&cyber,SDL_GetTicks()/1000.0);
+        if(capture){
+            SDL_Surface *shot=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
+            if(!shot||SDL_RenderReadPixels(r,NULL,SDL_PIXELFORMAT_RGBA32,shot->pixels,shot->pitch)<0||SDL_SaveBMP(shot,args.cyber_capture)<0){if(shot)SDL_FreeSurface(shot);goto cleanup;}
+            SDL_FreeSurface(shot);status=0;s.run=false;continue;
+        }
         bool legacy_layer=legacy_fx&&s.visible&&s.crt&&pso_post_begin_ui(legacy_fx);
         demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
         bool wants_text_input=demo_menu_text_active(&s);

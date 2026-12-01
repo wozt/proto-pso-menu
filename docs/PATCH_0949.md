@@ -17,3 +17,7 @@ settings, and Restore Legacy 0948 restores the documented reference defaults.
 Profiles now write V6. V1-V5 remain readable; V5 and earlier receive
 experimental defaults and therefore retain Legacy 0948 rendering. No shader,
 Sweet Spot CRT setting, terminal, keyboard, or foreground widget changed.
+
+For identical-phase background captures, run `pso-demo --cyber-capture name.bmp
+--cyber-projection spherical` (or `legacy`, `flat`, `cylindrical`). The command
+uses the software renderer and captures before any foreground UI is drawn.
