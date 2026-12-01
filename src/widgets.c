@@ -64,6 +64,31 @@ void pso_progress_indeterminate(Pso *p,SDL_Rect r,double seconds,SDL_Color color
  pso_fill(p,r,p->theme.track);int width=r.w/3;if(width<8)width=8;double phase=seconds==seconds?seconds:0;int travel=r.w-width;int x=r.x+(int)(travel*(.5+.5*sin(phase*3.0)));pso_bar(p,(SDL_Rect){x,r.y,width,r.h},1,color);
 }
 void pso_status(Pso *p,SDL_Rect r,const char *text,SDL_Color color){if(!p)return;int dot=r.h<16?r.h:r.h/2;if(dot<4)dot=4;pso_fill(p,(SDL_Rect){r.x,r.y+(r.h-dot)/2,dot,dot},color);pso_text_ellipsis(p,(SDL_Rect){r.x+dot+10,r.y,r.w-dot-10,r.h},text,PSO_TEXT_LEFT);}
+void pso_text_entry_init(PsoTextEntry *entry,bool password){if(entry)*entry=(PsoTextEntry){.password=password};}
+bool pso_text_entry_event(PsoTextEntry *entry,PsoTextBuffer *buffer,const SDL_Event *event,PsoTextValidator validator,void *userdata)
+{ return entry&&entry->active&&pso_text_input_event(buffer,&entry->composition,event,validator,userdata); }
+static int prefix_width(Pso *p,const char *text,size_t end)
+{ char *prefix=malloc(end+1);if(!prefix)return 0;memcpy(prefix,text,end);prefix[end]=0;int width=0;TTF_SizeUTF8(p->font,prefix,&width,NULL);free(prefix);return width; }
+static char *entry_text(const PsoTextEntry *entry,const PsoTextBuffer *buffer)
+{
+    if(!entry->password){char *copy=malloc(buffer->length+1);if(copy)memcpy(copy,buffer->data,buffer->length+1);return copy;}
+    char *copy=malloc(buffer->length+1);if(!copy)return NULL;size_t used=0;for(size_t i=0;i<buffer->length;){copy[used++]='*';++i;while(i<buffer->length&&((unsigned char)buffer->data[i]&0xc0)==0x80)++i;}copy[used]=0;return copy;
+}
+bool pso_text_entry(Pso *p,SDL_Rect r,const char *label,PsoTextEntry *entry,PsoTextBuffer *buffer)
+{
+    if(!p||!entry||!buffer||!buffer->data||r.w<80||r.h<24)return false;
+    int id=p->count++;bool hover=p->pointer_pending&&hit(p,r,p->pointer_x,p->pointer_y);bool focus=p->focus==id;
+    if(hover&&p->pointer_click&&p->open<0){p->focus=id;focus=true;entry->active=true;p->pointer_click=false;}
+    if(focus&&p->open<0&&pso_has(p,PSO_OK)){entry->active=true;p->actions&=~(1u<<PSO_OK);}
+    if(entry->active&&focus&&pso_has(p,PSO_BACK)){entry->active=false;p->actions&=~(1u<<PSO_BACK);}
+    if(entry->active&&focus){if(pso_has(p,PSO_LEFT)){pso_text_move(buffer,-1,false);p->actions&=~(1u<<PSO_LEFT);}if(pso_has(p,PSO_RIGHT)){pso_text_move(buffer,1,false);p->actions&=~(1u<<PSO_RIGHT);}}
+    pso_fill(p,r,p->theme.track);pso_separator(p,(SDL_Rect){r.x,r.y,r.w,2});pso_separator(p,(SDL_Rect){r.x,r.y+r.h-2,r.w,2});
+    int field_x=r.x+14;if(label&&*label){pso_label(p,field_x,r.y+6,label,focus?p->theme.selected:p->theme.text);field_x+=r.w/3;}
+    SDL_Rect field={field_x,r.y+4,r.x+r.w-field_x-12,r.h-8};char *shown=entry_text(entry,buffer);if(shown){pso_text_ellipsis(p,field,shown,PSO_TEXT_LEFT);free(shown);}
+    if(entry->composition.active)pso_label(p,field.x,r.y+6,entry->composition.text,p->theme.edge);
+    if(entry->active&&focus&&fmod(p->time,1.0)<.65){int x=field.x+prefix_width(p,buffer->data,buffer->cursor);if(x>field.x+field.w-2)x=field.x+field.w-2;pso_fill(p,(SDL_Rect){x,r.y+7,2,r.h-14},p->theme.selected);}
+    return entry->active&&focus;
+}
 bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  int id,old=*v;bool click=p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y)&&p->open<0;
  bool focus=pso_row(p,r,s,&id);if(hi<=lo)return false;

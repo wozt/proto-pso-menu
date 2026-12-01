@@ -43,7 +43,9 @@ For text fields, initialize caller-owned storage with `pso_text_buffer_init`.
 `pso_text_input_event` handles `SDL_TEXTINPUT`, IME composition and standard
 cursor/editing keys without splitting UTF-8 sequences; use the optional numeric
 validator for numeric fields. The host owns SDL text-input activation and the
-visual text-entry widget is a later library component.
+`pso_text_entry` renders a single-line field; route raw events to its active
+state before translating them to navigation actions. Its cursor is shown with
+the PSO theme. Multiline entry and virtual keyboards remain pending.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns

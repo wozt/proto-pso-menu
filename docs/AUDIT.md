@@ -37,9 +37,10 @@ foundation changes.
   allocation and clamped scroll geometry. Renderer-side scroll clipping and
   measured text wrapping are still pending.
 - The UTF-8 text buffer safely handles selection, insertion, deletion,
-  clipboard and SDL text/IME composition events. Rendered text-entry widgets,
-  the virtual keyboard, advanced data widgets, dialogs/notifications, GPU
-  diagnostics and a complete gallery are not implemented yet.
+  clipboard and SDL text/IME composition events. `pso_text_entry` now renders
+  a single-line immediate-mode entry; text areas, horizontal scrolling,
+  selection painting, the virtual keyboard, advanced data widgets,
+  dialogs/notifications, GPU diagnostics and a complete gallery are pending.
 - GLES feature tests require a real EGL/GLES environment. No CHiQ U43H7L or
   Mali-470 validation has been performed.
 - The project has no established project-wide license. Dogway copyright and

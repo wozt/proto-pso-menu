@@ -14,5 +14,8 @@ int main(void){
     pso_text_wrapped(ui,(SDL_Rect){8,136,100,80},"wrapped words stay valid UTF-8",16,3);
     pso_progress_indeterminate(ui,(SDL_Rect){140,108,120,16},.5,(SDL_Color){100,220,100,255});
     pso_status(ui,(SDL_Rect){140,136,160,24},"Connected",(SDL_Color){100,220,100,255});pso_end(ui);
+    char input_storage[32]="hi";PsoTextBuffer input;PsoTextEntry entry;assert(pso_text_buffer_init(&input,input_storage,sizeof input_storage,0));pso_text_entry_init(&entry,false);
+    pso_begin(ui,1);pso_focus_set(ui,0);pso_action(ui,PSO_OK);assert(pso_text_entry(ui,(SDL_Rect){8,184,280,32},"Name",&entry,&input));
+    SDL_Event event={0};event.type=SDL_TEXTINPUT;strcpy(event.text.text,"!");assert(pso_text_entry_event(&entry,&input,&event,NULL,NULL));assert(!strcmp(input_storage,"hi!"));pso_end(ui);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

@@ -2,6 +2,7 @@
 #define PSOMENU_H
 #include <SDL.h>
 #include <stdbool.h>
+#include "pso_text.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -12,6 +13,7 @@ typedef struct { SDL_Color fill, edge, inner, text, selected, track; } PsoTheme;
 typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
 typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
+typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
 void pso_destroy(Pso *p);
@@ -56,6 +58,13 @@ void pso_text_wrapped(Pso *p, SDL_Rect r, const char *text, int line_height, int
 void pso_readonly(Pso *p, SDL_Rect r, const char *text);
 void pso_progress_indeterminate(Pso *p, SDL_Rect r, double seconds, SDL_Color color);
 void pso_status(Pso *p, SDL_Rect r, const char *text, SDL_Color color);
+void pso_text_entry_init(PsoTextEntry *entry, bool password);
+/* The host routes SDL text/key events to the active entry before translating
+ * them to navigation actions. Returns true when the event belongs to entry. */
+bool pso_text_entry_event(PsoTextEntry *entry, PsoTextBuffer *buffer,
+                          const SDL_Event *event, PsoTextValidator validator, void *userdata);
+bool pso_text_entry(Pso *p, SDL_Rect r, const char *label, PsoTextEntry *entry,
+                    PsoTextBuffer *buffer);
 /* Optional input helpers: coordinates are in host logical space. */
 void pso_pointer(Pso *p, int x, int y, bool click);
 /* Positive steps = wheel up; coordinates are host logical pixels. */
@@ -82,7 +91,6 @@ int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #include "pso_config.h"
 #include "pso_input.h"
 #include "pso_layout.h"
-#include "pso_text.h"
 #include "pso_crt.h"
 #include "pso_gles.h"
 #endif
