@@ -1,15 +1,24 @@
 project('proto-pso-menu','c',version:'0.9.0',default_options:['c_std=c11','warning_level=2'])
+gles_option=get_option('gles')
 sdl=dependency('sdl2')
 ttf=dependency('SDL2_ttf')
 m=meson.get_compiler('c').find_library('m',required:false)
 inc=include_directories('include')
-lib=static_library('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c'],include_directories:inc,dependencies:[sdl,ttf,m],install:true)
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c'],include_directories:inc,dependencies:[sdl,ttf,m],install:true,version:'0.9.0',soversion:'0')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m])
-install_headers('include/psomenu.h','include/pso_crt.h')
-gles=dependency('glesv2')
-gleslib=static_library('pso-gles',['src/gles.c','src/retro_settings.c'],include_directories:inc,dependencies:[sdl,gles],install:true)
-install_headers('include/pso_gles.h','include/pso_retro_fx.h')
-demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],c_args:['-DPSO_SHADER_PATH="'+join_paths(meson.current_source_dir(),'shaders','zfast_crt_geo.glsl')+'"','-DPSO_TUNED_SHADER_PATH="'+join_paths(meson.current_source_dir(),'shaders','zfast_crt_geo_tuned.glsl')+'"'])
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h')
+gles=dependency('glesv2',required:gles_option)
+have_gles=gles.found()
+gles_sources=['src/retro_settings.c']
+if have_gles
+  gles_sources += 'src/gles.c'
+else
+  gles_sources += 'src/gles_stub.c'
+endif
+gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'0.9.0',soversion:'0')
+demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],install:true)
+install_data('presets/sweetspot.conf',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','presets'))
+install_data('shaders/zfast_crt_geo.glsl','shaders/zfast_crt_geo_tuned.glsl','shaders/zfast_crt_geo_terminal.glsl',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','shaders'))
 test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 
 crt_test=executable('crt-test','tests/crt.c',dependencies:pso_dep)
@@ -18,5 +27,17 @@ test('crt-postfx',crt_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=softw
 layout_test=executable('layout-test','tests/layout.c',dependencies:pso_dep)
 test('layout-material',layout_test)
 
+input_test=executable('input-test','tests/input.c',dependencies:pso_dep)
+test('input-adapter',input_test)
+
 retro_test=executable('retro-settings-test',['tests/retro_settings.c','src/retro_settings.c'],include_directories:inc)
 test('retro-settings',retro_test)
+
+config_test=executable('config-test','tests/config.c',dependencies:pso_dep)
+test('configuration',config_test,args:[join_paths(meson.current_source_dir(),'presets','sweetspot.conf')])
+asset_check=find_program('sh')
+test('frozen-visual-assets',asset_check,args:[join_paths(meson.current_source_dir(),'tests','check-assets.sh'),meson.current_source_dir()])
+
+pkg=import('pkgconfig')
+pkg.generate(lib,description:'Lightweight PSO-inspired SDL2 UI library',subdirs:'.')
+pkg.generate(gleslib,filebase:'pso-gles',description:'Optional PSO Menu GLES2 CRT presenter',subdirs:'.')

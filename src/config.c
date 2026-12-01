@@ -1,0 +1,84 @@
+#include "pso_config.h"
+#include <errno.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { const char *name; size_t offset; int lo, hi; } Field;
+#define FIELD(name, lo, hi) { #name, offsetof(PsoConfig, name), lo, hi }
+static const Field fields[] = {
+    FIELD(opacity,0,100), FIELD(red,0,255), FIELD(green,0,255), FIELD(blue,0,255),
+    FIELD(thickness,1,16), FIELD(gap,50,400), FIELD(contrast,0,100), FIELD(gradient,0,100), FIELD(radius,0,60),
+    FIELD(scan,0,150), FIELD(mask,0,100), FIELD(jitter,0,100), FIELD(cross,0,100), FIELD(frequency,25,200),
+    FIELD(softness,0,100), FIELD(lines,120,540), FIELD(sharpness,0,100), FIELD(warp_x,0,800), FIELD(warp_y,0,1000),
+    FIELD(vignette,0,100), FIELD(corner,0,200), FIELD(gamma,50,200), FIELD(phosphor,0,100), FIELD(compensation,0,100), FIELD(flicker,0,3),
+    FIELD(fx.bloom,0,100), FIELD(fx.bloom_radius,1,32), FIELD(fx.bloom_threshold,0,100), FIELD(fx.halation,0,100),
+    FIELD(fx.persistence,0,100), FIELD(fx.decay_ms,50,2000), FIELD(fx.ghost,0,100), FIELD(fx.ghost_px,1,40),
+    FIELD(fx.noise,0,100), FIELD(fx.grain,1,8), FIELD(fx.noise_rate,1,60), FIELD(fx.glow,0,100), FIELD(fx.glow_speed,1,40),
+    FIELD(fx.glow_width,1,30), FIELD(fx.sync,0,100), FIELD(fx.sync_rate,1,50), FIELD(fx.sync_px,1,30), FIELD(fx.rgb,0,100),
+    FIELD(fx.rgb_x,0,12), FIELD(fx.rgb_y,0,12), FIELD(fx.bleed,0,100), FIELD(fx.jitter,0,100), FIELD(fx.jitter_px,1,12),
+    FIELD(fx.jitter_ms,10,200), FIELD(fx.jitter_rate,2,30), FIELD(fx.flicker,0,10), FIELD(fx.flicker_rate,1,30),
+    FIELD(fx.ambient,0,100), FIELD(fx.reflection,0,100), FIELD(fx.reflection_size,5,100), FIELD(fx.mask,0,100),
+    FIELD(fx.mask_type,0,3), FIELD(fx.mask_pitch,2,12), FIELD(fx.interlace,0,100), FIELD(fx.roll,0,100),
+    FIELD(fx.roll_speed,1,40), FIELD(fx.breathing,0,100), FIELD(fx.dropout,0,10), FIELD(fx.dropout_rate,1,50),
+    FIELD(fx.quality,2,8), FIELD(pattern,0,2), FIELD(brightness,0,100)
+};
+#undef FIELD
+
+static int *field_value(PsoConfig *c, const Field *f) { return (int *)((char *)c + f->offset); }
+static bool read_value(FILE *f, const Field *field, int *out) {
+    char line[128], *eq, *end;
+    if (!fgets(line, sizeof line, f) || !(eq = strchr(line, '='))) return false;
+    *eq = '\0';
+    if (strcmp(line, field->name)) return false;
+    errno = 0;
+    long value = strtol(eq + 1, &end, 10);
+    if (errno || end == eq + 1 || strcmp(end, "\n") || value < field->lo || value > field->hi) return false;
+    *out = (int)value;
+    return true;
+}
+bool pso_config_load_path(const char *path, PsoConfig *out) {
+    if (!path || !out) return false;
+    FILE *f = fopen(path, "r");
+    if (!f) return false;
+    char header[32] = {0};
+    bool v1 = !fgets(header, sizeof header, f) || !strcmp(header, "PSO_RETRO_PRESET_V1\n");
+    if (v1 && strcmp(header, "PSO_RETRO_PRESET_V1\n")) { fclose(f); return false; }
+    if (!v1 && strcmp(header, "PSO_RETRO_PRESET_V2\n")) { fclose(f); return false; }
+    PsoConfig candidate = *out;
+    size_t n = sizeof fields / sizeof fields[0] - (v1 ? 2 : 0);
+    bool ok = true;
+    for (size_t i = 0; ok && i < n; ++i) ok = read_value(f, &fields[i], field_value(&candidate, &fields[i]));
+    if (ok && !v1) {
+        Field extra[] = {{"crt",offsetof(PsoConfig,crt),0,1},{"tuned",offsetof(PsoConfig,tuned),0,1},{"grid",offsetof(PsoConfig,grid),0,1}};
+        for (size_t i=0; ok && i<3; ++i) { int value; ok=read_value(f,&extra[i],&value); if(ok) *(bool *)((char *)&candidate+extra[i].offset)=value!=0; }
+    }
+    if (ok && fgetc(f) != EOF) ok = false;
+    if (ferror(f) || fclose(f) != 0) ok = false;
+    if (ok) *out = candidate;
+    return ok;
+}
+bool pso_config_load_factory(const char *directory, PsoConfig *out) {
+    if (!directory || !out) return false;
+    size_t n = strlen(directory);
+    if (n > 4096 - sizeof "/sweetspot.conf") return false;
+    char path[4096];
+    snprintf(path, sizeof path, "%s%s%s", directory, n && directory[n-1]=='/' ? "" : "/", "sweetspot.conf");
+    PsoConfig empty = {0};
+    if (!pso_config_load_path(path, &empty)) return false;
+    *out = empty;
+    return true;
+}
+bool pso_config_save_path(const char *path, const PsoConfig *config) {
+    if (!path || !config || strlen(path) > 4088) return false;
+    char tmp[4096]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE *f = fopen(tmp, "w"); if (!f) return false;
+    bool ok = fputs("PSO_RETRO_PRESET_V2\n", f) >= 0;
+    for (size_t i=0; ok && i<sizeof fields/sizeof fields[0]; ++i)
+        ok = fprintf(f, "%s=%d\n", fields[i].name, *field_value((PsoConfig *)config, &fields[i])) >= 0;
+    if (ok) ok = fprintf(f,"crt=%d\ntuned=%d\ngrid=%d\n",config->crt,config->tuned,config->grid) >= 0;
+    if (fclose(f) != 0) ok = false;
+    if (ok && rename(tmp,path) == 0) return true;
+    remove(tmp); return false;
+}

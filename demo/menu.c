@@ -48,32 +48,12 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_PRESETS] = {"PRESETS & QUALITY", "Presets", "Save or load all display, appearance and CRT settings.", 6},
 };
 
-static void reset_material(DemoMenu *s)
-{
-    s->thickness = 3; s->gap = 100; s->contrast = 34;
-    s->gradient = 100; s->radius = 24;
-    s->opacity = 88; s->red = 5; s->green = 38; s->blue = 47;
-}
-
-static void reset_tuning(DemoMenu *s)
-{
-    /* User-validated PSO CRT sweet spot. */
-    s->cross = 80; s->frequency = 95; s->softness = 25;
-    s->lines = 120; s->sharpness = 40;
-    s->warp_x = 276; s->warp_y = 414; s->vignette = 100;
-    s->corner = 1; s->gamma = 115; s->phosphor = 0;
-    s->compensation = 60; s->flicker = 2;
-    s->scan = 20; s->mask = 10; s->jitter = 22;
-}
-
 void demo_menu_init(DemoMenu *s, bool has_gl)
 {
     memset(s, 0, sizeof *s);
     s->render_height=1080;
     pso_nav_init(&s->nav, MAIN);
-    reset_material(s); reset_tuning(s); pso_retro_defaults(&s->fx);
-    s->crt = has_gl; s->visible = true; s->run = true;
-    s->pattern = 1; s->brightness = 70;
+    demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
@@ -100,7 +80,8 @@ bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned)
         s->profile_status = gl ? "Original ready" : "SDL test mode";
         return true;
     }
-    if (!gl || !pso_gles_load_tuned(gl, PSO_TUNED_SHADER_PATH)) {
+    char path[4096];
+    if (!gl || !demo_asset_path(path,sizeof path,"shaders/zfast_crt_geo_tuned.glsl") || !pso_gles_load_tuned(gl,path)) {
         s->tuned = false;
         s->profile_status = "Tuning failed; original kept";
         fprintf(stderr, "[CRT] Tunable profile unavailable; keeping original\n");
@@ -189,7 +170,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Panel material", MATERIAL);
             OPEN("Colors & opacity", COLORS);
             OPEN("Frame geometry", FRAME);
-            if (pso_button(p,row(&layout),"Reset appearance")) reset_material(s);
+            if (pso_button(p,row(&layout),"Reset appearance")) demo_reset_appearance(s);
             RETURN();
             break;
         case MATERIAL: {
@@ -249,7 +230,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Geometry",CRT_GEOMETRY);
             OPEN("Color",CRT_COLOR);
             OPEN("Cool Retro FX",FX_ROOT);
-            if (pso_button(p,row(&layout),"Reset tuning")) {reset_tuning(s);pso_retro_defaults(&s->fx);}
+            if (pso_button(p,row(&layout),"Reset tuning")) demo_reset_tuning(s);
             RETURN();
             break;
         case CRT_BEAM:
@@ -434,7 +415,10 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 } else s->preset_status="Load failed";
             }
             if(pso_button(p,row(&layout),"Reset extra effects"))pso_retro_defaults(&s->fx);
-            if(pso_button(p,row(&layout),"Restore Sweet Spot")){reset_tuning(s);pso_retro_defaults(&s->fx);s->crt=gl!=NULL;demo_menu_profile(s,gl,true);s->preset_status="Sweet Spot restored";}
+            if(pso_button(p,row(&layout),"Restore Sweet Spot")){
+                if(demo_sweetspot(s,gl!=NULL)) { demo_menu_profile(s,gl,s->tuned);s->preset_status="Sweet Spot restored"; }
+                else s->preset_status="Sweet Spot unavailable";
+            }
             RETURN();
             break;
         default: break;

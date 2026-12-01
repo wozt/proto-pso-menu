@@ -1,15 +1,18 @@
 #include "internal.h"
 #include <stdlib.h>
 #include <math.h>
+const char *pso_version(void){ return "0.9.0"; }
 Pso *pso_create(SDL_Renderer *r,const char *path,int size){
- if(!r||!path||size<=0||TTF_Init()<0)return NULL;
- Pso *p=calloc(1,sizeof *p); if(!p){TTF_Quit();return NULL;}
+ if(!r||!path||size<=0)return NULL;
+ bool owned=TTF_WasInit()==0;if(owned&&TTF_Init()<0)return NULL;
+ Pso *p=calloc(1,sizeof *p); if(!p){if(owned)TTF_Quit();return NULL;}
  p->r=r;p->font=TTF_OpenFont(path,size);p->open=-1;
- if(!p->font){free(p);TTF_Quit();return NULL;}
+ if(!p->font){free(p);if(owned)TTF_Quit();return NULL;}
+ p->ttf_owned=owned;
  p->theme=(PsoTheme){{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}};
  p->rng=SDL_GetTicks() ^ 0x9e3779b9u; p->crt=(PsoCrt){.35f,.015f,.12f};return p;
 }
-void pso_destroy(Pso *p){if(!p)return;for(int i=0;i<128;i++){free(p->cache[i].key);SDL_DestroyTexture(p->cache[i].texture);}TTF_CloseFont(p->font);TTF_Quit();free(p);}
+void pso_destroy(Pso *p){if(!p)return;for(int i=0;i<128;i++){free(p->cache[i].key);SDL_DestroyTexture(p->cache[i].texture);}TTF_CloseFont(p->font);if(p->ttf_owned)TTF_Quit();free(p);}
 void pso_theme(Pso *p,PsoTheme t){p->theme=t;}
 static float clamp(float x){return x<0?0:x>1?1:x;}
 void pso_crt(Pso *p,PsoCrt c){p->crt=(PsoCrt){clamp(c.scanlines),clamp(c.flicker),clamp(c.jitter)};}

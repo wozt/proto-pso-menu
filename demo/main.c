@@ -53,10 +53,11 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
     }
 }
 
-typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; const char *font; } DemoArgs;
+typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
+typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font; } DemoArgs;
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
-    *a=(DemoArgs){.w=1920,.h=1080,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+    *a=(DemoArgs){.w=1920,.h=1080,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
     bool font_set=false;
     for(int i=1;i<argc;i++){
         const char *arg=argv[i],*res=NULL;
@@ -70,6 +71,15 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         else if(!strcmp(arg,"--gl-smoke"))a->gl_smoke=true;
         else if(!strcmp(arg,"--gl-tuned-smoke"))a->tuned_smoke=true;
         else if(!strcmp(arg,"--gl-fx-smoke"))a->fx_smoke=true;
+        else if(!strcmp(arg,"--backend")||!strncmp(arg,"--backend=",10)) {
+            const char *b=arg[9]=='='?arg+10:(++i<argc?argv[i]:NULL);
+            if(!b)return -1;
+            if(!strcmp(b,"auto"))a->backend=BACKEND_AUTO;
+            else if(!strcmp(b,"software"))a->backend=BACKEND_SOFTWARE;
+            else if(!strcmp(b,"legacy"))a->backend=BACKEND_LEGACY;
+            else if(!strcmp(b,"gles"))a->backend=BACKEND_GLES;
+            else return -1;
+        }
         else if(arg[0]!='-'&&!font_set){a->font=arg;font_set=true;}
         else return -1;
         if(res){
@@ -88,7 +98,7 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--resolution 480p|720p|1080p|1440p] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
     bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke;
@@ -98,8 +108,10 @@ int main(int argc, char **argv)
     SDL_Renderer *r=NULL;
     SDL_Surface *surface=NULL;
     PsoGles *gl=NULL;
+    PsoPostFx *legacy_fx=NULL;
     Pso *p=NULL;
     SDL_GameController *pad=NULL;
+    char original_shader[4096];
     int status=1;
     if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0) {
         fprintf(stderr,"SDL initialization failed: %s\n",SDL_GetError());
@@ -109,18 +121,23 @@ int main(int argc, char **argv)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
+    bool legacy=args.backend==BACKEND_LEGACY;
+    bool wants_gl=!smoke&&!legacy&&args.backend!=BACKEND_SOFTWARE;
     w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
                        args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
-                       (smoke?0:SDL_WINDOW_OPENGL));
+                       (wants_gl?SDL_WINDOW_OPENGL:0));
     if (!w) goto cleanup;
-    if (smoke) {
+    if (!demo_asset_path(original_shader,sizeof original_shader,"shaders/zfast_crt_geo.glsl")) goto cleanup;
+    if (smoke||legacy||args.backend==BACKEND_SOFTWARE) {
         r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);
     } else {
         /* Original path is initialized first, exactly as in 0909. */
-        gl=pso_gles_create(w,PSO_SHADER_PATH,args.w,args.h);
-        if (!gl) goto cleanup;
-        surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
-        if (surface) r=SDL_CreateSoftwareRenderer(surface);
+        gl=pso_gles_create(w,original_shader,args.w,args.h);
+        if (gl) {
+            surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
+            if (surface) r=SDL_CreateSoftwareRenderer(surface);
+        } else if (args.gl_smoke||args.tuned_smoke||args.fx_smoke) goto cleanup;
+        else { fprintf(stderr,"[Backend] GLES unavailable; falling back to software\n");r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE); }
     }
     if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
     p=pso_create(r,font,36);
@@ -129,17 +146,22 @@ int main(int argc, char **argv)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
     DemoMenu s;
-    demo_menu_init(&s,gl!=NULL);
+    demo_menu_init(&s,gl!=NULL||legacy);
+    if (!demo_sweetspot(&s,gl!=NULL||legacy)) {
+        fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
+        goto cleanup;
+    }
+    if(legacy) { s.crt=true;legacy_fx=pso_post_create(r,1920,1080);if(!legacy_fx)fprintf(stderr,"[Backend] Legacy CRT unavailable; drawing unfiltered UI\n"); }
     s.render_height=args.h;
     /* Smoke tests must remain deterministic and ignore user configuration. */
     if (tuned_smoke || fx_smoke) {
         if (!demo_menu_profile(&s,gl,true)) goto cleanup;
-    } else if (gl && !gl_smoke && !smoke) {
+    } else if (!gl_smoke && !smoke) {
         /* V1 does not store the profile flag; retain the Tunable default. */
         s.tuned = true;
         bool loaded = demo_preset(&s,false);
         /* V2 restores the requested profile, even when CRT is disabled. */
-        bool profile_ok = demo_menu_profile(&s,gl,s.tuned);
+        bool profile_ok = !s.tuned || demo_menu_profile(&s,gl,s.tuned);
         if (loaded) {
             s.preset_status = profile_ok ? "Configuration loaded" : "Loaded; original fallback";
             fprintf(stderr,"[Preset] %s\n",s.preset_status);
@@ -160,7 +182,7 @@ int main(int argc, char **argv)
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F1) {
                 s.visible=!s.visible;
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F2) {
-                s.crt=gl&&!s.crt;
+                s.crt=(gl||legacy)&&!s.crt;
                 fprintf(stderr,"[CRT] %s\n",s.crt?"ON":"OFF");
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F3) {
                 demo_menu_profile(&s,gl,!s.tuned);
@@ -191,7 +213,9 @@ int main(int argc, char **argv)
         }
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         draw_pattern(r,&s);
+        bool legacy_layer=legacy_fx&&s.visible&&s.crt&&pso_post_begin_ui(legacy_fx);
         demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
+        if(legacy_layer) pso_post_end_ui(legacy_fx,(PsoPostSettings){s.scan/150.f,s.mask/100.f,0,0,3},SDL_GetTicks()/1000.0);
         SDL_RenderPresent(r);
         if(s.fx.power_cycle&&(uint32_t)(SDL_GetTicks()-s.fx.power_start)>=2200)s.fx.power_cycle=false;
         if (gl) {
@@ -215,6 +239,7 @@ cleanup:
     if (status) fprintf(stderr,"PSO demo failed: %s\n",SDL_GetError());
     if (pad) SDL_GameControllerClose(pad);
     if (p) pso_destroy(p);
+    pso_post_destroy(legacy_fx);
     if (r) SDL_DestroyRenderer(r);
     if (surface) SDL_FreeSurface(surface);
     pso_gles_destroy(gl);

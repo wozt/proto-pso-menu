@@ -1,118 +1,81 @@
 #include "menu.h"
-#include <stddef.h>
+#include "pso_config.h"
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
-#include <errno.h>
-typedef struct {const char *name;size_t offset;int lo,hi;} Field;
-#define FIELD(name,lo,hi) {#name,offsetof(DemoMenu,name),lo,hi}
-static const Field fields[]={
-    FIELD(opacity,0,100),
-    FIELD(red,0,255),
-    FIELD(green,0,255),
-    FIELD(blue,0,255),
-    FIELD(thickness,1,16),
-    FIELD(gap,50,400),
-    FIELD(contrast,0,100),
-    FIELD(gradient,0,100),
-    FIELD(radius,0,60),
-    FIELD(scan,0,150),
-    FIELD(mask,0,100),
-    FIELD(jitter,0,100),
-    FIELD(cross,0,100),
-    FIELD(frequency,25,200),
-    FIELD(softness,0,100),
-    FIELD(lines,120,540),
-    FIELD(sharpness,0,100),
-    FIELD(warp_x,0,800),
-    FIELD(warp_y,0,1000),
-    FIELD(vignette,0,100),
-    FIELD(corner,0,200),
-    FIELD(gamma,50,200),
-    FIELD(phosphor,0,100),
-    FIELD(compensation,0,100),
-    FIELD(flicker,0,3),
-    FIELD(fx.bloom,0,100),
-    FIELD(fx.bloom_radius,1,32),
-    FIELD(fx.bloom_threshold,0,100),
-    FIELD(fx.halation,0,100),
-    FIELD(fx.persistence,0,100),
-    FIELD(fx.decay_ms,50,2000),
-    FIELD(fx.ghost,0,100),
-    FIELD(fx.ghost_px,1,40),
-    FIELD(fx.noise,0,100),
-    FIELD(fx.grain,1,8),
-    FIELD(fx.noise_rate,1,60),
-    FIELD(fx.glow,0,100),
-    FIELD(fx.glow_speed,1,40),
-    FIELD(fx.glow_width,1,30),
-    FIELD(fx.sync,0,100),
-    FIELD(fx.sync_rate,1,50),
-    FIELD(fx.sync_px,1,30),
-    FIELD(fx.rgb,0,100),
-    FIELD(fx.rgb_x,0,12),
-    FIELD(fx.rgb_y,0,12),
-    FIELD(fx.bleed,0,100),
-    FIELD(fx.jitter,0,100),
-    FIELD(fx.jitter_px,1,12),
-    FIELD(fx.jitter_ms,10,200),
-    FIELD(fx.jitter_rate,2,30),
-    FIELD(fx.flicker,0,10),
-    FIELD(fx.flicker_rate,1,30),
-    FIELD(fx.ambient,0,100),
-    FIELD(fx.reflection,0,100),
-    FIELD(fx.reflection_size,5,100),
-    FIELD(fx.mask,0,100),
-    FIELD(fx.mask_type,0,3),
-    FIELD(fx.mask_pitch,2,12),
-    FIELD(fx.interlace,0,100),
-    FIELD(fx.roll,0,100),
-    FIELD(fx.roll_speed,1,40),
-    FIELD(fx.breathing,0,100),
-    FIELD(fx.dropout,0,100),
-    FIELD(fx.dropout_rate,1,50),
-    FIELD(fx.quality,2,8),
-    FIELD(pattern,0,2),
-    FIELD(brightness,0,100),
- };
-#undef FIELD
-static int *value(DemoMenu *s,size_t i){return (int*)((char*)s+fields[i].offset);}
-/* V2 persists every user-facing display/appearance/CRT/FX setting.
- * V1 remains readable and is never overwritten. Runtime state is excluded. */
-static bool read_value(FILE *f,const char *name,int lo,int hi,int *out){
-    char line[128],*end,*eq;
-    if(!fgets(line,sizeof line,f)||(eq=strchr(line,'='))==NULL)return false;
-    *eq=0;if(strcmp(line,name))return false;
-    errno=0;long v=strtol(eq+1,&end,10);
-    if(errno||end==eq+1||strcmp(end,"\n")||v<lo||v>hi)return false;
-    *out=(int)v;return true;
+#include <string.h>
+
+bool demo_asset_path(char *out,size_t size,const char *relative)
+{
+    if(!out||!size||!relative)return false;
+    const char *override=getenv("PSO_MENU_ASSET_DIR");
+    if(override&&*override&&snprintf(out,size,"%s/%s",override,relative)>=0) {
+        FILE *f=fopen(out,"rb");if(f){fclose(f);return true;}
+    }
+    char *base=SDL_GetBasePath();
+    if(base) {
+        const char *patterns[]={"%s../share/proto-pso-menu/%s","%s../%s"};
+        for(size_t i=0;i<2;++i) {
+            if(snprintf(out,size,patterns[i],base,relative)<0)continue;
+            FILE *f=fopen(out,"rb");if(f){fclose(f);SDL_free(base);return true;}
+        }
+        SDL_free(base);
+    }
+    if(snprintf(out,size,"%s",relative)<0)return false;
+    FILE *f=fopen(out,"rb");if(!f)return false;fclose(f);return true;
 }
-bool demo_preset(DemoMenu *s,bool save){
-    char *dir=SDL_GetPrefPath("wozt","proto-pso-menu");if(!dir)return false;
-    char path[4096],old[4096],tmp[4096];
-    int n=snprintf(path,sizeof path,"%sretro-preset-v2.conf",dir);
-    int m=snprintf(old,sizeof old,"%sretro-preset-v1.conf",dir);SDL_free(dir);
-    if(n<0||n>=(int)sizeof path||m<0||m>=(int)sizeof old)return false;
-    n=snprintf(tmp,sizeof tmp,"%s.tmp",path);if(n<0||n>=(int)sizeof tmp)return false;
-    FILE *f=fopen(save?tmp:path,save?"w":"r");bool legacy=false;
-    if(!f&&!save&&errno==ENOENT){f=fopen(old,"r");legacy=true;}
-    if(!f)return false;
-    bool ok=true;DemoMenu candidate=*s;
-    if(save){if(fputs("PSO_RETRO_PRESET_V2\n",f)<0)ok=false;}
-    else{char line[128];if(!fgets(line,sizeof line,f)||strcmp(line,legacy?"PSO_RETRO_PRESET_V1\n":"PSO_RETRO_PRESET_V2\n"))ok=false;}
-    size_t count=sizeof fields/sizeof fields[0]-(legacy?2:0);
-    for(size_t i=0;ok&&i<count;++i){
-        if(save){if(fprintf(f,"%s=%d\n",fields[i].name,*value(s,i))<0)ok=false;}
-        else ok=read_value(f,fields[i].name,fields[i].lo,fields[i].hi,value(&candidate,i));
-    }
-    if(ok&&!legacy){
-        if(save)ok=fprintf(f,"crt=%d\ntuned=%d\ngrid=%d\n",(int)s->crt,(int)s->tuned,(int)s->grid)>=0;
-        else{int crt,tuned,grid;ok=read_value(f,"crt",0,1,&crt)&&read_value(f,"tuned",0,1,&tuned)&&read_value(f,"grid",0,1,&grid);if(ok){candidate.crt=crt!=0;candidate.tuned=tuned!=0;candidate.grid=grid!=0;}}
-    }
-    if(!save&&ok&&fgetc(f)!=EOF)ok=false;
-    if(ferror(f))ok=false;
-    if(fclose(f)!=0)ok=false;
-    if(save){if(ok&&rename(tmp,path)!=0)ok=false;if(!ok)remove(tmp);}
-    else if(ok){candidate.fx.power_cycle=false;candidate.fx.power_start=0;*s=candidate;}
-    return ok;
+
+static void export_config(const DemoMenu *s,PsoConfig *c)
+{
+    *c=(PsoConfig){.opacity=s->opacity,.red=s->red,.green=s->green,.blue=s->blue,
+        .thickness=s->thickness,.gap=s->gap,.contrast=s->contrast,.gradient=s->gradient,.radius=s->radius,
+        .scan=s->scan,.mask=s->mask,.jitter=s->jitter,.cross=s->cross,.frequency=s->frequency,.softness=s->softness,
+        .lines=s->lines,.sharpness=s->sharpness,.warp_x=s->warp_x,.warp_y=s->warp_y,.vignette=s->vignette,
+        .corner=s->corner,.gamma=s->gamma,.phosphor=s->phosphor,.compensation=s->compensation,.flicker=s->flicker,
+        .fx=s->fx,.pattern=s->pattern,.brightness=s->brightness,.crt=s->crt,.tuned=s->tuned,.grid=s->grid};
+}
+static void import_config(DemoMenu *s,const PsoConfig *c)
+{
+    s->opacity=c->opacity;s->red=c->red;s->green=c->green;s->blue=c->blue;
+    s->thickness=c->thickness;s->gap=c->gap;s->contrast=c->contrast;s->gradient=c->gradient;s->radius=c->radius;
+    s->scan=c->scan;s->mask=c->mask;s->jitter=c->jitter;s->cross=c->cross;s->frequency=c->frequency;s->softness=c->softness;
+    s->lines=c->lines;s->sharpness=c->sharpness;s->warp_x=c->warp_x;s->warp_y=c->warp_y;s->vignette=c->vignette;
+    s->corner=c->corner;s->gamma=c->gamma;s->phosphor=c->phosphor;s->compensation=c->compensation;s->flicker=c->flicker;
+    s->fx=c->fx;s->pattern=c->pattern;s->brightness=c->brightness;s->crt=c->crt;s->tuned=c->tuned;s->grid=c->grid;
+}
+static bool user_path(char *path,size_t size,const char *name)
+{
+    char *directory=SDL_GetPrefPath("wozt","proto-pso-menu");if(!directory)return false;
+    int n=snprintf(path,size,"%s%s",directory,name);SDL_free(directory);
+    return n>=0&&(size_t)n<size;
+}
+bool demo_preset(DemoMenu *s,bool save)
+{
+    char v2[4096],v1[4096];if(!user_path(v2,sizeof v2,"retro-preset-v2.conf")||!user_path(v1,sizeof v1,"retro-preset-v1.conf"))return false;
+    PsoConfig c;export_config(s,&c);
+    if(save)return pso_config_save_path(v2,&c);
+    if(!pso_config_load_path(v2,&c) && !pso_config_load_path(v1,&c))return false;
+    import_config(s,&c);s->fx.power_cycle=false;s->fx.power_start=0;return true;
+}
+bool demo_sweetspot(DemoMenu *s,bool has_gl)
+{
+    char path[4096];PsoConfig c={0};if(!demo_asset_path(path,sizeof path,"presets/sweetspot.conf")||!pso_config_load_path(path,&c))return false;
+    import_config(s,&c);s->crt=has_gl&&c.crt;s->fx.power_cycle=false;s->fx.power_start=0;return true;
+}
+bool demo_reset_appearance(DemoMenu *s)
+{
+    PsoConfig current,factory;if(!s)return false;export_config(s,&current);
+    char path[4096];if(!demo_asset_path(path,sizeof path,"presets/sweetspot.conf")||!pso_config_load_path(path,&factory))return false;
+    current.opacity=factory.opacity;current.red=factory.red;current.green=factory.green;current.blue=factory.blue;
+    current.thickness=factory.thickness;current.gap=factory.gap;current.contrast=factory.contrast;
+    current.gradient=factory.gradient;current.radius=factory.radius;import_config(s,&current);return true;
+}
+bool demo_reset_tuning(DemoMenu *s)
+{
+    PsoConfig current,factory;if(!s)return false;export_config(s,&current);
+    char path[4096];if(!demo_asset_path(path,sizeof path,"presets/sweetspot.conf")||!pso_config_load_path(path,&factory))return false;
+    current.scan=factory.scan;current.mask=factory.mask;current.jitter=factory.jitter;current.cross=factory.cross;
+    current.frequency=factory.frequency;current.softness=factory.softness;current.lines=factory.lines;current.sharpness=factory.sharpness;
+    current.warp_x=factory.warp_x;current.warp_y=factory.warp_y;current.vignette=factory.vignette;current.corner=factory.corner;
+    current.gamma=factory.gamma;current.phosphor=factory.phosphor;current.compensation=factory.compensation;current.flicker=factory.flicker;
+    current.fx=factory.fx;import_config(s,&current);return true;
 }

@@ -19,7 +19,10 @@ bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,i
  int id;bool focus=pso_row(p,r,s,&id);if(n<=0||!items)return false;int old=*v;if(*v<0||*v>=n)*v=0;
  SDL_Rect pop={r.x+r.w+16,r.y,440,64*n+32};
  int lw=0,lh=0;SDL_RenderGetLogicalSize(p->r,&lw,&lh);if(lw<=0||lh<=0)SDL_GetRendererOutputSize(p->r,&lw,&lh);
- if(pop.x+pop.w>lw)pop.x=r.x-pop.w-16;if(pop.x<0)pop.x=0;if(pop.y+pop.h>lh)pop.y=lh-pop.h;if(pop.y<0)pop.y=0;
+ if(pop.x+pop.w>lw)pop.x=r.x-pop.w-16;
+ if(pop.x<0)pop.x=0;
+ if(pop.y+pop.h>lh)pop.y=lh-pop.h;
+ if(pop.y<0)pop.y=0;
  if(p->open==id){
    if(pso_has(p,PSO_DOWN)||pso_has(p,PSO_RIGHT))*v=(*v+1)%n;
    if(pso_has(p,PSO_UP)||pso_has(p,PSO_LEFT))*v=(*v+n-1)%n;

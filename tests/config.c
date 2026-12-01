@@ -1,0 +1,11 @@
+#include "pso_config.h"
+#include <assert.h>
+#include <string.h>
+int main(int argc,char **argv){
+    assert(argc==2); PsoConfig c={0}; assert(pso_config_load_path(argv[1],&c));
+    assert(c.opacity==88&&c.red==5&&c.green==38&&c.blue==47);
+    assert(c.gamma==130&&c.crt&&c.tuned&&!c.grid);
+    assert(c.fx.bloom==45&&c.fx.breathing==80&&c.fx.quality==4);
+    PsoConfig old=c; assert(!pso_config_load_path("/does/not/exist",&c)); assert(!memcmp(&old,&c,sizeof c));
+    return 0;
+}

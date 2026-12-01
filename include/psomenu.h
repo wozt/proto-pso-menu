@@ -6,6 +6,8 @@
 extern "C" {
 #endif
 typedef struct Pso Pso;
+/* ABI/API version of this library, independent from the demo executable. */
+const char *pso_version(void);
 typedef struct { SDL_Color fill, edge, inner, text, selected, track; } PsoTheme;
 typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
@@ -64,4 +66,9 @@ int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #ifdef __cplusplus
 }
 #endif
+#include "pso_config.h"
+#include "pso_input.h"
+#include "pso_layout.h"
+#include "pso_crt.h"
+#include "pso_gles.h"
 #endif

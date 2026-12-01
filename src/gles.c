@@ -64,7 +64,9 @@ static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,float scan,float 
  int x,y,w,h;view(g,&x,&y,&w,&h);if(w<=0||h<=0)return true;
  glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);glDisable(GL_SCISSOR_TEST);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);glViewport(x,y,w,h);
  glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,g->tex);glPixelStorei(GL_UNPACK_ALIGNMENT,4);
- if(SDL_MUSTLOCK(s)&&SDL_LockSurface(s))return false;glTexSubImage2D(GL_TEXTURE_2D,0,0,0,g->w,g->h,GL_RGBA,GL_UNSIGNED_BYTE,s->pixels);if(SDL_MUSTLOCK(s))SDL_UnlockSurface(s);
+ if(SDL_MUSTLOCK(s)&&SDL_LockSurface(s))return false;
+ glTexSubImage2D(GL_TEXTURE_2D,0,0,0,g->w,g->h,GL_RGBA,GL_UNSIGNED_BYTE,s->pixels);
+ if(SDL_MUSTLOCK(s))SDL_UnlockSurface(s);
  glUseProgram(p);glUniform1i(glGetUniformLocation(p,"Texture"),0);
  f2(p,"OutputSize",w,h);f2(p,"TextureSize",g->w,g->h);f2(p,"InputSize",g->w,g->h);f1(p,"SCANLINE_WEIGHT",scan);f1(p,"MASK_DARK",mask);
  /* The original/copy path passes NULL and executes no additional GL calls. */

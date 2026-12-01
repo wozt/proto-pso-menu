@@ -1,0 +1,33 @@
+#ifndef PSO_LAYOUT_H
+#define PSO_LAYOUT_H
+
+#include <SDL.h>
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef enum { PSO_LAYOUT_VBOX, PSO_LAYOUT_HBOX, PSO_LAYOUT_GRID, PSO_LAYOUT_OVERLAY } PsoLayoutKind;
+typedef enum { PSO_ALIGN_START, PSO_ALIGN_CENTER, PSO_ALIGN_END, PSO_ALIGN_STRETCH } PsoAlign;
+typedef struct { int left, top, right, bottom; } PsoInsets;
+typedef struct {
+    SDL_Rect bounds;
+    PsoInsets padding;
+    int spacing, columns;
+    PsoLayoutKind kind;
+    PsoAlign horizontal, vertical;
+} PsoBoxLayout;
+
+/* Calculates an equal-sized child rectangle from its index. */
+bool pso_box_child(const PsoBoxLayout *layout, int index, int count,
+                   int weight, int grow_weight, SDL_Point preferred, SDL_Rect *out);
+/* Weighted V/H helper. `weights` has `count` non-negative entries. */
+bool pso_box_child_weighted(const PsoBoxLayout *layout, int index, int count,
+                            const int *weights, SDL_Point preferred, SDL_Rect *out);
+SDL_Rect pso_rect_inset(SDL_Rect rect, PsoInsets insets);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

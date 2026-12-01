@@ -3,6 +3,7 @@
 
 #include "psomenu.h"
 #include "pso_gles.h"
+#include <stddef.h>
 
 typedef struct {
     PsoNav nav;
@@ -24,6 +25,10 @@ typedef struct {
 } DemoMenu;
 
 bool demo_preset(DemoMenu *s,bool save);
+bool demo_sweetspot(DemoMenu *s, bool has_gl);
+bool demo_reset_appearance(DemoMenu *s);
+bool demo_reset_tuning(DemoMenu *s);
+bool demo_asset_path(char *out, size_t out_size, const char *relative_path);
 void demo_menu_init(DemoMenu *s, bool has_gl);
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds);
 bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned);

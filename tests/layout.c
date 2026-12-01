@@ -17,5 +17,11 @@ int main(void){
     assert(pso_layout_next(&l,&r)&&r.y==0);
     assert(pso_layout_next(&l,&r)&&r.y==15);
     assert(!pso_layout_next(&l,&r));
+    PsoBoxLayout box={(SDL_Rect){0,0,100,100},{10,10,10,10},4,2,PSO_LAYOUT_GRID,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};
+    assert(pso_box_child(&box,3,4,0,0,(SDL_Point){0,0},&r));
+    assert(r.x==52&&r.y==52&&r.w==38&&r.h==38);
+    int weights[]={1,3};box.kind=PSO_LAYOUT_HBOX;box.columns=0;box.spacing=0;
+    assert(pso_box_child_weighted(&box,1,2,weights,(SDL_Point){0,0},&r));
+    assert(r.x==30&&r.w==60&&r.h==80);
     return 0;
 }

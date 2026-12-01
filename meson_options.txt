@@ -1,0 +1,1 @@
+option('gles', type:'feature', value:'auto', description:'Build the GLES2 CRT presenter when development headers are available')

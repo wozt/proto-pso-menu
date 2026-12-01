@@ -1,26 +1,45 @@
-# Integration contract / AI handoff
+# PSO Menu integration
 
-The host owns the SDL window, renderer, event loop, display resolution, and application state. The library owns its font, text cache and UI context. Call all functions on the renderer thread. Destroy the UI before the renderer. The host may supply an existing render target or draw directly onto the video/test pattern. Do not clear or present from the library. Alpha blending is supported onto an existing scene; transparent native desktop windows are not implemented. Rendering into a transparent intermediate texture may require a premultiplied-alpha composition strategy; validate this separately.
+The host owns the SDL window, renderer, event loop, display selection, scene
+and `SDL_RenderPresent`. Create `Pso` after its renderer and destroy it before
+the renderer. Every call must use the renderer thread.
 
 ```c
+#include <psomenu.h>
+
 Pso *ui = pso_create(renderer, font_path, 18);
-/* Check ui for NULL. Each visible frame, map input events to pso_action. */
+PsoInput input;
+pso_input_init(&input, NULL);
+
+/* Event loop: convert mouse/touch coordinates to the renderer's logical space. */
+pso_input_event(&input, &event, logical_x, logical_y);
+
+/* Per frame, after the host scene and before its present. */
+pso_input_apply(&input, ui, SDL_GetTicks());
 pso_begin(ui, seconds);
 pso_panel(ui, (SDL_Rect){20,20,350,160}, "OPTIONS");
 pso_slider(ui, (SDL_Rect){32,64,320,32}, "Level", &level, 0, 100);
 pso_end(ui);
-/* Host presents the frame; pso_destroy(ui) at shutdown. */
 ```
 
-Widget order defines focus indices; keep order stable between frames, call pso_focus_reset on page changes. Inputs are edge actions coalesced per frame. Choice popup changes selection immediately, no rollback. Use application-owned page state for submenus; demo shows this. Tooltip is an explicit panel. Popups currently open to the right; reserve space. No mouse or remote-specific adapter yet. Host can map remote keys directly to PsoAction, without SDL event translation. Coordinates use the host's logical renderer space. The library restores draw color and blend mode, does not alter viewport, clipping or target. It uses SDL2_ttf with a bounded 128-entry texture cache. Recreate UI when renderer is reset. Provide a locally available font on embedded devices.
+`pso_input` accepts keyboard, gamepad D-pad/A/B, mouse, wheel and touch. Its
+bindings and repeat timing are configurable; hosts can still call `pso_action`,
+`pso_pointer` and `pso_wheel` directly for custom remotes.
 
-CRT: procedural panel scanlines, subtle luminance variation and horizontal jitter. Not a full-screen shader; no curvature, persistence, bloom or RGB separation yet. Disable all effects with pso_crt(ui, (PsoCrt){0,0,0}). Defaults are deliberately mild. Keep effects confined to the menu, never alter calibration patterns.
+Use `PsoLayout` for the compatible vertical row API. `PsoBoxLayout` adds VBox,
+HBox, Grid, Overlay, padding, spacing, alignment and weighted linear children;
+all rectangles remain in the host logical coordinate space. The host should
+perform high-DPI/letterbox coordinate conversion before submitting input.
 
-## Next steps
+For persisted visual settings, load the bundled factory preset with
+`pso_config_load_factory(asset_dir, &config)`, then try a user V2 path and V1
+path in priority order. `pso_config_load_path` leaves its output unchanged on
+invalid input and `pso_config_save_path` uses `path.tmp` plus rename. Keep host
+application settings outside `PsoConfig`.
 
-- Stable widget IDs, focus groups, scroll lists, popup clipping and deferred overlay drawing.
-- Text clipping/wrapping, disabled states, mouse/touch and controller hotplug.
-- Cached panel textures or batched geometry for embedded performance; measure before optimizing.
-- Separate renderer-neutral draw command interface if the TV uses a non-SDL graphics stack.
-- Inspect TV architecture, ABI, SDL version, available fonts, pixel formats and input device before cross-compiling. Do not assume compatibility from desktop builds.
-- Add golden-image tests and explicit alpha/compositing tests on real hardware.
+The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
+alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns
+true, then call `pso_post_end_ui`; otherwise draw UI directly. This keeps the
+host scene outside the optional UI effect. Do not use full-frame post-processing
+on calibration patterns. GLES currently presents the demo's complete frame;
+GLES overlay-only composition is still pending.

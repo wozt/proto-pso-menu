@@ -12,7 +12,9 @@ struct PsoPostFx {
 static float unit(float x){return !isfinite(x)||x<0?0:x>1?1:x;}
 static PsoPostSettings clean(PsoPostSettings s){
  s.scan=unit(s.scan);s.mask=unit(s.mask);s.vignette=unit(s.vignette);s.flicker=unit(s.flicker);
- if(s.pitch<2)s.pitch=2;if(s.pitch>12)s.pitch=12;return s;
+ if(s.pitch<2)s.pitch=2;
+ if(s.pitch>12)s.pitch=12;
+ return s;
 }
 PsoPostFx *pso_post_create(SDL_Renderer *r,int w,int h){
  if(!r||w<=0||h<=0||w>8192||h>8192)return NULL;
@@ -40,7 +42,9 @@ static bool update(PsoPostFx *f,PsoPostSettings s){
  SDL_UnlockTexture(f->mask);f->cached=true;f->last=s;return true;
 }
 bool pso_post_apply(PsoPostFx *f,PsoPostSettings s,double t){
- if(!f)return false;s=clean(s);if(!update(f,s))return false;
+ if(!f)return false;
+ s=clean(s);
+ if(!update(f,s))return false;
  float wave=isfinite(t)?(.5f+.5f*sinf((float)fmod(t,10.)*6.2831853f)):0.f;
  Uint8 lum=(Uint8)(255.f*(1.f-s.flicker*wave)+.5f);
  if(SDL_SetTextureColorMod(f->mask,lum,lum,lum)<0)return false;
@@ -65,7 +69,8 @@ bool pso_post_begin_ui(PsoPostFx *f){
  f->previous=SDL_GetRenderTarget(f->r);SDL_RenderGetLogicalSize(f->r,&f->lw,&f->lh);SDL_RenderGetScale(f->r,&f->sx,&f->sy);
  SDL_RenderGetViewport(f->r,&f->viewport);f->clipped=SDL_RenderIsClipEnabled(f->r);SDL_RenderGetClipRect(f->r,&f->clip);
  SDL_GetRenderDrawColor(f->r,&f->color.r,&f->color.g,&f->color.b,&f->color.a);SDL_GetRenderDrawBlendMode(f->r,&f->blend);
- if(SDL_SetRenderTarget(f->r,f->layer)<0)return false;f->active=true;
+ if(SDL_SetRenderTarget(f->r,f->layer)<0)return false;
+ f->active=true;
  SDL_RenderSetLogicalSize(f->r,f->w,f->h);SDL_RenderSetViewport(f->r,NULL);SDL_RenderSetClipRect(f->r,NULL);
  SDL_SetRenderDrawColor(f->r,0,0,0,0);if(SDL_RenderClear(f->r)<0){restore(f);return false;}return true;
 }

@@ -1,18 +1,45 @@
-# PSO Menu Prototype
+# PSO Menu
 
-A small C11 SDL2 overlay toolkit inspired by Phantasy Star Online Blue Burst. All visuals are procedural; no original game assets are shipped.
+PSO Menu is a lightweight C11 SDL2/SDL2_ttf immediate-mode UI library inspired
+by Phantasy Star Online Blue Burst. The host owns the window, renderer, event
+loop, scene and final present; the library draws UI into the host renderer.
 
-## Build (Debian)
+The canonical factory appearance is [Sweet Spot](SWEETSPOT.md), loaded from
+`presets/sweetspot.conf`. The existing Dogway and Cool Retro FX implementation
+is intentionally preserved; this release adds library foundations rather than
+new visual effects.
+
+## Build
 
 ```sh
-sudo apt install build-essential meson ninja-build pkg-config libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core
 meson setup build
 meson compile -C build
 meson test -C build --print-errorlogs
-./build/pso-demo
+./build/pso-demo --resolution 1080p
 ```
 
-Optional font: `./build/pso-demo /path/to/font.ttf`.
-Keyboard arrows or controller D-pad navigate; Enter/A activates. Escape/B closes a choice list; F1 hides the overlay. Options has a Return button. Color bars and the grid are host-generated demonstration backgrounds, not calibrated test patterns.
+Dependencies: a C11 compiler, Meson, Ninja, SDL2 >= 2.0 and SDL2_ttf >= 2.0.
+GLES2 is optional: `meson setup build-legacy -Dgles=disabled` builds the UI,
+Legacy SDL CRT and a safe GLES API stub without GLES headers. `-Dgles=enabled`
+requires GLES2 development files; `auto` is the default. Static and shared
+libraries, public headers and `psomenu.pc` are installed by `meson install`.
 
-See [integration contract](docs/INTEGRATION.md) before embedding the library.
+The demo accepts `--resolution 480p|720p|1080p|1440p`, `--smoke`,
+`--gl-smoke`, `--gl-tuned-smoke` and `--gl-fx-smoke`. Resolution selection is
+runtime-only and never changes a saved visual configuration.
+
+## Integration
+
+```c
+Pso *ui = pso_create(renderer, font_path, 18);
+pso_begin(ui, seconds);
+pso_button(ui, (SDL_Rect){20, 20, 260, 48}, "Apply");
+pso_end(ui);
+/* Host presents; destroy ui before renderer. */
+```
+
+`psomenu.h` is the umbrella header. `pso_config.h` supplies validated V1/V2
+configuration I/O and atomic saves; `pso_input.h` adapts keyboard, controller,
+mouse, wheel and touch events; `pso_layout.h` supplies reusable box/grid/overlay
+geometry. See [integration guidance](docs/INTEGRATION.md),
+[backend notes](docs/GLES_CRT.md), and [the audit](docs/AUDIT.md).
