@@ -243,6 +243,17 @@ void pso_terminal_poll(PsoTerminal *terminal)
     terminal_reap(terminal);
 }
 
+size_t pso_terminal_text(const PsoTerminal *terminal, char *out, size_t capacity)
+{
+    if (!out || !capacity) return 0;
+    out[0] = '\0';
+    if (!terminal || !terminal->screen) return 0;
+    size_t written = vterm_screen_get_text(terminal->screen, out, capacity - 1,
+                                            (VTermRect){0, terminal->rows, 0, terminal->columns});
+    out[written < capacity ? written : capacity - 1] = '\0';
+    return written < capacity ? written : capacity - 1;
+}
+
 static SDL_Color terminal_color(VTermScreen *screen, VTermColor color, bool foreground)
 {
     if ((foreground && VTERM_COLOR_IS_DEFAULT_FG(&color)) ||

@@ -12,4 +12,5 @@ bool pso_terminal_special(PsoTerminal *terminal, PsoTerminalSpecialKey key) { (v
 bool pso_terminal_event(PsoTerminal *terminal, const SDL_Event *event) { (void)terminal; (void)event; return false; }
 void pso_terminal_resize(PsoTerminal *terminal, int rows, int columns) { (void)terminal; (void)rows; (void)columns; }
 void pso_terminal_poll(PsoTerminal *terminal) { (void)terminal; }
+size_t pso_terminal_text(const PsoTerminal *terminal, char *out, size_t capacity) { (void)terminal; if (out && capacity) out[0] = '\0'; return 0; }
 void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal) { (void)ui; (void)bounds; (void)terminal; }

@@ -38,6 +38,9 @@ bool pso_terminal_special(PsoTerminal *terminal, PsoTerminalSpecialKey key);
 bool pso_terminal_event(PsoTerminal *terminal, const SDL_Event *event);
 void pso_terminal_resize(PsoTerminal *terminal, int rows, int columns);
 void pso_terminal_poll(PsoTerminal *terminal);
+/* Copies the currently visible ANSI screen as UTF-8 text and NUL-terminates
+ * when capacity is non-zero. Useful for diagnostics and automated tests. */
+size_t pso_terminal_text(const PsoTerminal *terminal, char *out, size_t capacity);
 void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal);
 
 #ifdef __cplusplus

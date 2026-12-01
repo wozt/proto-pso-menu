@@ -95,6 +95,8 @@ The demo also shows the transactional virtual keyboard as an explicit terminal
 input source for controller and remote users; confirmed text is written to the
 PTY followed by Enter. `pso_terminal_special` maps controller-facing controls
 to Ctrl+C, Ctrl+D, Tab, Escape, Backspace, Enter and cursor-arrow sequences.
+`pso_terminal_text` copies the visible emulated screen for diagnostics or
+headless verification; it does not expose process memory or scrollback.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns
