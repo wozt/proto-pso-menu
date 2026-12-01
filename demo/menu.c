@@ -15,7 +15,7 @@ typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
 static const PageInfo pages[PAGE_COUNT] = {
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 6},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 5},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 7},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -88,6 +88,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     s->gallery_level = 60;
     s->gallery_extended_open=true;
     s->gallery_range_low=25;s->gallery_range_high=75;
+    s->bg_messages=true;s->bg_scroll_speed=24;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
     s->preset_status = "No preset action";
@@ -233,10 +234,14 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Quit", QUIT);
             break;
         case DISPLAY: {
-            static const char *const patterns[]={"Color bars","Dark field","Solid black"};
-            pso_choice(p,row(&layout),"Pattern",patterns,3,&s->pattern);
+            static const char *const patterns[]={"Color bars","Dark field","Solid black","PSO cyber grid"};
+            pso_choice(p,row(&layout),"Pattern",patterns,4,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
             pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
+            pso_widget_enabled(p,s->pattern==3);
+            pso_toggle(p,row(&layout),"Hidden messages",&s->bg_messages);
+            pso_stepper(p,row(&layout),"Message speed",&s->bg_scroll_speed,4,80,4);
+            pso_widget_enabled(p,true);
             OPEN("Remote bindings",INPUT_BINDINGS);
             RETURN();
             break;

@@ -27,6 +27,9 @@ int main(int argc,char **argv){
     assert(pso_config_load_path("legacy-v2-test.conf",&profile));
     assert(profile.frame_style==0&&profile.frame_width==6&&profile.frame_shadow_depth==0&&profile.frame_shadow==0&&profile.frame_highlight==100);
     assert(remove("legacy-v2-test.conf")==0);
+    profile.pattern=3;assert(pso_config_save_path("cyber-pattern-test.conf",&profile));
+    profile.pattern=1;assert(pso_config_load_path("cyber-pattern-test.conf",&profile)&&profile.pattern==3);
+    assert(remove("cyber-pattern-test.conf")==0);
     c.frame_width=99;assert(!pso_config_save_path("invalid-frame.conf",&c));
     return 0;
 }

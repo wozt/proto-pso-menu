@@ -1,8 +1,79 @@
 #include "menu.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <math.h>
+#include <SDL_ttf.h>
 
-static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
+/* 0940: decorative grid and scrolling messages, outside the UI layer. */
+typedef struct {
+    SDL_Texture *glyphs[36];
+} CyberGlyphs;
+static void cyber_destroy(CyberGlyphs *g)
+{
+    for(int i=0;i<36;i++){SDL_DestroyTexture(g->glyphs[i]);g->glyphs[i]=NULL;}
+}
+static void cyber_init(CyberGlyphs *g,SDL_Renderer *r,const char *fallback)
+{
+    const char *path=SDL_getenv("PSO_GLYPH_FONT");
+    TTF_Font *font=path&&*path?TTF_OpenFont(path,30):NULL;
+    if(!font){if(path&&*path)fprintf(stderr,"[Cyber] Cannot open glyph font; using Latin fallback\n");font=TTF_OpenFont(fallback,30);}
+    if(!font)return;
+    for(int i=0;i<36;i++){
+        char c[2]={(char)(i<26?'A'+i:'0'+i-26),0};
+        SDL_Surface *surface=TTF_RenderUTF8_Blended(font,c,(SDL_Color){255,255,255,255});
+        if(surface){g->glyphs[i]=SDL_CreateTextureFromSurface(r,surface);SDL_FreeSurface(surface);}
+        if(g->glyphs[i])SDL_SetTextureBlendMode(g->glyphs[i],SDL_BLENDMODE_BLEND);
+    }
+    TTF_CloseFont(font);
+}
+static SDL_Point cyber_project(float x,float y)
+{
+    /* Symmetric curvature: lines bow outward toward the perimeter. */
+    float a=(x-960.f)/960.f,b=(y-540.f)/540.f;
+    return (SDL_Point){(int)(960.f+960.f*a*(1.f+.17f*b*b)),(int)(540.f+540.f*b*(1.f+.17f*a*a))};
+}
+static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,double seconds)
+{
+    SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);
+    SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r,4,12,23,255);SDL_RenderClear(r);
+    SDL_Point line[81];
+    for(int y=0;y<=1080;y+=36){
+        int alpha=92-abs(y-540)*55/540;
+        SDL_SetRenderDrawColor(r,18,81,151,(Uint8)alpha);
+        for(int i=0;i<=80;i++)line[i]=cyber_project((float)i*24,y);
+        SDL_RenderDrawLines(r,line,81);
+    }
+    for(int x=0;x<=1920;x+=48){
+        int alpha=100-abs(x-960)*63/960;
+        SDL_SetRenderDrawColor(r,18,81,151,(Uint8)alpha);
+        for(int i=0;i<=60;i++)line[i]=cyber_project(x,(float)i*18);
+        SDL_RenderDrawLines(r,line,61);
+    }
+    if(s->bg_messages){
+        static const char *const messages[]={"DISPLAY SYSTEM ONLINE","PIONEER 2 ACCESS RING","RAGOL TELEMETRY READY","WUP THINSERVER READY","CHIQ CALIBRATION MODE","HUNTERS GUILD","RGB FULL RANGE","PSO MENU SYSTEM"};
+        for(int col=0;col<16;col++){
+            const char *msg=messages[col%8];size_t len=strlen(msg);
+            int x=col<8?24+col*44:1552+(col-8)*44;
+            double offset=fmod(seconds*(s->bg_scroll_speed+col%4*3),1152.0);
+            for(int j=0;j<36;j++){
+                int y=(int)fmod(j*32.0+offset+col*63.0,1152.0)-36;
+                char c=msg[j%len];int index=c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;
+                if(index<0||!g->glyphs[index])continue;
+                SDL_Point p=cyber_project(x,y);SDL_Texture *t=g->glyphs[index];int w,h;
+                if(SDL_QueryTexture(t,NULL,NULL,&w,&h)!=0||h<=0)continue;
+                int dw=w*23/h;if(dw<1)dw=1;
+                SDL_SetTextureColorMod(t,34,170,160);
+                SDL_SetTextureAlphaMod(t,(Uint8)(25+(col%4)*8));
+                SDL_RenderCopy(r,t,NULL,&(SDL_Rect){p.x,p.y,dw,23});
+            }
+        }
+    }
+    SDL_SetRenderDrawBlendMode(r,blend);
+}
+
+static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,const CyberGlyphs *g,double seconds)
 {
     SDL_SetRenderDrawColor(r,5,14,23,255);
     if (s->pattern==2) SDL_SetRenderDrawColor(r,0,0,0,255);
@@ -19,6 +90,7 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
             SDL_RenderFillRect(r,&b);
         }
     }
+    if(s->pattern==3)draw_cyber(r,s,g,seconds);
     if (s->grid) {
         SDL_SetRenderDrawColor(r,55,90,100,255);
         for (int x=0;x<1920;x+=64) SDL_RenderDrawLine(r,x,0,x,1080);
@@ -98,6 +170,7 @@ int main(int argc, char **argv)
     PsoPostFx *legacy_fx=NULL;
     Pso *p=NULL;
     SDL_Texture *gallery_image=NULL;
+    CyberGlyphs cyber={0};
     SDL_GameController *pad=NULL;
     char original_shader[4096];
     int status=1;
@@ -139,6 +212,7 @@ int main(int argc, char **argv)
     demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
+    cyber_init(&cyber,r,font);
     demo_menu_set_gallery_image(&s,gallery_image);
     if (!demo_sweetspot(&s,gl!=NULL||legacy)) {
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
@@ -232,7 +306,7 @@ int main(int argc, char **argv)
         }
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
-        draw_pattern(r,&s);
+        draw_pattern(r,&s,&cyber,SDL_GetTicks()/1000.0);
         bool legacy_layer=legacy_fx&&s.visible&&s.crt&&pso_post_begin_ui(legacy_fx);
         demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
         bool wants_text_input=demo_menu_text_active(&s);
@@ -263,6 +337,7 @@ cleanup:
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
     if (p) pso_destroy(p);
+    cyber_destroy(&cyber);
     SDL_DestroyTexture(gallery_image);
     pso_post_destroy(legacy_fx);
     if (r) SDL_DestroyRenderer(r);

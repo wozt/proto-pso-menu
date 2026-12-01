@@ -22,7 +22,7 @@ static const Field fields[] = {
     FIELD(fx.ambient,0,100), FIELD(fx.reflection,0,100), FIELD(fx.reflection_size,5,100), FIELD(fx.mask,0,100),
     FIELD(fx.mask_type,0,3), FIELD(fx.mask_pitch,2,12), FIELD(fx.interlace,0,100), FIELD(fx.roll,0,100),
     FIELD(fx.roll_speed,1,40), FIELD(fx.breathing,0,100), FIELD(fx.dropout,0,10), FIELD(fx.dropout_rate,1,50),
-    FIELD(fx.quality,2,8), FIELD(pattern,0,2), FIELD(brightness,0,100)
+    FIELD(fx.quality,2,8), FIELD(pattern,0,3), FIELD(brightness,0,100)
 };
 static const Field frame_fields[] = {
     FIELD(frame_style,0,3), FIELD(frame_width,2,24), FIELD(frame_shadow_depth,0,64),
