@@ -7,6 +7,10 @@
 #include <unistd.h>
 #include <sys/stat.h>
 int main(void){
+    const float samples_0937[]={-1,0,0.25f,0.5f,0.75f,1,2};int bins_0937[4];
+    assert(pso_histogram_bins(samples_0937,7,0,1,bins_0937,4)==5);
+    assert(bins_0937[0]==1&&bins_0937[1]==1&&bins_0937[2]==1&&bins_0937[3]==2);
+
     SDL_Color color;assert(pso_color_parse_hex("#12345678",&color));assert(color.r==0x12&&color.g==0x34&&color.b==0x56&&color.a==0x78);
     assert(!pso_color_parse_hex("12345g",&color));assert(pso_color_parse_hex("FF0000",&color)&&color.a==255);
     int h,s,v;pso_rgb_to_hsv(color,&h,&s,&v);assert(h==0&&s==100&&v==100);color=pso_hsv_to_rgb(120,100,100,99);assert(color.r==0&&color.g==255&&color.b==0&&color.a==99);

@@ -7,7 +7,7 @@ int main(int argc,char **argv){
     assert(c.opacity==88&&c.red==5&&c.green==38&&c.blue==47);
     assert(c.gamma==130&&c.crt&&c.tuned&&!c.grid);
     assert(c.fx.bloom==45&&c.fx.breathing==80&&c.fx.quality==4);
-    assert(c.frame_style==0&&c.frame_width==6&&c.frame_shadow_depth==0&&c.frame_shadow==0&&c.frame_highlight==100);
+    assert(c.frame_style==0&&c.frame_width==6&&c.frame_shadow_depth==48&&c.frame_shadow==75&&c.frame_highlight==100);
     c.frame_style=2;c.frame_width=6;c.frame_shadow_depth=48;c.frame_shadow=75;c.frame_highlight=100;
     PsoConfig old=c; assert(!pso_config_load_path("/does/not/exist",&c)); assert(!memcmp(&old,&c,sizeof c));
     char named[256];assert(pso_config_named_path(named,sizeof named,".","Player 1"));assert(!pso_config_named_path(named,sizeof named,".","../unsafe"));
@@ -15,8 +15,18 @@ int main(int argc,char **argv){
     assert(profile.frame_style==2&&profile.frame_shadow_depth==48&&profile.frame_shadow==75);
     assert(profile.fx.breathing==80);
     assert(pso_config_load_path(argv[1],&profile));
-    assert(profile.frame_style==0&&profile.frame_shadow==0&&profile.frame_shadow_depth==0);
+    assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
+    assert(profile.gradient==80&&profile.radius==22);
     assert(profile.frame_width==6&&profile.frame_highlight==100);
+    /* V2 migration: derive a legacy fixture from the canonical V3 fields. */
+    FILE *source=fopen(argv[1],"r"),*legacy=fopen("legacy-v2-test.conf","w");
+    assert(source&&legacy);char line[128];assert(fgets(line,sizeof line,source));
+    assert(fputs("PSO_RETRO_PRESET_V2\n",legacy)>=0);
+    while(fgets(line,sizeof line,source)&&strncmp(line,"frame_",6)!=0)assert(fputs(line,legacy)>=0);
+    assert(fclose(source)==0&&fclose(legacy)==0);
+    assert(pso_config_load_path("legacy-v2-test.conf",&profile));
+    assert(profile.frame_style==0&&profile.frame_width==6&&profile.frame_shadow_depth==0&&profile.frame_shadow==0&&profile.frame_highlight==100);
+    assert(remove("legacy-v2-test.conf")==0);
     c.frame_width=99;assert(!pso_config_save_path("invalid-frame.conf",&c));
     return 0;
 }

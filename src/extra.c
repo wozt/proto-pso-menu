@@ -56,6 +56,22 @@ SDL_Color pso_hsv_to_rgb(int h,int s,int v,Uint8 alpha){h=(h%360+360)%360;double
 bool pso_color_parse_hex(const char *text,SDL_Color *out){if(!text||!out)return false;if(*text=='#')++text;size_t n=strlen(text);if(n!=6&&n!=8)return false;unsigned value=0;for(size_t i=0;i<n;i++){unsigned char c=text[i];int digit=c>='0'&&c<='9'?c-'0':c>='a'&&c<='f'?c-'a'+10:c>='A'&&c<='F'?c-'A'+10:-1;if(digit<0)return false;value=(value<<4)|(unsigned)digit;}if(n==6)value=(value<<8)|255;*out=(SDL_Color){value>>24,value>>16,value>>8,value};return true;}
 bool pso_color_picker(Pso *p,SDL_Rect r,SDL_Color *c,bool hsv){if(!p||!c||r.w<280||r.h<180)return false;int x=c->r,y=c->g,z=c->b,a=c->a;if(hsv)pso_rgb_to_hsv(*c,&x,&y,&z);int rh=(r.h-40)/4;bool changed=false;changed|=pso_slider(p,(SDL_Rect){r.x,r.y,r.w,rh},hsv?"Hue":"Red",&x,0,hsv?359:255);changed|=pso_slider(p,(SDL_Rect){r.x,r.y+rh,r.w,rh},hsv?"Saturation":"Green",&y,0,hsv?100:255);changed|=pso_slider(p,(SDL_Rect){r.x,r.y+2*rh,r.w,rh},hsv?"Value":"Blue",&z,0,hsv?100:255);changed|=pso_slider(p,(SDL_Rect){r.x,r.y+3*rh,r.w,rh},"Alpha",&a,0,255);if(changed)*c=hsv?pso_hsv_to_rgb(x,y,z,(Uint8)a):(SDL_Color){x,y,z,a};char hex[16];snprintf(hex,sizeof hex,"#%02X%02X%02X%02X",c->r,c->g,c->b,c->a);pso_fill(p,(SDL_Rect){r.x,r.y+4*rh,90,36},*c);pso_text(p,r.x+104,r.y+4*rh,hex);return changed;}
 void pso_graph(Pso *p,SDL_Rect r,const float *s,int n,float lo,float hi,bool bars,SDL_Color c){if(!p||!s||n<1||r.w<8||r.h<8||!isfinite(lo)||!isfinite(hi)||hi<=lo)return;pso_fill(p,r,p->theme.track);for(int i=1;i<4;i++){int y=r.y+r.h*i/4;line(p,r.x,y,r.x+r.w-1,y,p->theme.inner);}int prevx=r.x,prevy=r.y+r.h-1;for(int i=0;i<n;i++){int x=r.x+(int)((long long)i*(r.w-1)/(n>1?n-1:1)),y=r.y+r.h-1-(int)(fraction((s[i]-lo)/(hi-lo))*(r.h-1));if(bars){int bx=r.x+(int)((long long)i*r.w/n),bw=(int)((long long)(i+1)*r.w/n)-(bx-r.x);if(bw>0)pso_fill(p,(SDL_Rect){bx,y,bw>2?bw-1:bw,r.y+r.h-y},c);}else if(i)line(p,prevx,prevy,x,y,c);else line(p,x,y,x,y,c);prevx=x;prevy=y;}}
+int pso_histogram_bins(const float *samples,int count,float lo,float hi,int *bins,int bin_count){
+ if(!bins||bin_count<1||bin_count>256)return 0;
+ for(int i=0;i<bin_count;i++)bins[i]=0;
+ if(!samples||count<1||!isfinite(lo)||!isfinite(hi)||hi<=lo)return 0;
+ int accepted=0;double range=(double)hi-lo;
+ for(int i=0;i<count;i++){float v=samples[i];if(!isfinite(v)||v<lo||v>hi)continue;
+  int bin=(int)(((double)v-lo)/range*bin_count);if(bin>=bin_count)bin=bin_count-1;
+  ++bins[bin];++accepted;}
+ return accepted;
+}
+void pso_histogram(Pso *p,SDL_Rect r,const float *samples,int count,float lo,float hi,int bin_count,SDL_Color color){
+ if(!p||r.w<8||r.h<8||bin_count<1||bin_count>256)return;
+ int bins[256];float values[256];pso_histogram_bins(samples,count,lo,hi,bins,bin_count);
+ int peak=1;for(int i=0;i<bin_count;i++){values[i]=(float)bins[i];if(bins[i]>peak)peak=bins[i];}
+ pso_graph(p,r,values,bin_count,0,(float)peak,true,color);
+}
 void pso_gauge(Pso *p,SDL_Rect r,float value,SDL_Color c){if(!p||r.w<20||r.h<20)return;value=fraction(value);int radius=(r.w<r.h?r.w:r.h)/2-5,cx=r.x+r.w/2,cy=r.y+r.h/2;for(int i=0;i<=60;i++){double a=(135+i*4.5)*3.141592653589793/180.;int x=cx+(int)(cos(a)*radius),y=cy+(int)(sin(a)*radius);line(p,x,y,cx+(int)(cos(a)*(radius-8)),cy+(int)(sin(a)*(radius-8)),i<=value*60?c:p->theme.inner);}char text[20];snprintf(text,sizeof text,"%d%%",(int)(value*100));pso_text_aligned(p,r,text,PSO_TEXT_CENTER);}
 void pso_vu_meter(Pso *p,SDL_Rect r,float value){if(!p||r.w<20||r.h<4)return;value=fraction(value);for(int i=0;i<20;i++){int x=r.x+i*r.w/20,w=(i+1)*r.w/20-i*r.w/20;SDL_Color c=i<14?(SDL_Color){80,210,120,255}:i<18?(SDL_Color){240,210,70,255}:(SDL_Color){240,80,65,255};pso_fill(p,(SDL_Rect){x,r.y,w>2?w-2:w,r.h},i<value*20?c:p->theme.track);}}
 bool pso_message(Pso *p,SDL_Rect r,const char *title,const char *message){if(!p||r.h<160||r.w<180)return false;pso_panel_variant(p,r,title,true);pso_text_wrapped(p,(SDL_Rect){r.x+28,r.y+86,r.w-56,r.h-158},message,TTF_FontHeight(p->font)+4,3);bool close=pso_button(p,(SDL_Rect){r.x+28,r.y+r.h-60,r.w-56,44},"OK")||pso_back(p);if(close)p->actions&=~(1u<<PSO_BACK);return close;}

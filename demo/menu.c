@@ -283,10 +283,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 s->frame_style=PSO_FRAME_DARK;s->frame_width=12;s->frame_shadow_depth=26;
                 s->frame_shadow=85;s->frame_highlight=80;s->radius=18;
             }
-            if(pso_button(p,row(&layout),"Reset frame")) {
-                s->radius=24;s->gradient=100;s->frame_style=PSO_FRAME_DOUBLE_CYAN;
-                s->frame_width=6;s->frame_shadow_depth=0;s->frame_shadow=0;s->frame_highlight=100;
-            }
+            if(pso_button(p,row(&layout),"Reset frame")) demo_reset_frame(s);
             RETURN();
             inspector(p,"FRAME PREVIEW");
             pso_panel_styled(p,(SDL_Rect){1310,390,532,220},NULL,
@@ -525,10 +522,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             inspector(p,"COLOR PREVIEW");pso_bar(p,(SDL_Rect){1310,400,532,100},1,s->preview_color);
             break;
         case EXTRA_GRAPHS: {
-            static const char *const graph_modes[]={"Line graph","Bar graph / histogram"};
-            pso_slider(p,row(&layout),"Level",&s->gallery_level,0,100);pso_choice(p,row(&layout),"Graph",graph_modes,2,&s->graph_mode);RETURN();
+            static const char *const graph_modes[]={"Line graph","Bar graph","Histogram"};
+            pso_slider(p,row(&layout),"Level",&s->gallery_level,0,100);pso_choice(p,row(&layout),"Graph",graph_modes,3,&s->graph_mode);RETURN();
             float samples[32];for(int i=0;i<32;i++)samples[i]=(float)s->gallery_level*(float)(i%9+2)/10.f;
-            pso_graph(p,(SDL_Rect){800,320,460,220},samples,32,0,100,s->graph_mode!=0,s->preview_color);
+            if(s->graph_mode==2)pso_histogram(p,(SDL_Rect){800,320,460,220},samples,32,0,100,10,s->preview_color);
+            else pso_graph(p,(SDL_Rect){800,320,460,220},samples,32,0,100,s->graph_mode!=0,s->preview_color);
             pso_gauge(p,(SDL_Rect){800,550,230,230},s->gallery_level/100.f,s->preview_color);pso_vu_meter(p,(SDL_Rect){800,796,460,32},s->gallery_level/100.f);
             break;
         }

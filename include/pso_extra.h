@@ -21,6 +21,9 @@ SDL_Color pso_hsv_to_rgb(int h, int s, int v, Uint8 alpha);
 bool pso_color_picker(Pso *p, SDL_Rect r, SDL_Color *color, bool hsv);
 bool pso_color_parse_hex(const char *text, SDL_Color *out);
 void pso_graph(Pso *p, SDL_Rect r, const float *samples, int count, float lo, float hi, bool bars, SDL_Color color);
+/* Histogram of finite samples within the inclusive [lo,hi] range. */
+int pso_histogram_bins(const float *samples,int count,float lo,float hi,int *bins,int bin_count);
+void pso_histogram(Pso *p,SDL_Rect r,const float *samples,int count,float lo,float hi,int bin_count,SDL_Color color);
 void pso_gauge(Pso *p, SDL_Rect r, float fraction, SDL_Color color);
 void pso_vu_meter(Pso *p, SDL_Rect r, float fraction);
 /* Modal helpers must be drawn instead of the host's interactive background. */

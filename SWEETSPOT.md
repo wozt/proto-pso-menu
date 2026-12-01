@@ -1,17 +1,18 @@
 # PSO Menu — canonical Sweet Spot
 
 `presets/sweetspot.conf` is the factory visual preset. Its Git blob SHA-1 is
-`4c68c21247c19b8515d5d0989f2977f71e1f5e90`; automated tests reject changes
-to it. It is the only factory source of these values. A saved V2 configuration
-takes priority at startup, followed by compatible V1; the demo then loads this
-file without writing or migrating either user file.
+`8a0d27079ddc4d03425f4e680bfd9d53534cfbe8`; automated tests reject changes
+to it. It is the only factory source of these values. The active named profile takes priority at startup (V3, or compatible V1/V2).
+If no valid saved configuration is available, the demo uses this factory file.
+Restore Sweet Spot does not overwrite the user profile until explicitly saved.
 
 The following transcription is documentation only. Restore Sweet Spot reloads
 the complete file, including panel, profile and Cool Retro FX settings.
 
 | Area | Values |
 |---|---|
-| Panel | opacity 88; RGB 5, 38, 47; thickness 3; gap 100; contrast 34; gradient 100; radius 24 |
+| Panel | opacity 88; RGB 5, 38, 47; thickness 3; gap 100; contrast 34; gradient 80; radius 22 |
+| Frame | double cyan (0); thickness 6; shadow depth 48; inner shadow 75%; highlight 100% |
 | Base CRT | scan 20; mask 10; UI jitter 22; CRT enabled; Tunable profile enabled; grid disabled |
 | Tunable Dogway | cross 80; frequency 95; softness 25; virtual lines 120; sharpness 40; warp X 276; warp Y 414; vignette 100; corner 1; gamma 130; phosphor 0; compensation 60; flicker 2 |
 | Host display | pattern 1; brightness 70 |

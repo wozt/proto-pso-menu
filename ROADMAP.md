@@ -114,3 +114,9 @@ See [implementation and limitations](docs/PATCH_0930.md). New editor, advanced
 widgets, file browser and gallery source are present, with regression tests.
 Keep the corresponding acceptance boxes open until the native and Legacy
 builds, test suites and interactive checks have run successfully.
+
+## Patch 0937 — canonical V3 and histogram
+
+- User-supplied V3 is the factory preset; factory reset restores frame and shadow settings.
+- Histogram binning and gallery mode added; native SDL validation pending.
+- General modal capture, transactional dialogs, context menus and focus reveal remain open.
