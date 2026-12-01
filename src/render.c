@@ -18,8 +18,7 @@ void pso_panel(Pso *p,SDL_Rect r,const char *title){
  int k=24;
  for(int y=0;y<r.h;y++){
   int cut=inset(y,r.h,k);float f=1.f-(float)y/r.h;float light=.72f+.72f*f;
-  if(y%4==0)light*=1.f-.48f*p->crt.scanlines;
-  light*=1.f-.12f*p->crt.flicker*(1.f+(float)sin(p->time*11));
+  if(y%4==0)light*=.82f; /* fixed PSO material texture, not CRT */
   SDL_Color c=p->theme.fill;c.r=(Uint8)(c.r*light>255?255:c.r*light);c.g=(Uint8)(c.g*light>255?255:c.g*light);c.b=(Uint8)(c.b*light>255?255:c.b*light);
   pso_fill(p,(SDL_Rect){r.x+cut,r.y+y,r.w-2*cut,1},c);
  }
