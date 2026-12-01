@@ -34,12 +34,12 @@ typedef struct {
     PsoCyberSettings cyber;
 } PsoConfig;
 
-/* Reads V6, or compatible V1-V5 files with default missing settings. The output is not
+/* Reads V7, or compatible V1-V6 files with default missing settings. The output is not
  * modified on failure.  Factory settings must be read from the installed
  * sweetspot.conf; this prevents a second, drifting copy of its values. */
 bool pso_config_load_path(const char *path, PsoConfig *out);
 bool pso_config_load_factory(const char *asset_directory, PsoConfig *out);
-/* Writes V6 through path.tmp and renames it only after close succeeds. */
+/* Writes V7 through path.tmp and renames it only after close succeeds. */
 bool pso_config_save_path(const char *path, const PsoConfig *config);
 /* A profile name is ASCII letters/digits plus '-', '_' or space. The caller
  * owns the profile directory; no directory is created by these helpers. */
