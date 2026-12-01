@@ -1,7 +1,7 @@
 # PSO Menu — canonical Sweet Spot
 
 `presets/sweetspot.conf` is the factory visual preset. Its Git blob SHA-1 is
-`8a0d27079ddc4d03425f4e680bfd9d53534cfbe8`; automated tests reject changes
+`5637f20e9e92ccbc3001823c6a97a6ef929007b9`; automated tests reject changes
 to it. It is the only factory source of these values. The active named profile takes priority at startup (V3, or compatible V1/V2).
 If no valid saved configuration is available, the demo uses this factory file.
 Restore Sweet Spot does not overwrite the user profile until explicitly saved.
@@ -21,7 +21,7 @@ the complete file, including panel, profile and Cool Retro FX settings.
 | Sync / colour | sync 10; sync rate 50; sync displacement 4 px; RGB separation 15; RGB X 9; RGB Y 9; bleed 30 |
 | Signal jitter | jitter 100; displacement 3 px; duration 20 ms; rate 30 |
 | Glass / raster | flicker 2; flicker rate 15; ambient 0; reflection 0; reflection size 5; extra mask 0; mask type 0; mask pitch 2; interlace 100 |
-| Instability | roll 0; roll speed 1; beam breathing 80; dropout 2; dropout rate 50; quality divisor 4 |
+| Instability | roll 0; roll speed 1; beam breathing 5; dropout 2; dropout rate 50; quality divisor 4 |
 
 The original Dogway shader, tunable shader, multipass implementation, panel
 material and all parameter semantics are preserved. No compatibility or target
