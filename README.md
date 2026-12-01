@@ -49,8 +49,18 @@ pso_end(ui);
 /* Host presents; destroy ui before renderer. */
 ```
 
-`psomenu.h` is the umbrella header. `pso_config.h` supplies validated V1/V2
+`psomenu.h` is the umbrella header. `pso_config.h` supplies validated V1-V5
 configuration I/O and atomic saves; `pso_input.h` adapts keyboard, controller,
 mouse, wheel and touch events; `pso_layout.h` supplies reusable box/grid/overlay
 geometry. See [integration guidance](docs/INTEGRATION.md),
 [backend notes](docs/GLES_CRT.md), and [the audit](docs/AUDIT.md).
+
+## External examples
+
+Meson builds three small standalone consumers alongside the demo:
+`pso-minimal-example`, `pso-legacy-overlay-example`, and `pso-gles-example`.
+Their sources in `examples/` show the ownership boundary, Legacy UI-only CRT
+composition, and optional GLES fallback respectively. The first two run in the
+headless test suite; the GLES sample is compile-checked because a real GLES
+context is environment-dependent. Set `PSO_FONT` to a valid TTF file when
+running either SDL example.

@@ -50,7 +50,7 @@ space. The host should perform high-DPI/letterbox coordinate conversion before
 submitting input.
 
 For persisted visual settings, load the bundled factory preset with
-`pso_config_load_factory(asset_dir, &config)`, then try a user V2 path and V1
+`pso_config_load_factory(asset_dir, &config)`, then try a user V5 path and V1
 path in priority order. `pso_config_load_path` leaves its output unchanged on
 invalid input and `pso_config_save_path` uses `path.tmp` plus rename. Keep host
 application settings outside `PsoConfig`.
