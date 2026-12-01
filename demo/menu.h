@@ -29,6 +29,9 @@ typedef struct {
     bool color_hsv, directory_mode, file_browser_ready;
     double progress_start;
     int dialog_kind;
+    PsoInput *input_adapter;
+    int binding_action; bool binding_capture;
+    const char *binding_status;
     PsoModal modal;
     PsoTextEntry dialog_entry;
     PsoTextBuffer dialog_buffer;

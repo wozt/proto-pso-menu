@@ -8,6 +8,7 @@ struct Pso {
  PsoFrameMaterial frame_material; bool frame_material_set;
  double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open, pointer_capture, scope_start; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click,pointer_down,pointer_hover_valid,enabled,input_clip_enabled; SDL_Rect input_clip, rects[128], previous_rects[128]; PsoWidgetId next_widget_id, focused_id, ids[128], previous_ids[128]; PsoFocusScope *scope; bool focusable[128],previous_focusable[128]; unsigned nav_axes[128],previous_nav_axes[128]; int wheel, wheel_x, wheel_y;
  struct { PsoModal *owner; unsigned actions; int wheel; bool click, down, pending, hover; bool foreground, restore; int saved_focus; PsoWidgetId saved_id; } modal;
+ bool focus_navigated;
  SDL_Color old_color; SDL_BlendMode old_blend;
  struct { bool pending; SDL_Rect rect; const char *const *items; int count, selected; } popup;
  struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;

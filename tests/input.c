@@ -12,5 +12,8 @@ int main(void){
     e.type=SDL_CONTROLLERDEVICEADDED;assert(pso_input_handle_event(&input,&e,0,0)==PSO_INPUT_CONTROLLER_ADDED);
     e.type=SDL_MOUSEWHEEL;e.wheel.y=2;assert(pso_input_event(&input,&e,10,20));assert(input.wheel==2);
     e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;assert(pso_input_event(&input,&e,10,20));assert(input.pointer_click&&input.pointer_valid);
+    assert(!pso_input_rebind(&input,PSO_UP,SDLK_DOWN));assert(pso_input_rebind(&input,PSO_UP,SDLK_w));
+    assert(pso_input_binding(&input.bindings,PSO_UP)==SDLK_w);assert(!input.held);
+    e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_RIGHT;assert(!pso_input_event(&input,&e,10,20));assert(!input.pointer_click);
     return 0;
 }

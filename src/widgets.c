@@ -101,13 +101,17 @@ bool pso_scroll_view_begin(Pso *p,PsoScrollView *view,SDL_Rect viewport,int cont
  if(p->enabled&&p->wheel&&hit(p,viewport,p->wheel_x,p->wheel_y)){pso_scroll_by(&view->scroll,-p->wheel*48);p->wheel=0;}
  if(p->enabled&&p->pointer_click&&hit(p,view->bar,p->pointer_x,p->pointer_y)){view->dragging=true;p->pointer_click=false;}
  if(view->dragging){int maximum=pso_scroll_maximum(&view->scroll);int thumb=content_height?view->bar.h*viewport.h/content_height:view->bar.h;if(thumb<12)thumb=12;if(thumb>view->bar.h)thumb=view->bar.h;int range=view->bar.h-thumb;if(maximum&&range){int position=p->pointer_y-view->bar.y-thumb/2;if(position<0)position=0;if(position>range)position=range;view->scroll.offset=(int)((long long)position*maximum/range);}if(!p->pointer_down&&!p->pointer_click)view->dragging=false;}
+ if(view->follow_focus&&p->focus_navigated&&!view->dragging&&p->focus>=view->first_widget&&p->focus<view->last_widget&&p->focus<p->previous_count){
+  SDL_Rect target=p->previous_rects[p->focus];pso_scroll_reveal(&view->scroll,target.y-viewport.y+view->previous_offset,target.h);
+ }
+ view->first_widget=p->count;view->previous_offset=view->scroll.offset;
  view->content=pso_scroll_content_rect(viewport,&view->scroll,false);if(content)*content=view->content;
  view->had_clip=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,&view->old_clip);SDL_Rect clip={viewport.x+p->dx,viewport.y,viewport.w,viewport.h};if(view->had_clip&&!SDL_IntersectRect(&view->old_clip,&clip,&clip))clip=(SDL_Rect){0,0,0,0};SDL_RenderSetClipRect(p->r,&clip);
- view->had_input_clip=p->input_clip_enabled;view->old_input_clip=p->input_clip;p->input_clip_enabled=true;p->input_clip=clip;view->active=true;return true;
+ view->had_input_clip=p->input_clip_enabled;view->old_input_clip=p->input_clip;if(view->had_input_clip&&!SDL_IntersectRect(&view->old_input_clip,&clip,&clip))clip=(SDL_Rect){0,0,0,0};p->input_clip_enabled=true;p->input_clip=clip;view->active=true;return true;
 }
 void pso_scroll_view_end(Pso *p,PsoScrollView *view){
  if(!p||!view||!view->active)return;
- SDL_RenderSetClipRect(p->r,view->had_clip?&view->old_clip:NULL);p->input_clip_enabled=view->had_input_clip;p->input_clip=view->old_input_clip;view->active=false;pso_scrollbar(p,view->bar,view->scroll.offset,view->scroll.viewport_extent,view->scroll.content_extent);
+ SDL_RenderSetClipRect(p->r,view->had_clip?&view->old_clip:NULL);p->input_clip_enabled=view->had_input_clip;p->input_clip=view->old_input_clip;view->active=false;view->last_widget=p->count;pso_scrollbar(p,view->bar,view->scroll.offset,view->scroll.viewport_extent,view->scroll.content_extent);
 }
 void pso_text_entry_init(PsoTextEntry *entry,bool password){if(entry)*entry=(PsoTextEntry){.password=password};}
 bool pso_text_entry_event(PsoTextEntry *entry,PsoTextBuffer *buffer,const SDL_Event *event,PsoTextValidator validator,void *userdata)

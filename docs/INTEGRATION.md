@@ -83,3 +83,11 @@ and call `pso_modal_end(ui,&state,close)` before `pso_end`. Initialize state to 
 One modal per context; no nested modal stack. Host routes text events exclusively
 to the active draft entry. Text/color drafts are caller-owned; commit only on 1.
 The context menu is explicitly opened by the host (e.g. right click or remote key).
+
+### Layout and input (0939)
+Set `view.follow_focus=true` after scroll-view initialization to reveal the
+previously measured focused rectangle on directional navigation. Wheel scrolling
+is not forced back to the focused control. `pso_responsive_columns` calculates
+an adaptive grid column count from width and minimum cell size. The demo retains
+its 1920x1080 logical canvas. `pso_input_rebind` remaps keyboard/remote keycodes
+and clears held input; the demo editor is session-only and excludes F1–F4.

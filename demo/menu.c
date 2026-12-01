@@ -8,13 +8,14 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
 static const PageInfo pages[PAGE_COUNT] = {
+    [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 6},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 4},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 5},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -66,7 +67,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     s->frame_width=6;s->frame_highlight=100;
     pso_nav_init(&s->nav, MAIN);
     pso_focus_scope_init(&s->gallery_focus);
-    pso_scroll_view_init(&s->layout_scroll);
+    pso_scroll_view_init(&s->layout_scroll);s->layout_scroll.follow_focus=true;
     SDL_strlcpy(s->text_storage,"PSO Hunter",sizeof s->text_storage);
     pso_text_buffer_init(&s->text_buffer,s->text_storage,sizeof s->text_storage,64);
     pso_text_entry_init(&s->text_entry,false);
@@ -236,7 +237,18 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_choice(p,row(&layout),"Pattern",patterns,3,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
             pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
+            OPEN("Remote bindings",INPUT_BINDINGS);
             RETURN();
+            break;
+        }
+        case INPUT_BINDINGS: {
+            static const char *const actions[]={"Up","Down","Left","Right","Accept","Back"};
+            pso_choice(p,row(&layout),"Action",actions,6,&s->binding_action);
+            if(pso_button(p,row(&layout),s->binding_capture?"Press a key (F4 cancels)":"Capture key")&&s->input_adapter)s->binding_capture=true;
+            if(pso_button(p,row(&layout),"Reset bindings")&&s->input_adapter){pso_input_init(s->input_adapter,NULL);s->binding_capture=false;s->binding_status="Defaults restored";}
+            RETURN();inspector(p,"CURRENT BINDING");
+            if(s->input_adapter)pso_key_value(p,(SDL_Rect){1310,392,532,48},actions[s->binding_action],SDL_GetKeyName(pso_input_binding(&s->input_adapter->bindings,(PsoAction)s->binding_action)));
+            pso_text_ellipsis(p,(SDL_Rect){1310,454,532,48},s->binding_status?s->binding_status:"Session only",PSO_TEXT_LEFT);
             break;
         }
         case APPEARANCE:
@@ -513,7 +525,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             SDL_Rect area={800,320,460,520};pso_panel(p,area,NULL);area=(SDL_Rect){814,340,432,482};
             if(s->data_page==0)pso_table(p,area,headers,3,cells,10,&s->data_table);
             if(s->data_page==1)pso_tree(p,area,s->tree_nodes,7,&s->data_tree);
-            if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=s->gallery_image;pso_icon_grid(p,area,icons,textures,8,2,&s->data_grid);}
+            if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=s->gallery_image;pso_icon_grid(p,area,icons,textures,8,pso_responsive_columns(area.w,180,8,4),&s->data_grid);}
             if(s->data_page==3)pso_log_view(p,area,logs,13,&s->log_scroll);
             if(s->data_page==4){static const char *const sections[]={"Display","Audio","System"};pso_accordion(p,(SDL_Rect){area.x,area.y,area.w,174},sections,3,&s->accordion);if(s->accordion>=0)pso_text_wrapped(p,(SDL_Rect){area.x+16,area.y+190,area.w-32,180},sections[s->accordion],30,4);}
             inspector(p,"DATA PREVIEW");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Select rows with left/right and Enter. Mouse and wheel also work. Tree branches expand on activation.",26,5);

@@ -31,6 +31,7 @@ typedef struct {
     SDL_Rect viewport, content, bar, old_clip, old_input_clip;
     SDL_bool had_clip;
     bool had_input_clip, active, dragging;
+    bool follow_focus; int first_widget, last_widget, previous_offset;
 } PsoScrollView;
 
 /* Calculates an equal-sized child rectangle from its index. */
@@ -48,6 +49,10 @@ void pso_scroll_init(PsoScroll *scroll, int content_extent);
 void pso_scroll_viewport(PsoScroll *scroll, int viewport_extent);
 int pso_scroll_maximum(const PsoScroll *scroll);
 void pso_scroll_by(PsoScroll *scroll, int amount);
+/* Bring a content-relative vertical interval into view. */
+void pso_scroll_reveal(PsoScroll *scroll,int start,int extent);
+/* Responsive column count given available width, minimum cell and gap. */
+int pso_responsive_columns(int width,int minimum,int gap,int maximum);
 SDL_Rect pso_scroll_content_rect(SDL_Rect viewport, const PsoScroll *scroll, bool horizontal);
 
 #ifdef __cplusplus

@@ -120,3 +120,11 @@ builds, test suites and interactive checks have run successfully.
 - User-supplied V3 is the factory preset; factory reset restores frame and shadow settings.
 - Histogram binning and gallery mode added; native SDL validation pending.
 - General modal capture, transactional dialogs, context menus and focus reveal remain open.
+
+## Patches 0938–0939 — implementation pending native validation
+- Single foreground modal, focus restoration, transactional text/color drafts,
+  explicit context menu and framed graph gallery.
+- Opt-in scroll focus reveal, nested pointer clip intersection, responsive column
+  helper and session-only keyboard/remote key binding editor.
+- Still open: nested modal stack, virtual keyboard in modal drafts, arbitrary
+  canvas reflow, controller-button remapping/persistence and exhaustive tests.

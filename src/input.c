@@ -49,6 +49,7 @@ PsoInputEvent pso_input_handle_event(PsoInput *input, const SDL_Event *e, int x,
     else if(e->type==SDL_CONTROLLERDEVICEADDED)return PSO_INPUT_CONTROLLER_ADDED;
     else if(e->type==SDL_CONTROLLERDEVICEREMOVED){input->controller_button_held=0;input->controller_axis_held=0;input->held=input->keyboard_held;return PSO_INPUT_CONTROLLER_REMOVED;}
     else if(e->type==SDL_MOUSEMOTION||e->type==SDL_FINGERMOTION) { input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true; }
+    else if(e->type==SDL_MOUSEBUTTONDOWN&&e->button.button!=SDL_BUTTON_LEFT)return PSO_INPUT_IGNORED;
     else if(e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_FINGERDOWN) { input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true;input->pointer_click=true; }
     else if(e->type==SDL_MOUSEWHEEL) { int d=e->wheel.y; input->wheel += e->wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-d:d; }
     else return PSO_INPUT_IGNORED;
@@ -64,4 +65,13 @@ void pso_input_apply(PsoInput *input, Pso *ui, Uint32 now) {
     if(input->pointer_valid) pso_pointer(ui,input->pointer_x,input->pointer_y,input->pointer_click);
     if(input->wheel) pso_wheel(ui,input->pointer_x,input->pointer_y,input->wheel);
     input->pointer_click=false; input->wheel=0;
+}
+
+static SDL_Keycode *binding_slot(PsoInputBindings *b,PsoAction a){
+ switch(a){case PSO_UP:return &b->up;case PSO_DOWN:return &b->down;case PSO_LEFT:return &b->left;case PSO_RIGHT:return &b->right;case PSO_OK:return &b->accept;case PSO_BACK:return &b->back;default:return NULL;}
+}
+SDL_Keycode pso_input_binding(const PsoInputBindings *b,PsoAction a){if(!b)return SDLK_UNKNOWN;PsoInputBindings copy=*b;SDL_Keycode *slot=binding_slot(&copy,a);return slot?*slot:SDLK_UNKNOWN;}
+bool pso_input_rebind(PsoInput *input,PsoAction action,SDL_Keycode key){
+ if(!input||key==SDLK_UNKNOWN)return false;PsoInputBindings b=input->bindings;SDL_Keycode *slot=binding_slot(&b,action);if(!slot)return false;
+ int old=action_for_key(&b,key);if(old>=0&&old!=(int)action)return false;*slot=key;pso_input_init(input,&b);return true;
 }

@@ -140,3 +140,15 @@ SDL_Rect pso_scroll_content_rect(SDL_Rect viewport,const PsoScroll *scroll,bool 
     if(horizontal)return (SDL_Rect){viewport.x-scroll->offset,viewport.y,scroll->content_extent,viewport.h};
     return (SDL_Rect){viewport.x,viewport.y-scroll->offset,viewport.w,scroll->content_extent};
 }
+
+void pso_scroll_reveal(PsoScroll *s,int start,int extent){
+ if(!s||extent<=0||s->viewport_extent<=0)return;
+ long long target=s->offset;
+ if(start<s->offset||extent>s->viewport_extent)target=start;
+ else if((long long)start+extent>(long long)s->offset+s->viewport_extent)target=(long long)start+extent-s->viewport_extent;
+ int max=pso_scroll_maximum(s);s->offset=target<0?0:target>max?max:(int)target;
+}
+int pso_responsive_columns(int width,int minimum,int gap,int maximum){
+ if(width<=0||minimum<=0||gap<0||maximum<1)return 0;
+ long long n=((long long)width+gap)/((long long)minimum+gap);return n<1?1:n>maximum?maximum:(int)n;
+}

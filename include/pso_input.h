@@ -30,6 +30,9 @@ typedef struct {
 } PsoInput;
 
 void pso_input_defaults(PsoInputBindings *out);
+SDL_Keycode pso_input_binding(const PsoInputBindings *bindings,PsoAction action);
+/* Reject duplicate/unknown keys; clears held state on successful remap. */
+bool pso_input_rebind(PsoInput *input,PsoAction action,SDL_Keycode key);
 void pso_input_init(PsoInput *input, const PsoInputBindings *bindings);
 /* Like pso_input_event, but retains controller hotplug information for hosts
  * that own SDL_GameController open/close operations. */

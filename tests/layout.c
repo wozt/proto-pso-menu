@@ -32,5 +32,8 @@ int main(void){
     pso_scroll_by(&scroll,999);assert(scroll.offset==300);pso_scroll_by(&scroll,-999);assert(scroll.offset==0);
     r=pso_scroll_content_rect((SDL_Rect){20,30,80,100},&scroll,false);
     assert(r.x==20&&r.y==30&&r.w==80&&r.h==400);
+    pso_scroll_reveal(&scroll,180,30);assert(scroll.offset==110);
+    pso_scroll_reveal(&scroll,20,30);assert(scroll.offset==20);
+    assert(pso_responsive_columns(432,180,8,4)==2);assert(pso_responsive_columns(160,180,8,4)==1);
     return 0;
 }

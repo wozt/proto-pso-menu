@@ -136,7 +136,7 @@ int main(int argc, char **argv)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
     DemoMenu s;
-    demo_menu_init(&s,gl!=NULL||legacy);
+    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
     demo_menu_set_gallery_image(&s,gallery_image);
@@ -173,6 +173,13 @@ int main(int argc, char **argv)
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type==SDL_QUIT) s.run=false;
+            else if(s.visible&&s.binding_capture&&e.type==SDL_KEYDOWN&&!e.key.repeat){
+                SDL_Keycode key=e.key.keysym.sym;
+                if(key==SDLK_F4)s.binding_status="Capture cancelled";
+                else if(key==SDLK_F1||key==SDLK_F2||key==SDLK_F3)s.binding_status="Reserved application key";
+                else s.binding_status=pso_input_rebind(&input,(PsoAction)s.binding_action,key)?"Binding updated":"Key already assigned or invalid";
+                s.binding_capture=false;PsoInputBindings bindings=input.bindings;pso_input_init(&input,&bindings);
+            }
             else if (s.visible && demo_menu_text_event(&s,&e)) {
                 /* Text fields consume committed text, IME composition and
                  * conventional editing keys before they reach navigation. */

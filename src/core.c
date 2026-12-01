@@ -30,7 +30,7 @@ void pso_register_widget(Pso *p,int id,SDL_Rect rect){
  if(!p||id<0||id>=128)return;
  PsoWidgetId stable=p->next_widget_id?p->next_widget_id:(PsoWidgetId)(id+1);p->next_widget_id=0;p->ids[id]=stable;p->rects[id]=rect;
  if(p->modal.owner&&!p->modal.foreground)return;
- if(p->focused_id&&stable==p->focused_id)p->focus=id;
+ if(p->enabled&&p->focused_id&&stable==p->focused_id)p->focus=id;
  if(!p->focused_id&&p->scope&&p->scope->focused_id&&stable==p->scope->focused_id)p->focus=id;
 }
 void pso_focus_widget(Pso *p,int id){p->focus=id;p->focused_id=id>=0&&id<128?p->ids[id]:0;if(p->scope&&id>=p->scope_start)p->scope->focused_id=p->focused_id;}
@@ -38,6 +38,7 @@ void pso_reserve_navigation(Pso *p,int id,unsigned axes){if(id>=0&&id<128)p->nav
 static unsigned random_u(Pso *p){p->rng=p->rng*1664525u+1013904223u;return p->rng;}
 void pso_begin(Pso *p,double t){
  if(t<p->time||p->next_glitch==0){p->next_glitch=t+8+(random_u(p)%9000)/1000.0; p->glitch_until=0;}
+ p->focus_navigated=false;
  p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->enabled=true;p->input_clip_enabled=false;p->next_widget_id=0;p->scope=NULL;memset(p->focusable,1,sizeof p->focusable);memset(p->ids,0,sizeof p->ids);memset(p->rects,0,sizeof p->rects);memset(p->nav_axes,0,sizeof p->nav_axes);
  if(p->crt.jitter>0){
   if(t>=p->next_glitch){p->glitch_dx=(random_u(p)&0x80000000u)?1:-1; p->glitch_until=t+.025; p->next_glitch=t+3+(random_u(p)%7000)/1000.0+(1-p->crt.jitter)*8;}
@@ -48,7 +49,7 @@ SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->
   int dx=pso_has(p,PSO_RIGHT)?1:pso_has(p,PSO_LEFT)?-1:0,dy=pso_has(p,PSO_DOWN)?1:pso_has(p,PSO_UP)?-1:0;
   int origin=p->focus;if(origin<0||origin>=p->previous_count)origin=0;if(p->previous_nav_axes[origin]&PSO_NAV_HORIZONTAL)dx=0;if(p->previous_nav_axes[origin]&PSO_NAV_VERTICAL)dy=0;SDL_Rect from=p->previous_rects[origin];int fx=from.x+from.w/2,fy=from.y+from.h/2,best=-1,best_score=0;
   if(dx||dy)for(int i=0;i<p->previous_count;i++){if(i==origin||!p->previous_focusable[i])continue;SDL_Rect candidate=p->previous_rects[i];int ax=candidate.x+candidate.w/2-fx,ay=candidate.y+candidate.h/2-fy;int primary=dx?ax*dx:ay*dy,secondary=dx?abs(ay):abs(ax);if(primary<=0)continue;int score=primary*4096+secondary;if(best<0||score<best_score){best=i;best_score=score;}}
-  if(best>=0){p->focus=best;p->focused_id=p->previous_ids[best];p->actions&=~(dx?((1u<<PSO_LEFT)|(1u<<PSO_RIGHT)):((1u<<PSO_UP)|(1u<<PSO_DOWN)));}
+  if(best>=0){p->focus_navigated=true;p->focus=best;p->focused_id=p->previous_ids[best];p->actions&=~(dx?((1u<<PSO_LEFT)|(1u<<PSO_RIGHT)):((1u<<PSO_UP)|(1u<<PSO_DOWN)));}
  }}
 void pso_end(Pso *p){
  if(p->popup.pending)pso_draw_deferred(p);else if(p->open>=0)p->open=-1;
