@@ -37,7 +37,9 @@ completion.
 - [x] Disabled standard controls, directional focus skipping, dropdown
   foreground rendering, slider pointer capture (`src/core.c`, `src/widgets.c`;
   widget regression tests).
-- [ ] Stable widget IDs, focus groups/scopes/restoration, two-dimensional focus.
+- [x] Stable widget IDs, scoped focus restoration and nearest-rectangle
+  directional navigation (`PsoWidgetId`, `PsoFocusScope`; gallery integration
+  and widget regression test).
 - [ ] General modal capture/foreground overlays and clipped capture beyond
   standard scroll-view widgets.
 - [ ] Interactive remote binding editor and dynamic visibility tests.

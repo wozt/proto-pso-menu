@@ -20,26 +20,42 @@ void pso_crt(Pso *p,PsoCrt c){p->crt=(PsoCrt){clamp(c.scanlines),clamp(c.flicker
 void pso_action(Pso *p,PsoAction a){if(a>=PSO_UP&&a<=PSO_BACK){p->actions|=1u<<a;p->pointer_hover_valid=false;}}
 void pso_widget_enabled(Pso *p,bool enabled){if(p)p->enabled=enabled;}
 bool pso_has(Pso *p,PsoAction a){return (p->actions&(1u<<a))!=0;}
-void pso_focus_reset(Pso *p){p->focus=0;p->open=-1;p->previous_count=0;}
+PsoWidgetId pso_widget_id_from_string(const char *name){PsoWidgetId hash=1469598103934665603ULL;if(!name)return 0;for(;*name;++name){hash^=(unsigned char)*name;hash*=1099511628211ULL;}return hash?hash:1;}
+void pso_next_widget_id(Pso *p,PsoWidgetId id){if(p)p->next_widget_id=id;}
+void pso_focus_scope_init(PsoFocusScope *scope){if(scope)scope->focused_id=0;}
+void pso_focus_scope_begin(Pso *p,PsoFocusScope *scope){if(!p)return;p->scope=scope;p->scope_start=p->count;}
+void pso_focus_scope_end(Pso *p,PsoFocusScope *scope){if(!p||p->scope!=scope)return;if(scope&&p->focus>=p->scope_start&&p->focus<p->count)scope->focused_id=p->ids[p->focus];p->scope=NULL;}
+void pso_focus_reset(Pso *p){p->focus=0;p->focused_id=0;p->open=-1;p->previous_count=0;}
+void pso_register_widget(Pso *p,int id,SDL_Rect rect){
+ if(!p||id<0||id>=128)return;
+ PsoWidgetId stable=p->next_widget_id?p->next_widget_id:(PsoWidgetId)(id+1);p->next_widget_id=0;p->ids[id]=stable;p->rects[id]=rect;
+ if(p->focused_id&&stable==p->focused_id)p->focus=id;
+ if(p->scope&&p->scope->focused_id&&stable==p->scope->focused_id)p->focus=id;
+}
 static unsigned random_u(Pso *p){p->rng=p->rng*1664525u+1013904223u;return p->rng;}
 void pso_begin(Pso *p,double t){
  if(t<p->time||p->next_glitch==0){p->next_glitch=t+8+(random_u(p)%9000)/1000.0; p->glitch_until=0;}
- p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->enabled=true;p->input_clip_enabled=false;memset(p->focusable,1,sizeof p->focusable);
+ p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->enabled=true;p->input_clip_enabled=false;p->next_widget_id=0;p->scope=NULL;memset(p->focusable,1,sizeof p->focusable);
  if(p->crt.jitter>0){
   if(t>=p->next_glitch){p->glitch_dx=(random_u(p)&0x80000000u)?1:-1; p->glitch_until=t+.025; p->next_glitch=t+3+(random_u(p)%7000)/1000.0+(1-p->crt.jitter)*8;}
   if(t<p->glitch_until)p->dx=p->glitch_dx;
  }else{p->glitch_until=0;p->next_glitch=t+5;}
 SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->old_color.a);SDL_GetRenderDrawBlendMode(p->r,&p->old_blend);SDL_SetRenderDrawBlendMode(p->r,SDL_BLENDMODE_BLEND);
- if(p->open<0&&p->previous_count>0){int direction=pso_has(p,PSO_DOWN)?1:pso_has(p,PSO_UP)?-1:0;if(direction)for(int i=0;i<p->previous_count;i++){p->focus=(p->focus+p->previous_count+direction)%p->previous_count;if(p->previous_focusable[p->focus])break;}}}
+ if(p->open<0&&p->previous_count>0){
+  int dx=pso_has(p,PSO_RIGHT)?1:pso_has(p,PSO_LEFT)?-1:0,dy=pso_has(p,PSO_DOWN)?1:pso_has(p,PSO_UP)?-1:0;
+  int origin=p->focus;if(origin<0||origin>=p->previous_count)origin=0;SDL_Rect from=p->previous_rects[origin];int fx=from.x+from.w/2,fy=from.y+from.h/2,best=-1,best_score=0;
+  if(dx||dy)for(int i=0;i<p->previous_count;i++){if(i==origin||!p->previous_focusable[i])continue;SDL_Rect candidate=p->previous_rects[i];int ax=candidate.x+candidate.w/2-fx,ay=candidate.y+candidate.h/2-fy;int primary=dx?ax*dx:ay*dy,secondary=dx?abs(ay):abs(ax);if(primary<=0)continue;int score=primary*4096+secondary;if(best<0||score<best_score){best=i;best_score=score;}}
+  if(best>=0)p->focus=best;
+ }}
 void pso_end(Pso *p){
  if(p->popup.pending)pso_draw_deferred(p);else if(p->open>=0)p->open=-1;
- p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);if(p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
+ p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);memcpy(p->previous_ids,p->ids,sizeof p->ids);memcpy(p->previous_rects,p->rects,sizeof p->rects);if(p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}p->focused_id=p->previous_count?p->ids[p->focus]:0;if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
 }
 
 void pso_pointer(Pso *p,int x,int y,bool click){p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_click|=click;}
 void pso_pointer_button(Pso *p,int x,int y,bool down){if(!p)return;bool pressed=down&&!p->pointer_down;p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_down=down;p->pointer_click|=pressed;}
 bool pso_back(Pso *p){return p->open<0&&pso_has(p,PSO_BACK);}
 int pso_focus_index(const Pso *p){return p->focus;}
-void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->open=-1;p->previous_count=0;}
+void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->focused_id=0;p->open=-1;p->previous_count=0;}
 
 void pso_wheel(Pso *p,int x,int y,int steps){if(!p)return;p->wheel_x=x;p->wheel_y=y;long long n=(long long)p->wheel+steps;p->wheel=n>32?32:n< -32?-32:(int)n;}

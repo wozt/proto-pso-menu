@@ -56,6 +56,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     memset(s, 0, sizeof *s);
     s->render_height=1080;
     pso_nav_init(&s->nav, MAIN);
+    pso_focus_scope_init(&s->gallery_focus);
     pso_scroll_view_init(&s->layout_scroll);
     SDL_strlcpy(s->text_storage,"PSO Hunter",sizeof s->text_storage);
     pso_text_buffer_init(&s->text_buffer,s->text_storage,sizeof s->text_storage,64);
@@ -181,9 +182,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_panel_variant(p, (SDL_Rect){48,288,740,116+n*56}, pages[page].title, true);
         PsoLayout layout;
         pso_layout_init(&layout, (SDL_Rect){76,380,680,n*56}, 56, 0);
-#define OPEN(label, target) do { if (pso_button(p,row(&layout),label)) next=(target); } while (0)
-#define STEP(label, field, lo, hi, inc) pso_stepper(p,row(&layout),label,&s->field,lo,hi,inc)
-#define RETURN() do { if (pso_button(p,row(&layout),"Return")) back=true; } while (0)
+#define OPEN(label, target) do { pso_next_widget_id(p,pso_widget_id_from_string(label)); if (pso_button(p,row(&layout),label)) next=(target); } while (0)
+#define STEP(label, field, lo, hi, inc) do { pso_next_widget_id(p,pso_widget_id_from_string(label)); pso_stepper(p,row(&layout),label,&s->field,lo,hi,inc); } while (0)
+#define RETURN() do { pso_next_widget_id(p,pso_widget_id_from_string("Return")); if (pso_button(p,row(&layout),"Return")) back=true; } while (0)
         switch (page) {
         case MAIN:
             OPEN("Display", DISPLAY);
@@ -294,6 +295,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             RETURN();
             break;
         case GALLERY:
+            pso_focus_scope_begin(p,&s->gallery_focus);
             OPEN("Layout & scroll",LAYOUTS);
             OPEN("Text entry & keyboard",TEXT_INPUT);
             OPEN("Extended controls",EXTENDED);
@@ -304,6 +306,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             RETURN();
             inspector(p,"DIALOG RESULT");
             pso_text(p,1310,392,s->dialog_status);
+            pso_focus_scope_end(p,&s->gallery_focus);
             break;
         case LAYOUTS: {
             SDL_Rect content;

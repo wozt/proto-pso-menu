@@ -2,6 +2,7 @@
 #define PSOMENU_H
 #include <SDL.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include "pso_layout.h"
 #include "pso_text.h"
 #ifdef __cplusplus
@@ -14,6 +15,8 @@ typedef struct { SDL_Color fill, edge, inner, text, selected, track; } PsoTheme;
 typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
 typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
+typedef uint64_t PsoWidgetId;
+typedef struct { PsoWidgetId focused_id; } PsoFocusScope;
 typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
 typedef struct { int active_handle; } PsoRangeSlider;
 typedef enum { PSO_KEYBOARD_QWERTY, PSO_KEYBOARD_AZERTY, PSO_KEYBOARD_NUMERIC } PsoKeyboardLayout;
@@ -31,6 +34,13 @@ void pso_action(Pso *p, PsoAction action);
  * widgets draw normally but do not receive focus or consume input. */
 void pso_widget_enabled(Pso *p, bool enabled);
 void pso_focus_reset(Pso *p);
+/* Explicit IDs preserve focus when optional controls are inserted, removed or
+ * reordered. The ID applies to the next focusable widget declaration. */
+PsoWidgetId pso_widget_id_from_string(const char *name);
+void pso_next_widget_id(Pso *p, PsoWidgetId id);
+void pso_focus_scope_init(PsoFocusScope *scope);
+void pso_focus_scope_begin(Pso *p, PsoFocusScope *scope);
+void pso_focus_scope_end(Pso *p, PsoFocusScope *scope);
 /* Explicit material settings are optional; legacy pso_crt scanlines still work. */
 typedef struct { int thickness, gap_percent, contrast_percent, gradient_percent, radius; } PsoPanelMaterial;
 void pso_panel_material(Pso *p, PsoPanelMaterial material);

@@ -7,6 +7,7 @@
 
 typedef struct {
     PsoNav nav;
+    PsoFocusScope gallery_focus;
     PsoRetroFx fx;
     PsoList list;
     PsoScrollView layout_scroll;

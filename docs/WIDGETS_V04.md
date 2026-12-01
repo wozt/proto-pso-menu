@@ -16,6 +16,10 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
   same focus/action model as buttons. `pso_image` takes a host-owned SDL texture.
 - `PsoRangeSlider` controls an ordered low/high pair in one focus slot. Pointer
   clicks select and drag the nearest handle; OK switches the keyboard handle.
+- `pso_next_widget_id` gives the next focusable widget a stable FNV-1a ID;
+  `PsoFocusScope` restores its last stable child after optional controls change.
+  Directional input chooses the nearest prior-frame focus rectangle in that
+  direction, while the old vertical declaration order remains compatible.
 - `pso_text_aligned`, `pso_text_ellipsis`, `pso_text_wrapped`, `pso_readonly`,
   `pso_progress_indeterminate` and `pso_status` are non-focusable display
   primitives. Ellipsis stops only at UTF-8 character boundaries.

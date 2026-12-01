@@ -30,11 +30,11 @@ foundation changes.
 
 ## Remaining work / limitations
 
-- The original code still has a compact, order-based focus model. Standard
-  controls now support disabled state and directional focus skips disabled
-  rows. Dropdowns are deferred to a foreground layer and suppress underlying
-  clicks. Stable IDs, scopes, general modal foreground deferral and
-  clipping-aware pointer capture are not yet complete.
+- Standard controls support disabled state and directional focus skips disabled
+  rows. Explicit widget IDs, focus scopes and rectangle-based directional
+  navigation preserve focus across optional control changes. Dropdowns are
+  deferred to a foreground layer and suppress underlying clicks. General modal
+  foreground deferral and clipping-aware pointer capture remain incomplete.
 - The layout helpers cover boxes, grids, overlays, insets, weighted linear
   allocation and clamped scroll geometry. `PsoScrollView` adds renderer-side
   vertical clipping, clipped standard-widget pointer hits, wheel scrolling and
