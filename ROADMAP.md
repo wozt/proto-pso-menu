@@ -48,7 +48,8 @@ completion.
 - [x] Checkbox, radio/group, icon button, image, readonly/aligned/wrapped/
   ellipsized text, status and indeterminate progress (`src/widgets.c`; widgets test).
 - [ ] Range slider, spinner, accordion, collapsible section and numeric entry.
-- [ ] Gallery integration for every public widget.
+- [x] Gallery integration for every public widget, including a host-owned SDL
+  texture for `pso_image` (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
 
 ## Text input
 

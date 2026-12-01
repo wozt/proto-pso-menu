@@ -6,7 +6,7 @@
 typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
-    GALLERY, LAYOUTS, TEXT_INPUT, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
+    GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
     FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, PAGE_COUNT
 } Page;
 
@@ -24,9 +24,10 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CRT_GEOMETRY] = {"CRT GEOMETRY", "Geometry", "Tunable mode only. Zero warp is flat.", 5},
     [CRT_COLOR]    = {"CRT COLOR", "Color", "D93 0% removes the fixed phosphor matrix.", 4},
     [ANALOG]       = {"ANALOG EFFECTS", "Analog", "Jitter is rare. Flicker is Tunable only.", 3},
-    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 7},
+    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 8},
     [LAYOUTS]      = {"LAYOUT & SCROLL", "Layout", "Wheel over content; drag the scrollbar thumb.", 0},
     [TEXT_INPUT]   = {"TEXT INPUT", "Text input", "Enter edits; use the on-screen keyboard with a remote.", 2},
+    [EXTENDED]     = {"EXTENDED CONTROLS", "Extended", "Selection, display and host-owned image widgets.", 0},
     [BASIC]        = {"BASIC CONTROLS", "Basic", "Left/right adjust. Enter activates.", 5},
     [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
     [INDICATORS]   = {"INDICATORS", "Indicators", "Change a value to preview the gauges.", 3},
@@ -78,6 +79,11 @@ bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
 bool demo_menu_text_active(const DemoMenu *s)
 {
     return s && pso_nav_page(&s->nav)==TEXT_INPUT && s->text_entry.active;
+}
+
+void demo_menu_set_gallery_image(DemoMenu *s, SDL_Texture *texture)
+{
+    if (s) s->gallery_image=texture;
 }
 
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s)
@@ -282,6 +288,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         case GALLERY:
             OPEN("Layout & scroll",LAYOUTS);
             OPEN("Text entry & keyboard",TEXT_INPUT);
+            OPEN("Extended controls",EXTENDED);
             OPEN("Basic controls",BASIC);
             OPEN("Lists & tabs",LISTS);
             OPEN("Indicators",INDICATORS);
@@ -338,6 +345,28 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Value",s->text_storage);
             pso_key_value(p,(SDL_Rect){1310,454,532,48},"Input",s->text_entry.active?"SDL text input active":"Navigate to field, then Enter");
             pso_text_wrapped(p,(SDL_Rect){1310,526,532,90},s->text_status,26,3);
+            break;
+        }
+        case EXTENDED: {
+            static const char *const modes[]={"Mode Alpha","Mode Beta"};
+            pso_checkbox(p,(SDL_Rect){76,380,620,48},"Checkbox",&s->gallery_toggle);
+            pso_radio_group(p,(SDL_Rect){76,444,620,104},modes,2,&s->gallery_radio);
+            if (pso_icon_button(p,(SDL_Rect){76,568,136,48},"[+]","Increment icon counter")) ++s->gallery_icon_clicks;
+            if (pso_icon_button(p,(SDL_Rect){228,568,136,48},"[x]","Clear icon counter")) s->gallery_icon_clicks=0;
+            pso_readonly(p,(SDL_Rect){76,640,620,40},"Readonly text is ellipsized when necessary: PSO Menu library");
+            pso_text_aligned(p,(SDL_Rect){76,690,620,40},"Centered aligned text",PSO_TEXT_CENTER);
+            if (pso_button(p,(SDL_Rect){76,772,620,48},"Return")) back=true;
+            pso_panel_variant(p,(SDL_Rect){788,320,420,510},"DISPLAY PRIMITIVES",true);
+            pso_image(p,(SDL_Rect){816,370,160,160},s->gallery_image);
+            pso_text_ellipsis(p,(SDL_Rect){816,548,360,40},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
+            pso_text_wrapped(p,(SDL_Rect){816,606,360,72},"Wrapped status text stays inside its declared display rectangle.",24,3);
+            pso_progress_indeterminate(p,(SDL_Rect){816,704,360,24},seconds,(SDL_Color){227,221,81,255});
+            pso_status(p,(SDL_Rect){816,752,360,40},"Connected status",(SDL_Color){120,230,150,255});
+            inspector(p,"EXTENDED STATUS");
+            char value[32]; snprintf(value,sizeof value,"%d",s->gallery_icon_clicks);
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Icon clicks",value);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Radio",modes[s->gallery_radio]);
+            pso_key_value(p,(SDL_Rect){1310,516,532,48},"Image",s->gallery_image?"Host texture":"Unavailable");
             break;
         }
         case BASIC: {

@@ -13,6 +13,7 @@ typedef struct {
     PsoTextBuffer text_buffer;
     PsoTextEntry text_entry;
     PsoVirtualKeyboard text_keyboard;
+    SDL_Texture *gallery_image;
     char text_storage[128];
     bool crt, tuned, grid, visible, run;
     bool gallery_toggle;
@@ -23,7 +24,7 @@ typedef struct {
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;
     int warp_x, warp_y, vignette, corner, gamma, phosphor, compensation, flicker;
-    int gallery_tab, gallery_choice, gallery_level, gallery_clicks;
+    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks;
     const char *profile_status;
     const char *dialog_status;
     const char *preset_status;
@@ -36,6 +37,7 @@ bool demo_reset_appearance(DemoMenu *s);
 bool demo_reset_tuning(DemoMenu *s);
 bool demo_asset_path(char *out, size_t out_size, const char *relative_path);
 void demo_menu_init(DemoMenu *s, bool has_gl);
+void demo_menu_set_gallery_image(DemoMenu *s, SDL_Texture *texture);
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds);
 bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned);
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s);

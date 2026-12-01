@@ -44,10 +44,9 @@ foundation changes.
   clipboard and SDL text/IME composition events. `pso_text_entry` now renders
   a single-line immediate-mode entry, and the demo routes its raw events and
   exposes the virtual keyboard; text areas, horizontal scrolling,
-  selection painting, advanced data widgets, dialogs/notifications, GPU
-  diagnostics and a complete gallery are pending. A reusable QWERTY, AZERTY
-  and numeric virtual keyboard is now available; integrate it with a host's
-  active text-entry state as appropriate.
+  selection painting, advanced data widgets and dialogs/notifications are
+  pending. A reusable QWERTY, AZERTY and numeric virtual keyboard is now
+  available; integrate it with a host's active text-entry state as appropriate.
 - GLES feature tests require a real EGL/GLES environment. No CHiQ U43H7L or
   Mali-470 validation has been performed.
 - The project has no established project-wide license. Dogway copyright and

@@ -26,6 +26,20 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
     }
 }
 
+static SDL_Texture *create_gallery_image(SDL_Renderer *r)
+{
+    SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,64,64,32,SDL_PIXELFORMAT_RGBA32);
+    if (!surface) return NULL;
+    Uint32 *pixels=(Uint32 *)surface->pixels;
+    for (int y=0;y<64;++y) for (int x=0;x<64;++x) {
+        bool light=((x/8+y/8)&1)==0;
+        pixels[y*64+x]=SDL_MapRGBA(surface->format,light?64:18,light?166:74,light?200:95,255);
+    }
+    SDL_Texture *texture=SDL_CreateTextureFromSurface(r,surface);
+    SDL_FreeSurface(surface);
+    return texture;
+}
+
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
 typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font; } DemoArgs;
 static int parse_args(int argc,char **argv,DemoArgs *a)
@@ -83,6 +97,7 @@ int main(int argc, char **argv)
     PsoGles *gl=NULL;
     PsoPostFx *legacy_fx=NULL;
     Pso *p=NULL;
+    SDL_Texture *gallery_image=NULL;
     SDL_GameController *pad=NULL;
     char original_shader[4096];
     int status=1;
@@ -122,6 +137,8 @@ int main(int argc, char **argv)
 
     DemoMenu s;
     demo_menu_init(&s,gl!=NULL||legacy);
+    gallery_image=create_gallery_image(r);
+    demo_menu_set_gallery_image(&s,gallery_image);
     if (!demo_sweetspot(&s,gl!=NULL||legacy)) {
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
         goto cleanup;
@@ -131,6 +148,9 @@ int main(int argc, char **argv)
     /* Smoke tests must remain deterministic and ignore user configuration. */
     if (tuned_smoke || fx_smoke) {
         if (!demo_menu_profile(&s,gl,true)) goto cleanup;
+    } else if (gl_smoke) {
+        /* `--gl-smoke` validates the byte-preserved original path. */
+        s.tuned=false;
     } else if (!gl_smoke && !smoke) {
         /* V1 does not store the profile flag; retain the Tunable default. */
         s.tuned = true;
@@ -235,6 +255,7 @@ cleanup:
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
     if (p) pso_destroy(p);
+    SDL_DestroyTexture(gallery_image);
     pso_post_destroy(legacy_fx);
     if (r) SDL_DestroyRenderer(r);
     if (surface) SDL_FreeSurface(surface);
