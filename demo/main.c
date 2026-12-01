@@ -79,13 +79,13 @@ static void cyber_init(CyberGlyphs *g,SDL_Renderer *r,const char *fallback)
 }
 static bool cyber_project(const PsoCyberSettings *q,float x,float y,SDL_Point *out)
 {
-    float px,py;cyber_project_xy_d(x,y,q->curvature,q->vertical_curvature,q->diagonal_curvature,&px,&py);
+    float px,py;if(!cyber_project_inside(x,y,q->curvature,q->vertical_curvature,q->camera_depth,q->vertical_fov,&px,&py))return false;
     *out=(SDL_Point){(int)lroundf(px),(int)lroundf(py)};
     return true;
 }
 static bool cyber_project_float(const PsoCyberSettings *q,float x,float y,float *px,float *py)
 {
-    cyber_project_xy_d(x,y,q->curvature,q->vertical_curvature,q->diagonal_curvature,px,py);return true;
+    return cyber_project_inside(x,y,q->curvature,q->vertical_curvature,q->camera_depth,q->vertical_fov,px,py);
 }
 static int cyber_index(char c){return c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;}
 static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages)
@@ -100,16 +100,33 @@ static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages
 }
 /* Draw every half-pitch line, not merely half-pitch vertices on coarse lines.
  * Short polylines allow a gradual blue-grid attenuation at the perimeter. */
+static bool cyber_clip_line(int *x0,int *y0,int *x1,int *y1)
+{
+    const double x=*x0,y=*y0,dx=(double)*x1-x,dy=(double)*y1-y;
+    const double p[4]={-dx,dx,-dy,dy},q[4]={x,1919.-x,y,1079.-y};
+    double lo=0.,hi=1.;
+    for(int k=0;k<4;k++){
+        if(p[k]==0.){if(q[k]<0.)return false;continue;}
+        double t=q[k]/p[k];
+        if(p[k]<0.){if(t>hi)return false;if(t>lo)lo=t;}
+        else {if(t<lo)return false;if(t<hi)hi=t;}
+    }
+    *x0=(int)lround(x+lo*dx);*y0=(int)lround(y+lo*dy);
+    *x1=(int)lround(x+hi*dx);*y1=(int)lround(y+hi*dy);
+    return true;
+}
 static void cyber_grid_line(SDL_Renderer *r,const SDL_Point *points,int count,int intensity)
 {
-    for(int i=0;i<count-1;i+=5){
-        int end=i+5;if(end>=count)end=count-1;
-        if(abs(points[i].x)>5000||abs(points[i].y)>5000||abs(points[end].x)>5000||abs(points[end].y)>5000)continue;
-        const SDL_Point m=points[(i+end)/2];
+    for(int i=0;i<count-1;i++){
+        int end=i+1;
+        if(points[i].x==INT32_MIN||points[end].x==INT32_MIN)continue;
+        int x0=points[i].x,y0=points[i].y,x1=points[end].x,y1=points[end].y;
+        if(!cyber_clip_line(&x0,&y0,&x1,&y1))continue;
+        const SDL_Point m={(x0+x1)/2,(y0+y1)/2};
         int a=(int)lroundf(intensity*2.55f*cyber_grid_visibility(m.x,m.y));
         if(a<=0)continue;
         SDL_SetRenderDrawColor(r,13,72,168,(Uint8)a);
-        SDL_RenderDrawLines(r,points+i,end-i+1);
+        SDL_RenderDrawLine(r,x0,y0,x1,y1);
     }
 }
 static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
@@ -133,7 +150,7 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
 #endif
     /* SDL versions before 2.0.18: retain a local affine approximation. */
     float xx,xy,yx,yy;
-    cyber_project_basis_d(x,y,q->curvature,q->vertical_curvature,q->diagonal_curvature,&xx,&xy,&yx,&yy);
+    if(!cyber_inside_basis(x,y,q->curvature,q->vertical_curvature,q->camera_depth,q->vertical_fov,&xx,&xy,&yx,&yy))return;
     SDL_Point p;if(!cyber_project(q,x,y,&p))return;
     int dw=(int)lroundf(gw*hypotf(xx,xy)),dh=(int)lroundf(gh*hypotf(yx,yy));
     if(dw<1)dw=1;
@@ -149,19 +166,20 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
     float pitch=cell/(float)ratio;
     /* Signed indices anchor both lattices exactly at the screen centre.
        Overscan prevents holes in the corners for either curvature sign. */
-    int gx=(int)ceilf(1440.f/pitch),gy=(int)ceilf(810.f/pitch);
+    int gx=(int)ceilf(960.f*CYBER_PI/(CYBER_ANGLE*pitch));
+    int gy=(int)ceilf(540.f*CYBER_PI/(CYBER_ANGLE*pitch));
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);
     SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(r,2,7,13,255);SDL_RenderClear(r);
-    SDL_Point line[513]; /* ratio 4 at cell 24 requires 481 horizontal points */
+    SDL_Point line[513]; /* Full angular lattice: at most 439 horizontal points. */
     for(int row=-gy;row<=gy;row++){
         float y=540.f+row*pitch;
-        for(int i=-gx;i<=gx;i++)if(!cyber_project(q,960.f+i*pitch,y,&line[i+gx]))line[i+gx]=(SDL_Point){-9999,-9999};
+        for(int i=-gx;i<=gx;i++)if(!cyber_project(q,960.f+i*pitch,y,&line[i+gx]))line[i+gx]=(SDL_Point){INT32_MIN,INT32_MIN};
         cyber_grid_line(r,line,2*gx+1,q->grid_intensity);
     }
     for(int col=-gx;col<=gx;col++){
         float x=960.f+col*pitch;
-        for(int i=-gy;i<=gy;i++)if(!cyber_project(q,x,540.f+i*pitch,&line[i+gy]))line[i+gy]=(SDL_Point){-9999,-9999};
+        for(int i=-gy;i<=gy;i++)if(!cyber_project(q,x,540.f+i*pitch,&line[i+gy]))line[i+gy]=(SDL_Point){INT32_MIN,INT32_MIN};
         cyber_grid_line(r,line,2*gy+1,q->grid_intensity);
     }
     if(q->glyphs){

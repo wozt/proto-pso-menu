@@ -43,7 +43,21 @@ int main(int argc,char **argv){
     assert(fclose(v9)==0&&fclose(v8)==0);
     assert(pso_config_load_path("legacy-v8-test.conf",&profile));
     assert(profile.cyber.diagonal_curvature==0&&profile.cyber.curvature==-400);
+    assert(profile.cyber.camera_depth==-85&&profile.cyber.vertical_fov==85);
     assert(remove("legacy-v8-test.conf")==0);
+    /* V9 had the same layout but camera fields were not active. */
+    FILE *new_profile=fopen("projection-v6-test.conf","r"),*old_profile=fopen("legacy-v9-test.conf","w");
+    assert(new_profile&&old_profile);
+    char migration_line[128];assert(fgets(migration_line,sizeof migration_line,new_profile));
+    assert(strcmp(migration_line,"PSO_RETRO_PRESET_V10\n")==0);
+    assert(fputs("PSO_RETRO_PRESET_V9\n",old_profile)>=0);
+    while(fgets(migration_line,sizeof migration_line,new_profile))assert(fputs(migration_line,old_profile)>=0);
+    assert(fclose(new_profile)==0&&fclose(old_profile)==0);
+    assert(pso_config_load_path("legacy-v9-test.conf",&profile));
+    assert(profile.cyber.camera_depth==-85&&profile.cyber.vertical_fov==85);
+    assert(profile.cyber.curvature==-400&&profile.cyber.vertical_curvature==400);
+    assert(profile.cyber.diagonal_curvature==-65);
+    assert(remove("legacy-v9-test.conf")==0);
     assert(remove("projection-v6-test.conf")==0);
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);

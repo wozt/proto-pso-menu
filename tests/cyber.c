@@ -129,6 +129,50 @@ int main(void){
         if(d>0){assert(ax<1440.f&&ay<810.f);}
         if(d<0){assert(ax>1440.f&&ay>810.f);}
     }
+    /* 0955: actual interior camera; inverse rays hit the complete viewport.
+       Check positive local winding and symmetry over the visible surface,
+       including points beyond the forward 90-degree hemisphere. */
+    for(int h=0;h<=400;h+=100)for(int v=0;v<=400;v+=100)
+        for(int depth=-90;depth<=90;depth+=45)for(int fov=15;fov<=100;fov+=17){
+            float rx=cyber_ellipsoid_radius(h),ry=cyber_ellipsoid_radius(v)*.5625f;
+            float camera=depth*.01f,f=540.f/tanf(fov*CYBER_PI/360.f);
+            for(int i=-4;i<=4;i++)for(int j=-4;j<=4;j++){
+                float X=i*240.f,Y=j*135.f;
+                /* Ray in unit-sphere coordinates: C+tD. Positive root. */
+                float dx=X/(f*rx),dy=Y/(f*ry),A=1.f+dx*dx+dy*dy;
+                float t=(-camera+sqrtf(camera*camera+A*(1.f-camera*camera)))/A;
+                float rr=hypotf(dx,dy),theta=atan2f(t*rr,camera+t);
+                float k=rr>0.f?theta/(CYBER_ANGLE*rr):0.f;
+                float sx=960.f+960.f*dx*k,sy=540.f+540.f*dy*k;
+                float ax,ay,bx,by,xx,xy,yx,yy;
+                assert(cyber_project_inside(sx,sy,-h,v,depth,fov,&ax,&ay));
+                assert(fabsf(ax-(960.f+X))<.25f&&fabsf(ay-(540.f+Y))<.25f);
+                assert(cyber_project_inside(1920.f-sx,1080.f-sy,-h,v,depth,fov,&bx,&by));
+                assert(fabsf(ax+bx-1920.f)<.25f&&fabsf(ay+by-1080.f)<.25f);
+                assert(cyber_inside_basis(sx,sy,-h,v,depth,fov,&xx,&xy,&yx,&yy));
+                assert(xx*yy-xy*yx>0.f);
+            }
+        }
+    float ax,ay,bx,by;
+    assert(cyber_project_inside(960,540,-400,400,-85,85,&ax,&ay));
+    assert(ax==960&&ay==540);
+    assert(cyber_project_inside(1300,720,-400,400,-85,85,&ax,&ay));
+    assert(cyber_project_inside(1300,720,-280,280,-85,85,&bx,&by));
+    assert(ax<bx&&ay<by);
+    assert(cyber_project_inside(960+960*1.8f/CYBER_ANGLE,540,-400,400,-85,85,&ax,&ay));
+    /* Equal controls: axial and diagonal positions at equal normalized
+       radius have equal projected radius, so there is no peanut field. */
+    for(int h=0;h<=400;h+=20)for(int depth=-90;depth<=90;depth+=30){
+        float x0,y0,x1,y1;
+        for(int i=1;i<=8;i++){
+            float r=i*.10f;
+            bool a0=cyber_project_inside(960+960*r,540,-h,h,depth,85,&x0,&y0);
+            bool a1=cyber_project_inside(960+960*r*.70710678f,540+540*r*.70710678f,-h,h,depth,85,&x1,&y1);
+            assert(a0==a1);
+            if(a0){float R0=hypotf((x0-960)/960,(y0-540)/540),R1=hypotf((x1-960)/960,(y1-540)/540);assert(fabsf(R0-R1)<.0005f*fmaxf(1.f,R0));}
+        }
+    }
+    assert(!cyber_project_inside(960+960*3.2f/CYBER_ANGLE,540,-400,400,-85,85,&ax,&ay));
     assert(cyber_grid_pitch(64)==32.f);
     assert(cyber_glyph_coordinate(0,3,64)/cyber_grid_pitch(64)==8.f);
     assert(fabsf(cyber_visibility(960,540,4)-.04f)<.001f);
