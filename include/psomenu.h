@@ -52,6 +52,8 @@ typedef struct { SDL_Rect bounds; int row_height, gap, cursor; } PsoLayout;
 void pso_layout_init(PsoLayout *layout, SDL_Rect bounds, int row_height, int gap);
 bool pso_layout_next(PsoLayout *layout, SDL_Rect *row);
 void pso_panel(Pso *p, SDL_Rect r, const char *title);
+/* Optional neutral light bevel, e.g. dialogs; ordinary panels stay cyan. */
+void pso_panel_light(Pso *p, SDL_Rect r, const char *title);
 void pso_text(Pso *p, int x, int y, const char *text);
 void pso_bar(Pso *p, SDL_Rect r, float fraction, SDL_Color color);
 void pso_separator(Pso *p, SDL_Rect r);
