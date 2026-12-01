@@ -19,6 +19,10 @@ typedef struct {
     PsoAlign horizontal, vertical;
 } PsoBoxLayout;
 
+/* Geometry/state for a scroll view. Rendering and clipping stay host-owned so
+ * this type is safe to use with SDL, GLES, or another renderer. */
+typedef struct { int offset, content_extent, viewport_extent; } PsoScroll;
+
 /* Calculates an equal-sized child rectangle from its index. */
 bool pso_box_child(const PsoBoxLayout *layout, int index, int count,
                    int weight, int grow_weight, SDL_Point preferred, SDL_Rect *out);
@@ -26,6 +30,11 @@ bool pso_box_child(const PsoBoxLayout *layout, int index, int count,
 bool pso_box_child_weighted(const PsoBoxLayout *layout, int index, int count,
                             const int *weights, SDL_Point preferred, SDL_Rect *out);
 SDL_Rect pso_rect_inset(SDL_Rect rect, PsoInsets insets);
+void pso_scroll_init(PsoScroll *scroll, int content_extent);
+void pso_scroll_viewport(PsoScroll *scroll, int viewport_extent);
+int pso_scroll_maximum(const PsoScroll *scroll);
+void pso_scroll_by(PsoScroll *scroll, int amount);
+SDL_Rect pso_scroll_content_rect(SDL_Rect viewport, const PsoScroll *scroll, bool horizontal);
 
 #ifdef __cplusplus
 }

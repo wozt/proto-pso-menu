@@ -12,17 +12,29 @@ extern "C" {
 typedef struct {
     SDL_Keycode up, down, left, right, accept, back;
     Uint32 repeat_delay_ms, repeat_interval_ms;
+    Sint16 axis_threshold;
 } PsoInputBindings;
+
+typedef enum {
+    PSO_INPUT_IGNORED,
+    PSO_INPUT_HANDLED,
+    PSO_INPUT_CONTROLLER_ADDED,
+    PSO_INPUT_CONTROLLER_REMOVED
+} PsoInputEvent;
 
 typedef struct {
     PsoInputBindings bindings;
-    Uint32 held, next_repeat[6];
+    Uint32 held, keyboard_held, controller_button_held, controller_axis_held, next_repeat[6];
     int pointer_x, pointer_y, wheel;
     bool pointer_valid, pointer_click;
 } PsoInput;
 
 void pso_input_defaults(PsoInputBindings *out);
 void pso_input_init(PsoInput *input, const PsoInputBindings *bindings);
+/* Like pso_input_event, but retains controller hotplug information for hosts
+ * that own SDL_GameController open/close operations. */
+PsoInputEvent pso_input_handle_event(PsoInput *input, const SDL_Event *event,
+                                     int logical_x, int logical_y);
 /* Call once for every SDL event. Coordinates must already be in UI logical
  * space when a custom window-to-logical conversion is required. */
 bool pso_input_event(PsoInput *input, const SDL_Event *event, int logical_x, int logical_y);

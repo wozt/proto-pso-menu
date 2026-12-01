@@ -89,3 +89,34 @@ bool pso_box_child_weighted(const PsoBoxLayout *l,int index,int count,const int 
     int h=l->vertical==PSO_ALIGN_STRETCH?cell.h:(preferred.y<cell.h?preferred.y:cell.h);
     *out=(SDL_Rect){align_value(cell.x,cell.w,w,l->horizontal),align_value(cell.y,cell.h,h,l->vertical),w,h};return true;
 }
+static int scroll_maximum(const PsoScroll *scroll)
+{
+    if(!scroll||scroll->content_extent<=scroll->viewport_extent)return 0;
+    long long maximum=(long long)scroll->content_extent-scroll->viewport_extent;
+    return maximum>INT_MAX?INT_MAX:(int)maximum;
+}
+void pso_scroll_init(PsoScroll *scroll,int content_extent)
+{
+    if(!scroll)return;
+    scroll->offset=0;scroll->content_extent=content_extent>0?content_extent:0;scroll->viewport_extent=0;
+}
+void pso_scroll_viewport(PsoScroll *scroll,int viewport_extent)
+{
+    if(!scroll)return;
+    scroll->viewport_extent=viewport_extent>0?viewport_extent:0;
+    int maximum=scroll_maximum(scroll);if(scroll->offset>maximum)scroll->offset=maximum;
+}
+int pso_scroll_maximum(const PsoScroll *scroll){return scroll_maximum(scroll);}
+void pso_scroll_by(PsoScroll *scroll,int amount)
+{
+    if(!scroll)return;
+    long long offset=(long long)scroll->offset+amount;
+    int maximum=scroll_maximum(scroll);
+    scroll->offset=offset<0?0:offset>maximum?maximum:(int)offset;
+}
+SDL_Rect pso_scroll_content_rect(SDL_Rect viewport,const PsoScroll *scroll,bool horizontal)
+{
+    if(!scroll)return (SDL_Rect){0,0,0,0};
+    if(horizontal)return (SDL_Rect){viewport.x-scroll->offset,viewport.y,scroll->content_extent,viewport.h};
+    return (SDL_Rect){viewport.x,viewport.y-scroll->offset,viewport.w,scroll->content_extent};
+}

@@ -22,13 +22,15 @@ pso_slider(ui, (SDL_Rect){32,64,320,32}, "Level", &level, 0, 100);
 pso_end(ui);
 ```
 
-`pso_input` accepts keyboard, gamepad D-pad/A/B, mouse, wheel and touch. Its
-bindings and repeat timing are configurable; hosts can still call `pso_action`,
-`pso_pointer` and `pso_wheel` directly for custom remotes.
+`pso_input` accepts keyboard, gamepad D-pad/A/B, left-stick navigation, mouse,
+wheel and touch. Its bindings, repeat timing and stick threshold are configurable.
+`pso_input_handle_event` reports controller add/remove so the host can safely
+open or close its controller. Hosts can still call `pso_action`, `pso_pointer`
+and `pso_wheel` directly for custom remotes.
 
 Use `PsoLayout` for the compatible vertical row API. `PsoBoxLayout` adds VBox,
 HBox, Grid, Overlay, padding, spacing, alignment and weighted linear children;
-all rectangles remain in the host logical coordinate space. The host should
+`PsoScroll` supplies clamped scroll-view geometry. All rectangles remain in the host logical coordinate space. The host should
 perform high-DPI/letterbox coordinate conversion before submitting input.
 
 For persisted visual settings, load the bundled factory preset with

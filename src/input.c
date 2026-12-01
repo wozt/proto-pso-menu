@@ -11,7 +11,7 @@ static int action_for_key(const PsoInputBindings *b, SDL_Keycode key) {
     return -1;
 }
 void pso_input_defaults(PsoInputBindings *out) {
-    if (out) *out=(PsoInputBindings){SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT,SDLK_RETURN,SDLK_ESCAPE,350,80};
+    if (out) *out=(PsoInputBindings){SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT,SDLK_RETURN,SDLK_ESCAPE,350,80,12000};
 }
 void pso_input_init(PsoInput *input, const PsoInputBindings *bindings) {
     if (!input) return;
@@ -21,17 +21,42 @@ void pso_input_init(PsoInput *input, const PsoInputBindings *bindings) {
 static int controller_action(Uint8 button) {
     switch(button) { case SDL_CONTROLLER_BUTTON_DPAD_UP:return PSO_UP; case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return PSO_DOWN; case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return PSO_LEFT; case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return PSO_RIGHT; case SDL_CONTROLLER_BUTTON_A:return PSO_OK; case SDL_CONTROLLER_BUTTON_B:return PSO_BACK; default:return -1; }
 }
-bool pso_input_event(PsoInput *input, const SDL_Event *e, int x, int y) {
+static void set_held(PsoInput *input,Uint32 *source,int action,bool down)
+{
+    if(action<0)return;
+    Uint32 bit=1u<<action;
+    if(down)*source|=bit;else *source&=~bit;
+    input->held=input->keyboard_held|input->controller_button_held|input->controller_axis_held;
+    if(!down)input->next_repeat[action]=0;
+}
+static void controller_axis(PsoInput *input,const SDL_ControllerAxisEvent *axis)
+{
+    int negative=-1,positive=-1;
+    if(axis->axis==SDL_CONTROLLER_AXIS_LEFTX){negative=PSO_LEFT;positive=PSO_RIGHT;}
+    if(axis->axis==SDL_CONTROLLER_AXIS_LEFTY){negative=PSO_UP;positive=PSO_DOWN;}
+    if(negative<0)return;
+    Sint16 threshold=input->bindings.axis_threshold;
+    if(threshold<1)threshold=12000;
+    set_held(input,&input->controller_axis_held,negative,axis->value<=-threshold);
+    set_held(input,&input->controller_axis_held,positive,axis->value>=threshold);
+}
+PsoInputEvent pso_input_handle_event(PsoInput *input, const SDL_Event *e, int x, int y) {
     if(!input||!e) return false;
-    int action=-1; bool down=false, handled=true;
-    if(e->type==SDL_KEYDOWN||e->type==SDL_KEYUP) { action=action_for_key(&input->bindings,e->key.keysym.sym); down=e->type==SDL_KEYDOWN; }
-    else if(e->type==SDL_CONTROLLERBUTTONDOWN||e->type==SDL_CONTROLLERBUTTONUP) { action=controller_action(e->cbutton.button); down=e->type==SDL_CONTROLLERBUTTONDOWN; }
+    int action=-1; bool down=false;
+    if(e->type==SDL_KEYDOWN||e->type==SDL_KEYUP) { action=action_for_key(&input->bindings,e->key.keysym.sym); down=e->type==SDL_KEYDOWN;if(action>=0)set_held(input,&input->keyboard_held,action,down); }
+    else if(e->type==SDL_CONTROLLERBUTTONDOWN||e->type==SDL_CONTROLLERBUTTONUP) { action=controller_action(e->cbutton.button); down=e->type==SDL_CONTROLLERBUTTONDOWN;if(action>=0)set_held(input,&input->controller_button_held,action,down); }
+    else if(e->type==SDL_CONTROLLERAXISMOTION){controller_axis(input,&e->caxis);return PSO_INPUT_HANDLED;}
+    else if(e->type==SDL_CONTROLLERDEVICEADDED)return PSO_INPUT_CONTROLLER_ADDED;
+    else if(e->type==SDL_CONTROLLERDEVICEREMOVED){input->controller_button_held=0;input->controller_axis_held=0;input->held=input->keyboard_held;return PSO_INPUT_CONTROLLER_REMOVED;}
     else if(e->type==SDL_MOUSEMOTION||e->type==SDL_FINGERMOTION) { input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true; }
     else if(e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_FINGERDOWN) { input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true;input->pointer_click=true; }
     else if(e->type==SDL_MOUSEWHEEL) { int d=e->wheel.y; input->wheel += e->wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-d:d; }
-    else handled=false;
-    if(action>=0) { Uint32 bit=1u<<action; if(down) input->held|=bit; else input->held&=~bit; }
-    return handled && (action>=0 || e->type==SDL_MOUSEMOTION || e->type==SDL_MOUSEBUTTONDOWN || e->type==SDL_MOUSEWHEEL || e->type==SDL_FINGERMOTION || e->type==SDL_FINGERDOWN);
+    else return PSO_INPUT_IGNORED;
+    return action>=0||e->type==SDL_MOUSEMOTION||e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_MOUSEWHEEL||e->type==SDL_FINGERMOTION||e->type==SDL_FINGERDOWN?PSO_INPUT_HANDLED:PSO_INPUT_IGNORED;
+}
+bool pso_input_event(PsoInput *input,const SDL_Event *event,int x,int y)
+{
+    return pso_input_handle_event(input,event,x,y)!=PSO_INPUT_IGNORED;
 }
 void pso_input_apply(PsoInput *input, Pso *ui, Uint32 now) {
     if(!input||!ui)return;

@@ -23,5 +23,10 @@ int main(void){
     int weights[]={1,3};box.kind=PSO_LAYOUT_HBOX;box.columns=0;box.spacing=0;
     assert(pso_box_child_weighted(&box,1,2,weights,(SDL_Point){0,0},&r));
     assert(r.x==30&&r.w==60&&r.h==80);
+    PsoScroll scroll;pso_scroll_init(&scroll,400);pso_scroll_viewport(&scroll,100);
+    assert(pso_scroll_maximum(&scroll)==300);pso_scroll_by(&scroll,80);assert(scroll.offset==80);
+    pso_scroll_by(&scroll,999);assert(scroll.offset==300);pso_scroll_by(&scroll,-999);assert(scroll.offset==0);
+    r=pso_scroll_content_rect((SDL_Rect){20,30,80,100},&scroll,false);
+    assert(r.x==20&&r.y==30&&r.w==80&&r.h==400);
     return 0;
 }

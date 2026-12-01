@@ -2,33 +2,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static bool translate(const SDL_Event *e, PsoAction *action)
-{
-    int key = -1;
-    if (e->type == SDL_KEYDOWN) key = e->key.keysym.sym;
-    else if (e->type == SDL_CONTROLLERBUTTONDOWN) {
-        switch (e->cbutton.button) {
-        case SDL_CONTROLLER_BUTTON_DPAD_UP: key=SDLK_UP; break;
-        case SDL_CONTROLLER_BUTTON_DPAD_DOWN: key=SDLK_DOWN; break;
-        case SDL_CONTROLLER_BUTTON_DPAD_LEFT: key=SDLK_LEFT; break;
-        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: key=SDLK_RIGHT; break;
-        case SDL_CONTROLLER_BUTTON_A: key=SDLK_RETURN; break;
-        case SDL_CONTROLLER_BUTTON_B: key=SDLK_ESCAPE; break;
-        default: break;
-        }
-    }
-    switch (key) {
-    case SDLK_UP: *action=PSO_UP; break;
-    case SDLK_DOWN: *action=PSO_DOWN; break;
-    case SDLK_LEFT: *action=PSO_LEFT; break;
-    case SDLK_RIGHT: *action=PSO_RIGHT; break;
-    case SDLK_RETURN: *action=PSO_OK; break;
-    case SDLK_ESCAPE: *action=PSO_BACK; break;
-    default: return false;
-    }
-    return true;
-}
-
 static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
 {
     SDL_SetRenderDrawColor(r,5,14,23,255);
@@ -142,6 +115,8 @@ int main(int argc, char **argv)
     if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
     p=pso_create(r,font,36);
     if (!p) goto cleanup;
+    PsoInput input;
+    pso_input_init(&input,NULL);
     for (int i=0;i<SDL_NumJoysticks()&&!pad;++i)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
@@ -175,7 +150,6 @@ int main(int argc, char **argv)
     while (s.run) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
-            PsoAction a;
             if (e.type==SDL_QUIT) s.run=false;
             else if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_LEAVE) {
                 pso_pointer(p,-1,-1,false);
@@ -209,9 +183,21 @@ int main(int argc, char **argv)
                 }
                 if(e.type==SDL_MOUSEWHEEL){int steps=e.wheel.y;if(e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED)steps=-steps;pso_wheel(p,x,y,steps);}
                 else pso_pointer(p,x,y,e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT);
-            } else if (s.visible&&translate(&e,&a)) pso_action(p,a);
+            } else if ((s.visible||e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONUP) &&
+                       (e.type==SDL_KEYDOWN||e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONDOWN||
+                        e.type==SDL_CONTROLLERBUTTONUP||e.type==SDL_CONTROLLERAXISMOTION||
+                        e.type==SDL_CONTROLLERDEVICEADDED||e.type==SDL_CONTROLLERDEVICEREMOVED)) {
+                PsoInputEvent result=pso_input_handle_event(&input,&e,0,0);
+                if(result==PSO_INPUT_CONTROLLER_ADDED&&!pad&&SDL_IsGameController(e.cdevice.which))
+                    pad=SDL_GameControllerOpen(e.cdevice.which);
+                if(result==PSO_INPUT_CONTROLLER_REMOVED&&pad&&
+                   SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))==e.cdevice.which) {
+                    SDL_GameControllerClose(pad);pad=NULL;
+                }
+            }
         }
         if(smoke) demo_menu_smoke_page(&s,p,frames);
+        if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
         draw_pattern(r,&s);
         bool legacy_layer=legacy_fx&&s.visible&&s.crt&&pso_post_begin_ui(legacy_fx);
         demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);

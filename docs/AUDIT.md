@@ -33,8 +33,9 @@ foundation changes.
 - The original code still has a compact, order-based focus model. Stable IDs,
   scopes, 2D navigation, modal foreground deferral and clipping-aware pointer
   capture are not yet complete.
-- The new layout helpers cover boxes, grids, overlays, insets and weighted
-  linear allocation; scroll containers and measured text wrapping are pending.
+- The layout helpers cover boxes, grids, overlays, insets, weighted linear
+  allocation and clamped scroll geometry. Renderer-side scroll clipping and
+  measured text wrapping are still pending.
 - Text entry, virtual keyboard, advanced data widgets, dialogs/notifications,
   GPU diagnostics and a complete gallery are not implemented yet.
 - GLES feature tests require a real EGL/GLES environment. No CHiQ U43H7L or
