@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <math.h>
 #include <pty.h>
 #include <signal.h>
 #include <stdio.h>
@@ -297,4 +298,10 @@ void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal)
             pso_key_label(ui, slot, glyph, fg);
         }
     }
+    VTermPos cursor;
+    vterm_state_get_cursorpos(vterm_obtain_state(terminal->vterm), &cursor);
+    if (cursor.row >= 0 && cursor.row < terminal->rows && cursor.col >= 0 && cursor.col < terminal->columns &&
+        fmod(ui->time, 1.0) < .65)
+        pso_fill(ui, (SDL_Rect){bounds.x + cursor.col * cell_w, bounds.y + cursor.row * cell_h + cell_h - 2, cell_w, 2},
+                 (SDL_Color){216, 238, 230, 220});
 }
