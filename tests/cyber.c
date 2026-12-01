@@ -104,6 +104,31 @@ int main(void){
                 last=ratio;
             }
         }
+    /* 0954: unchanged reference at zero; all four diagonal sectors move
+       symmetrically; no change along axes, no local winding inversion. */
+    for(int h=-400;h<=0;h+=40)for(int v=0;v<=400;v+=40)
+        for(int i=-10;i<=10;i++)for(int j=-10;j<=10;j++){
+            float sx=960.f+i*96.f,sy=540.f+j*54.f,rx,ry,ax,ay;
+            cyber_project_xy_v(sx,sy,h,v,&rx,&ry);
+            cyber_project_xy_d(sx,sy,h,v,0,&ax,&ay);
+            assert(ax==rx&&ay==ry);
+            for(int d=-100;d<=100;d+=50){
+                float bx,by,xx,xy,yx,yy;
+                cyber_project_xy_d(sx,sy,h,v,d,&ax,&ay);
+                cyber_project_xy_d(1920.f-sx,1080.f-sy,h,v,d,&bx,&by);
+                assert(isfinite(ax)&&isfinite(ay));
+                assert(fabsf(ax+bx-1920.f)<.03f&&fabsf(ay+by-1080.f)<.03f);
+                cyber_project_basis_d(sx,sy,h,v,d,&xx,&xy,&yx,&yy);
+                assert(xx*yy-xy*yx>.0001f);
+                if(i==0||j==0){assert(fabsf(ax-rx)<.001f&&fabsf(ay-ry)<.001f);}
+            }
+        }
+    for(int d=-100;d<=100;d+=10){
+        float ax=1440.f,ay=810.f;
+        cyber_diagonal_morph(&ax,&ay,d);
+        if(d>0){assert(ax<1440.f&&ay<810.f);}
+        if(d<0){assert(ax>1440.f&&ay>810.f);}
+    }
     assert(cyber_grid_pitch(64)==32.f);
     assert(cyber_glyph_coordinate(0,3,64)/cyber_grid_pitch(64)==8.f);
     assert(fabsf(cyber_visibility(960,540,4)-.04f)<.001f);

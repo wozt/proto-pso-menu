@@ -114,6 +114,44 @@ static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical
         *px=960.f+960.f*x80*(1.f-.32f*t*u2/(1.f+u2));
     }
 }
+/* 0954: symmetric diagonal morph. Positive pulls the four diagonal
+ * sectors inward; negative pushes them outward. Axes remain fixed.
+ * The bounded radial field decays outside the screen. Along every ray,
+ * w = K*r^4/(1+r^2)^3; |w+r*w'| < 2, so the 0.30 amplitude
+ * keeps the radial derivative positive for both signs. */
+static inline void cyber_diagonal_morph(float *px,float *py,int diagonal){
+    if(diagonal==0)return;
+    float a=(*px-960.f)/960.f,b=(*py-540.f)/540.f;
+    float r2=a*a+b*b,den=1.f+r2;
+    float w=27.f*(a*a/den)*(b*b/den)/den;
+    float d=diagonal<-100?-1.f:diagonal>100?1.f:diagonal*.01f;
+    float scale=1.f-.30f*d*w;
+    *px=960.f+960.f*a*scale;
+    *py=540.f+540.f*b*scale;
+}
+static inline void cyber_project_xy_d(float x,float y,int curvature,int vertical,int diagonal,float *px,float *py){
+    cyber_project_xy_v(x,y,curvature,vertical,px,py);
+    cyber_diagonal_morph(px,py,diagonal);
+}
+static inline void cyber_project_basis_d(float x,float y,int curvature,int vertical,int diagonal,
+                                        float *xx,float *xy,float *yx,float *yy){
+    if(diagonal==0){
+        float ax,ay,bx,by;
+        cyber_project_xy_v(x-.5f,y,curvature,vertical,&ax,&ay);
+        cyber_project_xy_v(x+.5f,y,curvature,vertical,&bx,&by);
+        *xx=bx-ax;*xy=by-ay;
+        cyber_project_xy_v(x,y-.5f,curvature,vertical,&ax,&ay);
+        cyber_project_xy_v(x,y+.5f,curvature,vertical,&bx,&by);
+        *yx=bx-ax;*yy=by-ay;return;
+    }
+    float ax,ay,bx,by;
+    cyber_project_xy_d(x-.5f,y,curvature,vertical,diagonal,&ax,&ay);
+    cyber_project_xy_d(x+.5f,y,curvature,vertical,diagonal,&bx,&by);
+    *xx=bx-ax;*xy=by-ay;
+    cyber_project_xy_d(x,y-.5f,curvature,vertical,diagonal,&ax,&ay);
+    cyber_project_xy_d(x,y+.5f,curvature,vertical,diagonal,&bx,&by);
+    *yx=bx-ax;*yy=by-ay;
+}
 static inline void cyber_project_xy(float x,float y,int curvature,float *px,float *py){
     cyber_project_xy_v(x,y,curvature,100,px,py);
 }

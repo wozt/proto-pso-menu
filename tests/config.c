@@ -27,13 +27,23 @@ int main(int argc,char **argv){
     assert(pso_config_load_path("legacy-v4-test.conf",&profile));
     assert(profile.cyber.curvature==-42);assert(remove("legacy-v4-test.conf")==0);
     c.cyber.projection=2;c.cyber.vertical_fov=40;c.cyber.camera_depth=-25;
-    c.cyber.curvature=-400;c.cyber.vertical_curvature=400;
+    c.cyber.curvature=-400;c.cyber.vertical_curvature=400;c.cyber.diagonal_curvature=-65;
     c.cyber.sphere_radius=140;c.cyber.angular_coverage=100;c.cyber.glyph_scale=60;c.cyber.grid_ratio=3;
     assert(pso_config_save_path("projection-v6-test.conf",&c));
     assert(pso_config_load_path("projection-v6-test.conf",&profile));
     assert(profile.cyber.projection==2&&profile.cyber.vertical_fov==40&&profile.cyber.camera_depth==-25);
     assert(profile.cyber.sphere_radius==140&&profile.cyber.angular_coverage==100&&profile.cyber.glyph_scale==60&&profile.cyber.grid_ratio==3);
     assert(profile.cyber.curvature==-400&&profile.cyber.vertical_curvature==400);
+    assert(profile.cyber.diagonal_curvature==-65);
+    FILE *v9=fopen("projection-v6-test.conf","r"),*v8=fopen("legacy-v8-test.conf","w");
+    assert(v9&&v8);char v8line[128];assert(fgets(v8line,sizeof v8line,v9));
+    assert(fputs("PSO_RETRO_PRESET_V8\n",v8)>=0);
+    while(fgets(v8line,sizeof v8line,v9)&&strncmp(v8line,"cyber.diagonal_curvature=",25)!=0)
+        assert(fputs(v8line,v8)>=0);
+    assert(fclose(v9)==0&&fclose(v8)==0);
+    assert(pso_config_load_path("legacy-v8-test.conf",&profile));
+    assert(profile.cyber.diagonal_curvature==0&&profile.cyber.curvature==-400);
+    assert(remove("legacy-v8-test.conf")==0);
     assert(remove("projection-v6-test.conf")==0);
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
@@ -55,6 +65,7 @@ int main(int argc,char **argv){
     c.cyber.cell=0;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.cell=32;
     c.cyber.curvature=-401;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.curvature=-400;
     c.cyber.vertical_curvature=401;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.vertical_curvature=400;
+    c.cyber.diagonal_curvature=101;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.diagonal_curvature=0;
     c.frame_width=99;assert(!pso_config_save_path("invalid-frame.conf",&c));
     return 0;
 }

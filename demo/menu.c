@@ -18,8 +18,8 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
     [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 3},
-    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference projection; changes apply live.", 12},
-    [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
+    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "Diagonal: positive rounds corners; negative expands them.", 11},
+    [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
     [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 5},
@@ -248,7 +248,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
 
         int n = page==TEXT_INPUT&&s->text_session.active?1:pages[page].rows;
-        int row_height=(page==FRAME||page==EXTRA_DIALOGS||page==CYBER_SETTINGS||page==EXTRA_ROOT)?44:56;
+        int row_height=page==CYBER_SETTINGS?40:(page==FRAME||page==EXTRA_DIALOGS||page==EXTRA_ROOT)?44:56;
         int panel_height=116+n*row_height;
         if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES||page==EXTRA_TERMINAL)panel_height=568;
         pso_panel_variant(p, (SDL_Rect){48,288,page==EXTRA_TERMINAL?1140:740,panel_height}, pages[page].title, true);
@@ -279,8 +279,6 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         case CYBER_SETTINGS: {
             /* Entering this page previews the decorative background. */
             s->pattern=3;
-            bool glyphs=s->cyber.glyphs!=0;
-            pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
             STEP("Density %",cyber.grid_ratio,0,100,5);s->cyber.cell=80-s->cyber.grid_ratio*56/100;
             /* The profile keeps real units. Only quantize on user edits. */
             int curvature=((s->cyber.curvature<0?-s->cyber.curvature:s->cyber.curvature)+2)/4;
@@ -289,17 +287,20 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(pso_stepper(p,row(&layout),"Horizontal curvature %",&curvature,0,100,1))s->cyber.curvature=-4*curvature;
             pso_next_widget_id(p,pso_widget_id_from_string("Vertical curvature %"));
             if(pso_stepper(p,row(&layout),"Vertical curvature %",&vertical,0,100,1))s->cyber.vertical_curvature=4*vertical;
+            STEP("Diagonal morph %",cyber.diagonal_curvature,-100,100,5);
             STEP("Glyph size %",cyber.glyph_scale,0,100,5);
             STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
             STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);
             STEP("Center visibility %",cyber.center_visibility,1,100,1);
-            STEP("Refresh interval ms",cyber.refresh_ms,60,2000,20);
             OPEN("Glyph timing",CYBER_TIMING);
             if(pso_button(p,row(&layout),"Restore PSO defaults"))s->cyber=pso_cyber_defaults();
             RETURN();
             break;
         }
         case CYBER_TIMING: {
+            bool glyphs=s->cyber.glyphs!=0;
+            pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
+            STEP("Refresh interval ms",cyber.refresh_ms,60,2000,20);
             STEP("Visible duration %",cyber.hold_percent,40,94,1);
             STEP("Blank duration %",cyber.blank_percent,0,4,1);
             bool messages=s->cyber.messages!=0;
