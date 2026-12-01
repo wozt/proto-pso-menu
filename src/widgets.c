@@ -95,6 +95,7 @@ bool pso_text_entry(Pso *p,SDL_Rect r,const char *label,PsoTextEntry *entry,PsoT
     if(!p||!entry||!buffer||!buffer->data||r.w<80||r.h<24)return false;
     int id=p->count++;pso_register_focusable(p,id);bool hover=p->enabled&&p->pointer_pending&&hit(p,r,p->pointer_x,p->pointer_y);bool focus=p->enabled&&p->focus==id;
     if(hover&&p->pointer_click&&p->open<0){p->focus=id;focus=true;entry->active=true;p->pointer_click=false;}
+    if(entry->active&&!focus)entry->active=false;
     if(focus&&p->open<0&&pso_has(p,PSO_OK)){entry->active=true;p->actions&=~(1u<<PSO_OK);}
     if(entry->active&&focus&&pso_has(p,PSO_BACK)){entry->active=false;p->actions&=~(1u<<PSO_BACK);}
     if(entry->active&&focus){if(pso_has(p,PSO_LEFT)){pso_text_move(buffer,-1,false);p->actions&=~(1u<<PSO_LEFT);}if(pso_has(p,PSO_RIGHT)){pso_text_move(buffer,1,false);p->actions&=~(1u<<PSO_RIGHT);}}

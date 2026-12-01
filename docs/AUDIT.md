@@ -42,7 +42,8 @@ foundation changes.
   wrapping are still pending.
 - The UTF-8 text buffer safely handles selection, insertion, deletion,
   clipboard and SDL text/IME composition events. `pso_text_entry` now renders
-  a single-line immediate-mode entry; text areas, horizontal scrolling,
+  a single-line immediate-mode entry, and the demo routes its raw events and
+  exposes the virtual keyboard; text areas, horizontal scrolling,
   selection painting, advanced data widgets, dialogs/notifications, GPU
   diagnostics and a complete gallery are pending. A reusable QWERTY, AZERTY
   and numeric virtual keyboard is now available; integrate it with a host's

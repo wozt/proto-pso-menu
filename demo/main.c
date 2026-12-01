@@ -147,10 +147,15 @@ int main(int argc, char **argv)
     }
     if(fx_smoke){s.fx.bloom=30;s.fx.persistence=40;s.fx.halation=20;s.fx.noise=10;s.fx.rgb=20;s.fx.glow=10;s.fx.sync=10;s.fx.ghost=10;s.fx.bleed=10;s.fx.flicker=2;s.fx.ambient=10;s.fx.reflection=10;s.fx.mask=10;s.fx.interlace=10;s.fx.roll=10;s.fx.breathing=10;s.fx.dropout=10;}
     int frames=0;
+    bool text_input_started=false;
     while (s.run) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type==SDL_QUIT) s.run=false;
+            else if (s.visible && demo_menu_text_event(&s,&e)) {
+                /* Text fields consume committed text, IME composition and
+                 * conventional editing keys before they reach navigation. */
+            }
             else if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_LEAVE) {
                 pso_pointer(p,-1,-1,false);
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F1) {
@@ -202,6 +207,9 @@ int main(int argc, char **argv)
         draw_pattern(r,&s);
         bool legacy_layer=legacy_fx&&s.visible&&s.crt&&pso_post_begin_ui(legacy_fx);
         demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
+        bool wants_text_input=demo_menu_text_active(&s);
+        if (wants_text_input&&!text_input_started) { SDL_StartTextInput();text_input_started=true; }
+        else if (!wants_text_input&&text_input_started) { SDL_StopTextInput();text_input_started=false; }
         if(legacy_layer) pso_post_end_ui(legacy_fx,(PsoPostSettings){s.scan/150.f,s.mask/100.f,0,0,3},SDL_GetTicks()/1000.0);
         SDL_RenderPresent(r);
         if(s.fx.power_cycle&&(uint32_t)(SDL_GetTicks()-s.fx.power_start)>=2200)s.fx.power_cycle=false;
@@ -224,6 +232,7 @@ int main(int argc, char **argv)
     status=0;
 cleanup:
     if (status) fprintf(stderr,"PSO demo failed: %s\n",SDL_GetError());
+    SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
     if (p) pso_destroy(p);
     pso_post_destroy(legacy_fx);

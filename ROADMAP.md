@@ -56,8 +56,10 @@ completion.
   SDL_TEXTINPUT/SDL_TEXTEDITING support (`src/text.c`; text test).
 - [x] Single-line entry and QWERTY/AZERTY/numeric virtual keyboard widgets
   (`src/widgets.c`; widgets test).
-- [ ] Demo text-entry/keyboard page, search entry, textarea, scrolling,
-  graphical selection and pointer cursor/selection.
+- [x] Interactive demo text-entry/keyboard page with SDL text/IME event routing
+  (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
+- [ ] Search entry, textarea, scrolling, graphical selection and pointer
+  cursor/selection.
 
 ## Advanced widgets and dialogs
 

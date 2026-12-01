@@ -40,3 +40,6 @@ Sliders support pointer capture and continuous dragging when the host uses
 The input adapter also supports controller D-pad/left stick navigation and
 controller hotplug reporting. Scroll views currently provide vertical pointer
 and wheel scrolling; automatic keyboard focus reveal remains future work.
+The demo's Text Entry & Keyboard gallery page is a reference integration: it
+routes raw text/IME events before navigation events and starts SDL text input
+only while its field is active.

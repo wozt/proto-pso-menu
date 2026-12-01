@@ -10,6 +10,10 @@ typedef struct {
     PsoRetroFx fx;
     PsoList list;
     PsoScrollView layout_scroll;
+    PsoTextBuffer text_buffer;
+    PsoTextEntry text_entry;
+    PsoVirtualKeyboard text_keyboard;
+    char text_storage[128];
     bool crt, tuned, grid, visible, run;
     bool gallery_toggle;
     int pattern, brightness;
@@ -23,6 +27,7 @@ typedef struct {
     const char *profile_status;
     const char *dialog_status;
     const char *preset_status;
+    const char *text_status;
 } DemoMenu;
 
 bool demo_preset(DemoMenu *s,bool save);
@@ -34,6 +39,9 @@ void demo_menu_init(DemoMenu *s, bool has_gl);
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds);
 bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned);
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s);
+/* Route raw text/IME and editing-key events before navigation translation. */
+bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event);
+bool demo_menu_text_active(const DemoMenu *s);
 /* Headless regression: visit every page without a GLES context. */
 int demo_menu_smoke_count(void);
 void demo_menu_smoke_page(DemoMenu *s, Pso *p, int index);

@@ -6,7 +6,7 @@
 typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
-    GALLERY, LAYOUTS, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
+    GALLERY, LAYOUTS, TEXT_INPUT, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
     FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, PAGE_COUNT
 } Page;
 
@@ -24,8 +24,9 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CRT_GEOMETRY] = {"CRT GEOMETRY", "Geometry", "Tunable mode only. Zero warp is flat.", 5},
     [CRT_COLOR]    = {"CRT COLOR", "Color", "D93 0% removes the fixed phosphor matrix.", 4},
     [ANALOG]       = {"ANALOG EFFECTS", "Analog", "Jitter is rare. Flicker is Tunable only.", 3},
-    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 6},
+    [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 7},
     [LAYOUTS]      = {"LAYOUT & SCROLL", "Layout", "Wheel over content; drag the scrollbar thumb.", 0},
+    [TEXT_INPUT]   = {"TEXT INPUT", "Text input", "Enter edits; use the on-screen keyboard with a remote.", 2},
     [BASIC]        = {"BASIC CONTROLS", "Basic", "Left/right adjust. Enter activates.", 5},
     [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
     [INDICATORS]   = {"INDICATORS", "Indicators", "Change a value to preview the gauges.", 3},
@@ -55,11 +56,28 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     s->render_height=1080;
     pso_nav_init(&s->nav, MAIN);
     pso_scroll_view_init(&s->layout_scroll);
+    SDL_strlcpy(s->text_storage,"PSO Hunter",sizeof s->text_storage);
+    pso_text_buffer_init(&s->text_buffer,s->text_storage,sizeof s->text_storage,64);
+    pso_text_entry_init(&s->text_entry,false);
+    pso_virtual_keyboard_init(&s->text_keyboard,PSO_KEYBOARD_QWERTY);
+    s->text_keyboard.open=false;
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
     s->preset_status = "No preset action";
+    s->text_status = "Enter the field to edit";
+}
+
+bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
+{
+    if (!s || !event || pso_nav_page(&s->nav)!=TEXT_INPUT) return false;
+    return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
+}
+
+bool demo_menu_text_active(const DemoMenu *s)
+{
+    return s && pso_nav_page(&s->nav)==TEXT_INPUT && s->text_entry.active;
 }
 
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s)
@@ -263,6 +281,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             break;
         case GALLERY:
             OPEN("Layout & scroll",LAYOUTS);
+            OPEN("Text entry & keyboard",TEXT_INPUT);
             OPEN("Basic controls",BASIC);
             OPEN("Lists & tabs",LISTS);
             OPEN("Indicators",INDICATORS);
@@ -297,6 +316,28 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Offset",value);
             pso_key_value(p,(SDL_Rect){1310,454,532,48},"Viewport","416 px");
             pso_key_value(p,(SDL_Rect){1310,516,532,48},"Content","704 px");
+            break;
+        }
+        case TEXT_INPUT: {
+            pso_text_entry(p,row(&layout),"Name",&s->text_entry,&s->text_buffer);
+            if (pso_button(p,row(&layout),"Open virtual keyboard")) {
+                pso_virtual_keyboard_init(&s->text_keyboard,PSO_KEYBOARD_QWERTY);
+                s->text_entry.active=false;
+                pso_focus_set(p,2);
+                s->text_status="Virtual keyboard open";
+            }
+            if (s->text_keyboard.open) {
+                int result=pso_virtual_keyboard(p,(SDL_Rect){76,530,1000,300},
+                                                &s->text_keyboard,&s->text_buffer,NULL,NULL);
+                if (result!=0) {
+                    s->text_status=result>0?"Keyboard confirmed":"Keyboard cancelled";
+                    pso_focus_set(p,1);
+                }
+            }
+            inspector(p,"TEXT STATUS");
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Value",s->text_storage);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Input",s->text_entry.active?"SDL text input active":"Navigate to field, then Enter");
+            pso_text_wrapped(p,(SDL_Rect){1310,526,532,90},s->text_status,26,3);
             break;
         }
         case BASIC: {
