@@ -31,6 +31,8 @@ Keep the widget order stable across frames. No host clear/present is performed.
 The demo gallery is illustrative; it does not change TV settings. List activation
 is returned to the caller, which decides what to do. Modal messages are single-line.
 Mouse support covers row activation, sliders, lists, tabs and popup selection.
+Sliders support pointer capture and continuous dragging when the host uses
+`pso_pointer_button`.
 The input adapter also supports controller D-pad/left stick navigation and
 controller hotplug reporting. Full clipped scroll rendering and text entry remain
 future work.

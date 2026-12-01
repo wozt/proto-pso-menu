@@ -7,7 +7,7 @@ Pso *pso_create(SDL_Renderer *r,const char *path,int size){
  if(!r||!path||size<=0)return NULL;
  bool owned=TTF_WasInit()==0;if(owned&&TTF_Init()<0)return NULL;
  Pso *p=calloc(1,sizeof *p); if(!p){if(owned)TTF_Quit();return NULL;}
- p->r=r;p->font=TTF_OpenFont(path,size);p->open=-1;p->enabled=true;
+ p->r=r;p->font=TTF_OpenFont(path,size);p->open=-1;p->pointer_capture=-1;p->enabled=true;
  if(!p->font){free(p);if(owned)TTF_Quit();return NULL;}
  p->ttf_owned=owned;
  p->theme=(PsoTheme){{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}};
@@ -33,10 +33,11 @@ SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->
  if(p->open<0&&p->previous_count>0){int direction=pso_has(p,PSO_DOWN)?1:pso_has(p,PSO_UP)?-1:0;if(direction)for(int i=0;i<p->previous_count;i++){p->focus=(p->focus+p->previous_count+direction)%p->previous_count;if(p->previous_focusable[p->focus])break;}}}
 void pso_end(Pso *p){
  if(p->popup.pending)pso_draw_deferred(p);else if(p->open>=0)p->open=-1;
- p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);if(p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}p->actions=0;p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
+ p->previous_count=p->count>128?128:p->count;memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);if(p->focus>=p->previous_count||!p->focusable[p->focus]){p->focus=0;for(int i=0;i<p->previous_count;i++)if(p->focusable[i]){p->focus=i;break;}}if(!p->pointer_down)p->pointer_capture=-1;p->actions=0;p->pointer_pending=false;p->pointer_click=false;p->wheel=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);
 }
 
 void pso_pointer(Pso *p,int x,int y,bool click){p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_click|=click;}
+void pso_pointer_button(Pso *p,int x,int y,bool down){if(!p)return;bool pressed=down&&!p->pointer_down;p->pointer_x=x;p->pointer_y=y;p->pointer_pending=true;p->pointer_hover_valid=x>=0&&y>=0;p->pointer_down=down;p->pointer_click|=pressed;}
 bool pso_back(Pso *p){return p->open<0&&pso_has(p,PSO_BACK);}
 int pso_focus_index(const Pso *p){return p->focus;}
 void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->open=-1;p->previous_count=0;}

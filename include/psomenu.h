@@ -76,6 +76,9 @@ int pso_virtual_keyboard(Pso *p, SDL_Rect r, PsoVirtualKeyboard *keyboard,
                          PsoTextBuffer *buffer, PsoTextValidator validator, void *userdata);
 /* Optional input helpers: coordinates are in host logical space. */
 void pso_pointer(Pso *p, int x, int y, bool click);
+/* Stateful primary-button adapter for dragging controls. Call on down, motion
+ * while held, and up; pso_pointer remains available for edge-click adapters. */
+void pso_pointer_button(Pso *p, int x, int y, bool primary_down);
 /* Positive steps = wheel up; coordinates are host logical pixels. */
 void pso_wheel(Pso *p, int x, int y, int steps);
 bool pso_back(Pso *p);

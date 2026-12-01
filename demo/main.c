@@ -160,7 +160,7 @@ int main(int argc, char **argv)
                 fprintf(stderr,"[CRT] %s\n",s.crt?"ON":"OFF");
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F3) {
                 demo_menu_profile(&s,gl,!s.tuned);
-            } else if (s.visible&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEWHEEL)) {
+            } else if (s.visible&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL)) {
                 int mx,my;
                 if(e.type==SDL_MOUSEWHEEL) SDL_GetMouseState(&mx,&my);
                 else {mx=e.type==SDL_MOUSEMOTION?e.motion.x:e.button.x;my=e.type==SDL_MOUSEMOTION?e.motion.y:e.button.y;}
@@ -182,7 +182,8 @@ int main(int argc, char **argv)
                     x=(int)lx; y=(int)ly;
                 }
                 if(e.type==SDL_MOUSEWHEEL){int steps=e.wheel.y;if(e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED)steps=-steps;pso_wheel(p,x,y,steps);}
-                else pso_pointer(p,x,y,e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT);
+                else if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){if(e.button.button==SDL_BUTTON_LEFT)pso_pointer_button(p,x,y,e.type==SDL_MOUSEBUTTONDOWN);else pso_pointer(p,x,y,false);}
+                else pso_pointer(p,x,y,false);
             } else if ((s.visible||e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONUP) &&
                        (e.type==SDL_KEYDOWN||e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONDOWN||
                         e.type==SDL_CONTROLLERBUTTONUP||e.type==SDL_CONTROLLERAXISMOTION||

@@ -22,5 +22,7 @@ int main(void){
     pso_pointer(ui,240,90,true);pso_begin(ui,4);assert(pso_choice(ui,(SDL_Rect){8,8,200,32},"Choice",choices,2,&selected_choice));assert(selected_choice==1);assert(!pso_button(ui,(SDL_Rect){236,88,100,48},"Under popup"));pso_end(ui);
     pso_begin(ui,5);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(!pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);assert(pso_focus_index(ui)==1);
     pso_action(ui,PSO_OK);pso_begin(ui,6);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);
+    int dragged=0;pso_pointer_button(ui,248,24,true);pso_begin(ui,7);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==50);
+    pso_pointer_button(ui,288,24,true);pso_begin(ui,8);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==100);pso_pointer_button(ui,288,24,false);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

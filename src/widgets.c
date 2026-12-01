@@ -130,7 +130,10 @@ bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  long long next=*v;int delta=wheel(p,r);if(delta){p->focus=id;next+=delta;}
  if(focus&&p->open<0){if(pso_has(p,PSO_LEFT))--next;if(pso_has(p,PSO_RIGHT))++next;}
  int bx=r.x+r.w/2,bw=r.w/2-120;
- if(click&&bw>0&&p->pointer_x>=bx+p->dx&&p->pointer_x<=bx+p->dx+bw)next=lo+(long long)(p->pointer_x-bx-p->dx)*(hi-lo)/bw;
+ bool track=bw>0&&p->pointer_x>=bx+p->dx&&p->pointer_x<=bx+p->dx+bw;
+ if(click&&track)p->pointer_capture=id;
+ if(p->pointer_down&&p->pointer_capture==id&&track)next=lo+(long long)(p->pointer_x-bx-p->dx)*(hi-lo)/bw;
+ else if(click&&track)next=lo+(long long)(p->pointer_x-bx-p->dx)*(hi-lo)/bw;
  if(click)p->actions&=~(1u<<PSO_OK);
  *v=next<lo?lo:next>hi?hi:(int)next;char b[32];snprintf(b,sizeof b,"%d",*v);pso_text(p,r.x+r.w-96,r.y+6,b);pso_bar(p,(SDL_Rect){bx,r.y+16,bw,28},(float)(((double)*v-lo)/((double)hi-lo)),(SDL_Color){108,224,91,255});return old!=*v;
 }
