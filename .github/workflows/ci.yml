@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build libsdl2-dev libsdl2-ttf-dev libgles2-mesa-dev
+      - name: Build and test
+        run: |
+          meson setup build -Dgles=enabled
+          meson compile -C build
+          meson test -C build --print-errorlogs
+
+  legacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build libsdl2-dev libsdl2-ttf-dev
+      - name: Build and test without GLES headers
+        run: |
+          meson setup build-legacy -Dgles=disabled
+          meson compile -C build-legacy
+          meson test -C build-legacy --print-errorlogs
+
+  mesa-gles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build xvfb libsdl2-dev libsdl2-ttf-dev libgles2-mesa-dev mesa-utils
+      - name: Run GLES presenter smoke paths in software Mesa
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          meson setup build -Dgles=enabled
+          meson compile -C build
+          xvfb-run -a ./build/pso-demo --gl-smoke
+          xvfb-run -a ./build/pso-demo --gl-tuned-smoke
+          xvfb-run -a ./build/pso-demo --gl-fx-smoke
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang meson ninja-build libsdl2-dev libsdl2-ttf-dev
+      - name: Run AddressSanitizer and UndefinedBehaviorSanitizer tests
+        env:
+          CC: clang
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          meson setup build-sanitize -Dgles=disabled -Db_sanitize=address,undefined
+          meson compile -C build-sanitize
+          meson test -C build-sanitize --print-errorlogs
+
+  arm64-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross toolchain and target dependencies
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build pkg-config gcc-aarch64-linux-gnu libc6-dev-arm64-cross libsdl2-dev:arm64 libsdl2-ttf-dev:arm64
+      - name: Cross-compile Legacy-only ARM64 artifacts
+        run: |
+          meson setup build-arm64 --cross-file cross/aarch64-linux-gnu.ini -Dgles=disabled
+          meson compile -C build-arm64
+          file build-arm64/libpsomenu.so.0.9.0

@@ -28,6 +28,14 @@ The demo accepts `--resolution 480p|720p|1080p|1440p`, `--smoke`,
 `--gl-smoke`, `--gl-tuned-smoke` and `--gl-fx-smoke`. Resolution selection is
 runtime-only and never changes a saved visual configuration.
 
+## Continuous integration
+
+GitHub Actions builds and tests the native SDL/GLES configuration, a
+GLES-disabled Legacy-only configuration, software-Mesa original/Tunable/FX
+smoke paths, and Address/UndefinedBehavior sanitizers. It also cross-compiles
+the Legacy-only library and demo for ARM64; that job verifies artifacts, not
+target-device runtime behavior.
+
 ## Integration
 
 ```c

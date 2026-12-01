@@ -85,7 +85,9 @@ completion.
 - [x] Static/shared libraries, headers, pkg-config, installed assets and portable
   demo asset lookup (Meson install validation).
 - [ ] Meson subproject example, API reference and all requested integration examples.
-- [ ] GitHub Actions: native, Legacy-only, GLES/Mesa, sanitizers and ARM builds.
+- [x] GitHub Actions: native, Legacy-only, GLES/Mesa original/Tunable/FX smoke,
+  sanitizers and ARM64 cross-build (`.github/workflows/ci.yml`; ARM job is
+  compile-only and does not claim target-device runtime validation).
 - [ ] Licensing decision; Dogway notices remain preserved.
 
 ## Visual and hardware validation
