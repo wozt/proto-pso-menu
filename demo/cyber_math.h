@@ -16,18 +16,25 @@ static inline CyberPhase cyber_phase(double f,int hold_percent,int blank_percent
     if(f<hold+fade+blank)return (CyberPhase){0,0};
     return (CyberPhase){(float)((f-hold-fade-blank)/fade),1};
 }
-/* Reference projection: a view from inside a sphere.  Curvature controls its
- * angular extent; a rearward camera offset gives the PSO-like inward bend of
- * vertical lines near the top and bottom without cell inversions. */
+/* Reference projection: a view from inside a sphere.  Horizontal and vertical
+ * curvature control the two angular extents; a rearward camera offset gives
+ * the PSO-like inward bend without cell inversions. */
 static inline float cyber_curve_amount(int curvature){
     float c=curvature/100.f;
-    return c<-1.f?-1.f:c>1.f?1.f:c;
+    return c<-2.5f?-2.5f:c>2.5f?2.5f:c;
+}
+/* Preserve the established 0-100 response, then progressively compress the
+ * extended 100-250 range so the sphere stays front-facing and well behaved. */
+static inline float cyber_axis_strength(float amount){
+    return amount>1.f?1.f+(amount-1.f)*.2f:amount;
 }
 static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical,float *px,float *py){
     float a=(x-960.f)/960.f,b=(y-540.f)/540.f;
     float c=cyber_curve_amount(curvature);
     if(c==0.f){*px=x;*py=y;return;}
-    float strength=fabsf(c),vstrength=vertical<0?0.f:vertical>150?1.5f:vertical*.01f;
+    float strength=cyber_axis_strength(fabsf(c));
+    float vamount=vertical<0?0.f:vertical>250?2.5f:vertical*.01f;
+    float vstrength=cyber_axis_strength(vamount);
     float lon=a*.95f*strength,lat=b*.54f*strength*vstrength;
     float camera=c<0.f?-.45f*strength:.18f*strength;
     float z=cosf(lon)*cosf(lat)-camera;

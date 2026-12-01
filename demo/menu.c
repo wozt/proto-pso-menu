@@ -283,8 +283,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
             STEP("Density %",cyber.grid_ratio,0,100,5);s->cyber.cell=80-s->cyber.grid_ratio*56/100;
             int curvature=-s->cyber.curvature;
-            pso_next_widget_id(p,pso_widget_id_from_string("Curvature %"));pso_stepper(p,row(&layout),"Curvature %",&curvature,0,150,5);s->cyber.curvature=-curvature;
-            STEP("Vertical curvature %",cyber.vertical_curvature,0,150,5);
+            pso_next_widget_id(p,pso_widget_id_from_string("Horizontal curvature %"));pso_stepper(p,row(&layout),"Horizontal curvature %",&curvature,0,250,5);s->cyber.curvature=-curvature;
+            STEP("Vertical curvature %",cyber.vertical_curvature,0,250,5);
             STEP("Glyph size %",cyber.glyph_scale,0,100,5);
             STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
             STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);

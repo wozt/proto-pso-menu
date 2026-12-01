@@ -8,10 +8,10 @@ int main(void){
     p=cyber_phase(.999999,80,2);assert(p.alpha>.999f&&p.next==1);
     float x,y;cyber_project_xy(960,540,-80,&x,&y);assert(x==960&&y==540);
     cyber_project_xy(640,320,0,&x,&y);assert(fabsf(x-640)<.001f&&fabsf(y-320)<.001f);
-    float v0x,v0y,v150x,v150y;
+    float v0x,v0y,v250x,v250y;
     cyber_project_xy_v(1450,80,-100,0,&v0x,&v0y);
-    cyber_project_xy_v(1450,80,-100,150,&v150x,&v150y);
-    assert(fabsf(v0y-80)<.01f&&v150y<v0y&&isfinite(v150x));
+    cyber_project_xy_v(1450,80,-250,250,&v250x,&v250y);
+    assert(fabsf(v0y-80)<.01f&&v250y<v0y&&isfinite(v250x));
     cyber_project_xy(970,540,-100,&x,&y);float concave_near=x-960;
     cyber_project_xy(1910,540,-100,&x,&y);float concave_edge=x-960;
     assert(concave_edge/950.f>concave_near/10.f);
@@ -30,6 +30,14 @@ int main(void){
             assert(fabsf(lx+rx-1920)<.01f&&fabsf(ly+ry-1080)<.01f);
         }
     }
+    /* The extended 250% ranges remain finite and retain every visible cell. */
+    for(int c=-250;c<=0;c+=25)for(int v=0;v<=250;v+=25)
+        for(int i=-10;i<=10;i++)for(int j=-10;j<=10;j++){
+            float xx,xy,yx,yy;
+            cyber_project_basis_v(960.f+i*96.f,540.f+j*54.f,c,v,&xx,&xy,&yx,&yy);
+            assert(isfinite(xx)&&isfinite(xy)&&isfinite(yx)&&isfinite(yy));
+            assert(fabsf(xx*yy-xy*yx)>.001f);
+        }
     assert(cyber_grid_pitch(64)==32.f);
     assert(cyber_glyph_coordinate(0,3,64)/cyber_grid_pitch(64)==8.f);
     assert(fabsf(cyber_visibility(960,540,4)-.04f)<.001f);
