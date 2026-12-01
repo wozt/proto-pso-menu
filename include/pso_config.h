@@ -13,7 +13,8 @@ extern "C" {
 typedef struct {
     int glyphs, cell, curvature, grid_intensity, glyph_intensity, center_visibility;
     int refresh_ms, hold_percent, blank_percent, messages;
-    /* 0 keeps the byte-for-byte 0948 mapping; remaining modes are experimental. */
+    /* Deprecated V6 projection fields are retained only so existing profiles
+       remain readable; the Cyber renderer uses one PSO reference projection. */
     int projection, vertical_fov, camera_depth, sphere_radius, angular_coverage;
     int glyph_scale, grid_ratio, projection_preset;
 } PsoCyberSettings;
