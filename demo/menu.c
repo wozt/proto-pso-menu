@@ -17,7 +17,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
-    [FRAME]        = {"FRAME GEOMETRY", "Frame", "Adjust radius and gradient at native resolution.", 4},
+    [FRAME]        = {"FRAME GEOMETRY", "Frame", "Frame material preview; Reset restores the validated appearance.", 10},
     [CRT]          = {"CRT EFFECTS", "CRT", "Original is unchanged. F3 toggles Tunable.", 7},
     [CRT_ADVANCED] = {"CRT ADVANCED", "Advanced", "These controls apply only in Tunable mode.", 6},
     [CRT_BEAM]     = {"BEAM & BLUR", "Beam", "Cross 100%: Dogway warped beam; 0%: flat.", 6},
@@ -62,6 +62,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
 {
     memset(s, 0, sizeof *s);
     s->render_height=1080;
+    s->frame_width=6;s->frame_highlight=100;
     pso_nav_init(&s->nav, MAIN);
     pso_focus_scope_init(&s->gallery_focus);
     pso_scroll_view_init(&s->layout_scroll);
@@ -191,6 +192,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                              (Uint8)(s->opacity * 255 / 100)};
     pso_theme(p, theme);
     pso_panel_material(p, (PsoPanelMaterial){s->thickness,s->gap,s->contrast,s->gradient,s->radius});
+    pso_frame_material(p,(PsoFrameMaterial){(PsoFrameStyle)s->frame_style,s->frame_width,s->frame_shadow_depth,s->frame_shadow,s->frame_highlight});
     pso_crt(p, (PsoCrt){0,0,s->jitter/100.f});
     pso_begin(p, seconds);
 
@@ -206,9 +208,10 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
 
         int n = page==TEXT_INPUT&&s->text_keyboard.open?1:pages[page].rows;
-        pso_panel_variant(p, (SDL_Rect){48,288,740,116+n*56}, pages[page].title, true);
+        int row_height=page==FRAME?44:56;
+        pso_panel_variant(p, (SDL_Rect){48,288,740,116+n*row_height}, pages[page].title, true);
         PsoLayout layout;
-        pso_layout_init(&layout, (SDL_Rect){76,380,680,n*56}, 56, 0);
+        pso_layout_init(&layout, (SDL_Rect){76,380,680,n*row_height}, row_height, 0);
 #define OPEN(label, target) do { pso_next_widget_id(p,pso_widget_id_from_string(label)); if (pso_button(p,row(&layout),label)) next=(target); } while (0)
 #define STEP(label, field, lo, hi, inc) do { pso_next_widget_id(p,pso_widget_id_from_string(label)); pso_stepper(p,row(&layout),label,&s->field,lo,hi,inc); } while (0)
 #define RETURN() do { pso_next_widget_id(p,pso_widget_id_from_string("Return")); if (pso_button(p,row(&layout),"Return")) back=true; } while (0)
@@ -263,12 +266,29 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             }
             RETURN();
             break;
-        case FRAME:
+        case FRAME: {
+            static const char *const styles[]={"Double cyan","Silver","Dark recessed","None"};
             STEP("Corner radius px",radius,0,60,2);
             STEP("Gradient %",gradient,0,100,5);
-            if (pso_button(p,row(&layout),"Reset frame")) {s->radius=24;s->gradient=100;}
+            pso_choice(p,row(&layout),"Frame style",styles,4,&s->frame_style);
+            STEP("Frame thickness px",frame_width,2,24,1);
+            STEP("Shadow depth px",frame_shadow_depth,0,64,2);
+            STEP("Inner shadow %",frame_shadow,0,100,5);
+            STEP("Edge highlight %",frame_highlight,0,100,5);
+            if(pso_button(p,row(&layout),"Original recessed preset")) {
+                s->frame_style=PSO_FRAME_DARK;s->frame_width=12;s->frame_shadow_depth=26;
+                s->frame_shadow=85;s->frame_highlight=80;s->radius=18;
+            }
+            if(pso_button(p,row(&layout),"Reset frame")) {
+                s->radius=24;s->gradient=100;s->frame_style=PSO_FRAME_DOUBLE_CYAN;
+                s->frame_width=6;s->frame_shadow_depth=0;s->frame_shadow=0;s->frame_highlight=100;
+            }
             RETURN();
+            inspector(p,"FRAME PREVIEW");
+            pso_panel_styled(p,(SDL_Rect){1310,390,532,220},NULL,
+                (PsoFrameMaterial){(PsoFrameStyle)s->frame_style,s->frame_width,s->frame_shadow_depth,s->frame_shadow,s->frame_highlight});
             break;
+        }
         case CRT: {
             if (pso_toggle(p,row(&layout),"Dogway GLSL",&s->crt) && !gl) s->crt=false;
             bool tuned=s->tuned;

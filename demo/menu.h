@@ -38,6 +38,7 @@ typedef struct {
     int pattern, brightness;
     int render_height; /* runtime only; selected on command line */
     int thickness, gap, contrast, gradient, radius;
+    int frame_style, frame_width, frame_shadow_depth, frame_shadow, frame_highlight;
     int opacity, red, green, blue;
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;

@@ -67,7 +67,8 @@ bool demo_preset(DemoMenu *s,bool save)
 bool demo_sweetspot(DemoMenu *s,bool has_gl)
 {
     char path[4096];PsoConfig c={0};if(!demo_asset_path(path,sizeof path,"presets/sweetspot.conf")||!pso_config_load_path(path,&c))return false;
-    import_config(s,&c);s->crt=has_gl&&c.crt;s->fx.power_cycle=false;s->fx.power_start=0;return true;
+    import_config(s,&c);s->crt=has_gl&&c.crt;s->fx.power_cycle=false;s->fx.power_start=0;
+    s->frame_style=0;s->frame_width=6;s->frame_shadow_depth=0;s->frame_shadow=0;s->frame_highlight=100;return true;
 }
 bool demo_reset_appearance(DemoMenu *s)
 {
@@ -75,7 +76,8 @@ bool demo_reset_appearance(DemoMenu *s)
     char path[4096];if(!demo_asset_path(path,sizeof path,"presets/sweetspot.conf")||!pso_config_load_path(path,&factory))return false;
     current.opacity=factory.opacity;current.red=factory.red;current.green=factory.green;current.blue=factory.blue;
     current.thickness=factory.thickness;current.gap=factory.gap;current.contrast=factory.contrast;
-    current.gradient=factory.gradient;current.radius=factory.radius;import_config(s,&current);return true;
+    current.gradient=factory.gradient;current.radius=factory.radius;import_config(s,&current);
+    s->frame_style=0;s->frame_width=6;s->frame_shadow_depth=0;s->frame_shadow=0;s->frame_highlight=100;return true;
 }
 bool demo_reset_tuning(DemoMenu *s)
 {

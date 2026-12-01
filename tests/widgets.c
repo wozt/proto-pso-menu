@@ -52,5 +52,15 @@ int main(void){
     pso_virtual_keyboard_init(&keyboard,PSO_KEYBOARD_NUMERIC);pso_focus_reset(ui);
     pso_begin(ui,25);pso_action(ui,PSO_OK);pso_virtual_keyboard(ui,(SDL_Rect){8,8,300,180},&keyboard,&input,NULL,NULL);pso_end(ui);assert(!strcmp(input_storage,"1"));
     pso_action(ui,PSO_DOWN);pso_action(ui,PSO_OK);pso_begin(ui,26);pso_virtual_keyboard(ui,(SDL_Rect){8,8,300,180},&keyboard,&input,NULL,NULL);pso_end(ui);assert(!strcmp(input_storage,"14"));
+    PsoFrameMaterial fm;
+    pso_get_frame_material(ui,&fm);assert(fm.style==PSO_FRAME_DOUBLE_CYAN&&fm.thickness==6&&fm.shadow_percent==0);
+    pso_frame_material(ui,(PsoFrameMaterial){PSO_FRAME_DARK,99,-2,150,-1});
+    pso_get_frame_material(ui,&fm);assert(fm.style==PSO_FRAME_DARK&&fm.thickness==24&&fm.shadow_depth==0&&fm.shadow_percent==100&&fm.highlight_percent==0);
+    pso_begin(ui,21);
+    pso_panel_styled(ui,(SDL_Rect){8,8,120,100},NULL,(PsoFrameMaterial){PSO_FRAME_SILVER,8,16,80,100});
+    pso_panel_styled(ui,(SDL_Rect){140,8,120,100},NULL,(PsoFrameMaterial){PSO_FRAME_NONE,2,0,0,0});
+    pso_end(ui);
+    pso_get_frame_material(ui,&fm);assert(fm.style==PSO_FRAME_DARK);
+    pso_frame_material_reset(ui);pso_get_frame_material(ui,&fm);assert(fm.style==PSO_FRAME_DOUBLE_CYAN&&fm.thickness==6&&fm.highlight_percent==100);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

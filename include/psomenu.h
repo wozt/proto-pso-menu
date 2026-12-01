@@ -54,6 +54,18 @@ bool pso_layout_next(PsoLayout *layout, SDL_Rect *row);
 void pso_panel(Pso *p, SDL_Rect r, const char *title);
 /* Optional neutral light bevel, e.g. dialogs; ordinary panels stay cyan. */
 void pso_panel_light(Pso *p, SDL_Rect r, const char *title);
+/* Independent of the existing material/config ABI. Zero shadow preserves 0933. */
+typedef enum { PSO_FRAME_DOUBLE_CYAN, PSO_FRAME_SILVER, PSO_FRAME_DARK, PSO_FRAME_NONE } PsoFrameStyle;
+typedef struct {
+    PsoFrameStyle style;
+    int thickness, shadow_depth, shadow_percent, highlight_percent;
+} PsoFrameMaterial;
+PsoFrameMaterial pso_frame_material_default(void);
+void pso_frame_material(Pso *p, PsoFrameMaterial material);
+void pso_frame_material_reset(Pso *p);
+void pso_get_frame_material(Pso *p, PsoFrameMaterial *out);
+/* Explicit per-panel variant, without changing the context's material. */
+void pso_panel_styled(Pso *p, SDL_Rect r, const char *title, PsoFrameMaterial material);
 void pso_text(Pso *p, int x, int y, const char *text);
 void pso_bar(Pso *p, SDL_Rect r, float fraction, SDL_Color color);
 void pso_separator(Pso *p, SDL_Rect r);
