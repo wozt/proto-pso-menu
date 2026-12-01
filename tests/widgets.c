@@ -20,5 +20,7 @@ int main(void){
     PsoVirtualKeyboard keyboard;pso_virtual_keyboard_init(&keyboard,PSO_KEYBOARD_QWERTY);pso_begin(ui,2);pso_focus_set(ui,0);pso_action(ui,PSO_OK);assert(pso_virtual_keyboard(ui,(SDL_Rect){8,8,300,180},&keyboard,&input,NULL,NULL)==0);assert(!strcmp(input_storage,"hi!1"));pso_end(ui);
     const char *choices[]={"First","Second"};int selected_choice=0;pso_begin(ui,3);pso_focus_set(ui,0);pso_action(ui,PSO_OK);assert(!pso_choice(ui,(SDL_Rect){8,8,200,32},"Choice",choices,2,&selected_choice));assert(!pso_button(ui,(SDL_Rect){236,88,100,48},"Under popup"));pso_end(ui);
     pso_pointer(ui,240,90,true);pso_begin(ui,4);assert(pso_choice(ui,(SDL_Rect){8,8,200,32},"Choice",choices,2,&selected_choice));assert(selected_choice==1);assert(!pso_button(ui,(SDL_Rect){236,88,100,48},"Under popup"));pso_end(ui);
+    pso_begin(ui,5);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(!pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);assert(pso_focus_index(ui)==1);
+    pso_action(ui,PSO_OK);pso_begin(ui,6);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

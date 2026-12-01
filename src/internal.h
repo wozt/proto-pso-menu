@@ -5,7 +5,7 @@
 struct Pso {
  SDL_Renderer *r; TTF_Font *font; PsoTheme theme; PsoCrt crt; bool ttf_owned;
  PsoPanelMaterial material; bool material_set;
- double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click,pointer_hover_valid; int wheel, wheel_x, wheel_y;
+ double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open; unsigned actions; int pointer_x,pointer_y; bool pointer_pending,pointer_click,pointer_hover_valid,enabled; bool focusable[128],previous_focusable[128]; int wheel, wheel_x, wheel_y;
  SDL_Color old_color; SDL_BlendMode old_blend;
  struct { bool pending; SDL_Rect rect; const char *const *items; int count, selected; } popup;
  struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;
@@ -15,5 +15,6 @@ void pso_fill(Pso *p, SDL_Rect r, SDL_Color c);
 void pso_label(Pso *p,int x,int y,const char *s,SDL_Color c);
 bool pso_has(Pso *p,PsoAction a);
 bool pso_row(Pso *p,SDL_Rect r,const char *label,int *id);
+void pso_register_focusable(Pso *p,int id);
 void pso_draw_deferred(Pso *p);
 #endif

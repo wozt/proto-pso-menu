@@ -25,6 +25,9 @@ void pso_crt(Pso *p, PsoCrt crt);
 void pso_begin(Pso *p, double seconds);
 void pso_end(Pso *p);
 void pso_action(Pso *p, PsoAction action);
+/* Applies to subsequently declared widgets in the current frame. Disabled
+ * widgets draw normally but do not receive focus or consume input. */
+void pso_widget_enabled(Pso *p, bool enabled);
 void pso_focus_reset(Pso *p);
 /* Explicit material settings are optional; legacy pso_crt scanlines still work. */
 typedef struct { int thickness, gap_percent, contrast_percent, gradient_percent, radius; } PsoPanelMaterial;

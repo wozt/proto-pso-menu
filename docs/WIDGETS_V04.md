@@ -23,6 +23,8 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_virtual_keyboard` is one focusable, gamepad/remote-navigable keyboard
   with QWERTY, AZERTY, numeric, upper/lowercase, symbols, backspace, space,
   confirm and cancel controls.
+- Call `pso_widget_enabled(ui, false)` before declaring a control to render it
+  as disabled; it will not consume input and focus skips it.
 - `pso_back`: true when back is pressed and no dropdown is open; query before end.
 
 Keep the widget order stable across frames. No host clear/present is performed.
