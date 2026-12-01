@@ -102,6 +102,17 @@ static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical
     float r2=a*a+b*b;
     *px=960.f+960.f*a*cyber_oval_scale(r2,ex);
     *py=540.f+540.f*b*cyber_oval_scale(r2,ey);
+    /* 0953: radial gain increases off-axis and eventually counteracts the
+       inward bow of vertical lines. Anchor X at 80%, then increase its
+       inward bow using a bounded, even vertical-coordinate factor.
+       Y retains the 0952 mapping, including its independent control. */
+    if(ex>1.f/3.f){
+        float t=(ex-1.f/3.f)*1.5f;
+        float x80=a*cyber_oval_scale(r2,1.f/3.f);
+        float u=(y-540.f)/540.f;
+        float u2=u*u;
+        *px=960.f+960.f*x80*(1.f-.32f*t*u2/(1.f+u2));
+    }
 }
 static inline void cyber_project_xy(float x,float y,int curvature,float *px,float *py){
     cyber_project_xy_v(x,y,curvature,100,px,py);

@@ -89,6 +89,21 @@ int main(void){
             cyber_project_basis_v(x0,y0,c,v,&xx,&xy,&yx,&yy);
             assert(xx*yy-xy*yx>.0001f);
         }
+    /* 0953: horizontal bow must increase, not unwind, beyond 80%.
+       Compare each vertical line to its own mid-height position. */
+    for(int v=0;v<=400;v+=20)for(int col=1;col<=10;col++)
+        for(int row=1;row<=10;row++){
+            float sx=960.f+col*72.f,sy=540.f+row*54.f;
+            float last=2.f;
+            for(int c=320;c<=400;c+=4){
+                float ax,ay,mx,my;
+                cyber_project_xy_v(sx,sy,-c,v,&ax,&ay);
+                cyber_project_xy_v(sx,540.f,-c,v,&mx,&my);
+                float ratio=(ax-960.f)/(mx-960.f);
+                assert(ratio<=last+.00001f);
+                last=ratio;
+            }
+        }
     assert(cyber_grid_pitch(64)==32.f);
     assert(cyber_glyph_coordinate(0,3,64)/cyber_grid_pitch(64)==8.f);
     assert(fabsf(cyber_visibility(960,540,4)-.04f)<.001f);

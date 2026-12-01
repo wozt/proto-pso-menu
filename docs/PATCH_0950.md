@@ -13,6 +13,9 @@ Since 0952, settings through 70% retain their exact prior projection.
 Above 70%, an oval screen-space field strengthens the reference sphere
 without the separable cross-shaped amplification. The two controls remain
 independent; equal controls share the same normalized radial scale.
+Since 0953 the horizontal projection above 80% is anchored to its 80%
+geometry and increases inward bow monotonically. The vertical projection
+and controls remain unchanged.
 V8 profiles retain their actual internal values; existing values are not
 rescaled. The frozen Sweet Spot remains unchanged.
 
