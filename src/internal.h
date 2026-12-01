@@ -1,0 +1,16 @@
+#ifndef PSO_INTERNAL_H
+#define PSO_INTERNAL_H
+#include "psomenu.h"
+#include <SDL_ttf.h>
+struct Pso {
+ SDL_Renderer *r; TTF_Font *font; PsoTheme theme; PsoCrt crt;
+ double time; int dx, focus, count, previous_count, open; unsigned actions;
+ SDL_Color old_color; SDL_BlendMode old_blend;
+ struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;
+};
+void pso_color(Pso *p, SDL_Color c);
+void pso_fill(Pso *p, SDL_Rect r, SDL_Color c);
+void pso_label(Pso *p,int x,int y,const char *s,SDL_Color c);
+bool pso_has(Pso *p,PsoAction a);
+bool pso_row(Pso *p,SDL_Rect r,const char *label,int *id);
+#endif

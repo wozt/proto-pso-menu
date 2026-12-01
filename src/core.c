@@ -1,0 +1,21 @@
+#include "internal.h"
+#include <stdlib.h>
+#include <math.h>
+Pso *pso_create(SDL_Renderer *r,const char *path,int size){
+ if(!r||!path||size<=0||TTF_Init()<0)return NULL;
+ Pso *p=calloc(1,sizeof *p); if(!p){TTF_Quit();return NULL;}
+ p->r=r;p->font=TTF_OpenFont(path,size);p->open=-1;
+ if(!p->font){free(p);TTF_Quit();return NULL;}
+ p->theme=(PsoTheme){{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}};
+ p->crt=(PsoCrt){.22f,.04f,.12f};return p;
+}
+void pso_destroy(Pso *p){if(!p)return;for(int i=0;i<128;i++){free(p->cache[i].key);SDL_DestroyTexture(p->cache[i].texture);}TTF_CloseFont(p->font);TTF_Quit();free(p);}
+void pso_theme(Pso *p,PsoTheme t){p->theme=t;}
+static float clamp(float x){return x<0?0:x>1?1:x;}
+void pso_crt(Pso *p,PsoCrt c){p->crt=(PsoCrt){clamp(c.scanlines),clamp(c.flicker),clamp(c.jitter)};}
+void pso_action(Pso *p,PsoAction a){if(a>=PSO_UP&&a<=PSO_BACK)p->actions|=1u<<a;}
+bool pso_has(Pso *p,PsoAction a){return (p->actions&(1u<<a))!=0;}
+void pso_focus_reset(Pso *p){p->focus=0;p->open=-1;p->previous_count=0;}
+void pso_begin(Pso *p,double t){p->time=t;p->count=0;p->dx=(int)round(3*p->crt.jitter*sin(t*19)*sin(t*47));SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->old_color.a);SDL_GetRenderDrawBlendMode(p->r,&p->old_blend);SDL_SetRenderDrawBlendMode(p->r,SDL_BLENDMODE_BLEND);
+ if(p->open<0&&p->previous_count>0){if(pso_has(p,PSO_DOWN))p->focus=(p->focus+1)%p->previous_count;if(pso_has(p,PSO_UP))p->focus=(p->focus+p->previous_count-1)%p->previous_count;}}
+void pso_end(Pso *p){p->previous_count=p->count;if(p->focus>=p->count)p->focus=0;p->actions=0;SDL_SetRenderDrawColor(p->r,p->old_color.r,p->old_color.g,p->old_color.b,p->old_color.a);SDL_SetRenderDrawBlendMode(p->r,p->old_blend);}
