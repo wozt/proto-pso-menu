@@ -8,7 +8,7 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_PROJECTION, CYBER_TIMING, EXTRA_IMAGES, EXTRA_FILTERS, EXTRA_TERMINAL, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, EXTRA_IMAGES, EXTRA_FILTERS, EXTRA_TERMINAL, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
@@ -18,8 +18,7 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
     [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 3},
-    [CYBER_SETTINGS] = {"CYBER GRID", "Cyber grid", "Fixed square cells; changes apply live.", 11},
-    [CYBER_PROJECTION] = {"PROJECTION SETTINGS", "Projection", "Experimental 3D modes; Legacy 0948 is reversible.", 10},
+    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference projection; changes apply live.", 11},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 6},
@@ -282,36 +281,17 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             s->pattern=3;
             bool glyphs=s->cyber.glyphs!=0;
             pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
-            STEP("Glyph spacing px",cyber.cell,24,80,4);
-            STEP("Surface curvature %",cyber.curvature,-100,100,5);
+            int density=(80-s->cyber.cell)*100/56;
+            pso_next_widget_id(p,pso_widget_id_from_string("Density %"));pso_stepper(p,row(&layout),"Density %",&density,0,100,5);s->cyber.cell=80-density*56/100;
+            int curvature=-s->cyber.curvature;
+            pso_next_widget_id(p,pso_widget_id_from_string("Curvature %"));pso_stepper(p,row(&layout),"Curvature %",&curvature,0,100,5);s->cyber.curvature=-curvature;
+            STEP("Glyph size %",cyber.glyph_scale,0,100,5);
             STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
             STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);
             STEP("Center visibility %",cyber.center_visibility,1,100,1);
             STEP("Refresh interval ms",cyber.refresh_ms,60,2000,20);
-            OPEN("Projection settings",CYBER_PROJECTION);
             OPEN("Glyph timing",CYBER_TIMING);
-            if(pso_button(p,row(&layout),"Reset Cyber Grid"))s->cyber=pso_cyber_defaults();
-            RETURN();
-            break;
-        }
-        case CYBER_PROJECTION: {
-            static const char *const modes[]={"Legacy 0948","Flat","Spherical","Cylindrical"};
-            static const char *const presets[]={"Legacy 0948","Spherical narrow","Spherical medium","Spherical wide","Spherical offset","Cylindrical narrow","Flat reference"};
-            if(pso_choice(p,row(&layout),"Projection mode",modes,4,&s->cyber.projection))s->cyber.projection_preset=0;
-            if(pso_choice(p,row(&layout),"Experimental preset",presets,7,&s->cyber.projection_preset)){
-                int n=s->cyber.projection_preset;
-                if(n==0)s->cyber=pso_cyber_defaults();
-                else {s->cyber.projection=n==5?3:n==6?1:2;s->cyber.vertical_fov=n==1?25:n==2?40:n==3?65:35;s->cyber.camera_depth=n==4?35:0;s->cyber.angular_coverage=90;s->cyber.sphere_radius=100;s->cyber.glyph_scale=65;s->cyber.grid_ratio=2;}
-            }
-            STEP("Vertical FOV deg",cyber.vertical_fov,15,100,1);
-            STEP("Camera depth %",cyber.camera_depth,-90,90,5);
-            /* A sphere radius cancels from perspective coordinates when camera
-               depth is expressed as a radius percentage, so it is deliberately
-               not exposed as a misleading control. */
-            STEP("Angular coverage deg",cyber.angular_coverage,30,170,5);
-            STEP("Glyph scale %",cyber.glyph_scale,20,100,5);
-            STEP("Grid density ratio",cyber.grid_ratio,1,4,1);
-            if(pso_button(p,row(&layout),"Restore Legacy 0948"))s->cyber=pso_cyber_defaults();
+            if(pso_button(p,row(&layout),"Restore PSO defaults"))s->cyber=pso_cyber_defaults();
             RETURN();
             break;
         }

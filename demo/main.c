@@ -77,23 +77,15 @@ static void cyber_init(CyberGlyphs *g,SDL_Renderer *r,const char *fallback)
     }
     TTF_CloseFont(font);
 }
-static CyberSurface cyber_surface(const PsoCyberSettings *q)
-{
-    return (CyberSurface){q->projection,q->vertical_fov,q->camera_depth,q->sphere_radius,q->angular_coverage};
-}
 static bool cyber_project(const PsoCyberSettings *q,float x,float y,SDL_Point *out)
 {
-    float px,py;
-    if(q->projection==0)cyber_project_xy(x,y,q->curvature,&px,&py);
-    else {CyberSurface surface=cyber_surface(q);if(!cyber_project_surface(x,y,&surface,&px,&py))return false;}
+    float px,py;cyber_project_xy(x,y,q->curvature,&px,&py);
     *out=(SDL_Point){(int)lroundf(px),(int)lroundf(py)};
     return true;
 }
 static bool cyber_project_float(const PsoCyberSettings *q,float x,float y,float *px,float *py)
 {
-    if(q->projection==0){cyber_project_xy(x,y,q->curvature,px,py);return true;}
-    CyberSurface surface=cyber_surface(q);
-    return cyber_project_surface(x,y,&surface,px,py);
+    cyber_project_xy(x,y,q->curvature,px,py);return true;
 }
 static int cyber_index(char c){return c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;}
 static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages)
@@ -124,7 +116,7 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
                              float x,float y,const PsoCyberSettings *q,int alpha)
 {
     int cell=q->cell>=24&&q->cell<=80?q->cell:64;
-    float glyph_scale=q->projection==0?.88f:(q->glyph_scale>=20&&q->glyph_scale<=100?q->glyph_scale/100.f:.65f);
+    float glyph_scale=q->glyph_scale>=20&&q->glyph_scale<=100?q->glyph_scale/100.f:.45f;
     float gw=cell*glyph_scale,gh=gw;
     if(w>h)gh*=h/(float)w;else gw*=w/(float)h;
 #if SDL_VERSION_ATLEAST(2,0,18)
@@ -141,8 +133,7 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
 #endif
     /* SDL versions before 2.0.18: retain a local affine approximation. */
     float xx,xy,yx,yy;
-    if(q->projection==0)cyber_project_basis(x,y,q->curvature,&xx,&xy,&yx,&yy);
-    else {float ax,ay,bx,by,cx,cy; if(!cyber_project_float(q,x-.5f,y,&ax,&ay)||!cyber_project_float(q,x+.5f,y,&bx,&by)||!cyber_project_float(q,x,y+.5f,&cx,&cy))return;xx=bx-ax;xy=by-ay;yx=cx-ax;yy=cy-ay;}
+    cyber_project_basis(x,y,q->curvature,&xx,&xy,&yx,&yy);
     SDL_Point p;if(!cyber_project(q,x,y,&p))return;
     int dw=(int)lroundf(gw*hypotf(xx,xy)),dh=(int)lroundf(gh*hypotf(yx,yy));
     if(dw<1)dw=1;
@@ -154,7 +145,7 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
 {
     const PsoCyberSettings *q=&s->cyber;
     int cell=q->cell>=24&&q->cell<=80?q->cell:64;
-    int ratio=q->grid_ratio>=1&&q->grid_ratio<=4?q->grid_ratio:2;
+    const int ratio=2;
     float pitch=cell/(float)ratio;
     /* Signed indices anchor both lattices exactly at the screen centre.
        Overscan prevents holes in the corners for either curvature sign. */
@@ -239,10 +230,10 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 }
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
-typedef struct { int w,h,cyber_projection,cyber_preset; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
+typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
-    *a=(DemoArgs){.w=1920,.h=1080,.cyber_projection=-1,.cyber_preset=-1,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+    *a=(DemoArgs){.w=1920,.h=1080,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
     bool font_set=false;
     for(int i=1;i<argc;i++){
         const char *arg=argv[i],*res=NULL;
@@ -257,10 +248,6 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         else if(!strcmp(arg,"--gl-tuned-smoke"))a->tuned_smoke=true;
         else if(!strcmp(arg,"--gl-fx-smoke"))a->fx_smoke=true;
         else if(!strcmp(arg,"--cyber-capture")){if(++i>=argc)return -1;a->cyber_capture=argv[i];}
-        else if(!strcmp(arg,"--cyber-projection")){const char *m=++i<argc?argv[i]:NULL;if(!m)return -1;
-            if(!strcmp(m,"legacy"))a->cyber_projection=0;else if(!strcmp(m,"flat"))a->cyber_projection=1;
-            else if(!strcmp(m,"spherical"))a->cyber_projection=2;else if(!strcmp(m,"cylindrical"))a->cyber_projection=3;else return -1;}
-        else if(!strcmp(arg,"--cyber-preset")){if(++i>=argc)return -1;a->cyber_preset=atoi(argv[i]);if(a->cyber_preset<0||a->cyber_preset>6)return -1;}
         else if(!strcmp(arg,"--backend")||!strncmp(arg,"--backend=",10)) {
             const char *b=arg[9]=='='?arg+10:(++i<argc?argv[i]:NULL);
             if(!b)return -1;
@@ -288,7 +275,7 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--cyber-capture file.bmp --cyber-projection legacy|flat|spherical|cylindrical] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
     bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke,capture=args.cyber_capture!=NULL;
@@ -378,9 +365,7 @@ int main(int argc, char **argv)
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
         goto cleanup;
     }
-    if(capture){s.pattern=3;s.grid=false;
-        if(args.cyber_preset>=0){int n=args.cyber_preset;if(n==0)s.cyber=pso_cyber_defaults();else {s.cyber.projection=n==5?3:n==6?1:2;s.cyber.vertical_fov=n==1?25:n==2?40:n==3?65:35;s.cyber.camera_depth=n==4?35:0;s.cyber.angular_coverage=90;s.cyber.glyph_scale=65;s.cyber.grid_ratio=2;}}
-        if(args.cyber_projection>=0)s.cyber.projection=args.cyber_projection;}
+    if(capture){s.pattern=3;s.grid=false;}
     if(legacy) { s.crt=true;legacy_fx=pso_post_create(r,1920,1080);if(!legacy_fx)fprintf(stderr,"[Backend] Legacy CRT unavailable; drawing unfiltered UI\n"); }
     s.render_height=args.h;
     /* Smoke tests must remain deterministic and ignore user configuration. */
