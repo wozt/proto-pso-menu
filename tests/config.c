@@ -20,10 +20,19 @@ int main(int argc,char **argv){
     assert(profile.cyber.cell==48&&profile.cyber.center_visibility==25&&profile.cyber.refresh_ms==240);
     /* V4 stored concavity as a positive-only number; preserve that rendering. */
     c.cyber.curvature=42;assert(pso_config_save_path("legacy-v4-test.conf",&c));
-    FILE *v4=fopen("legacy-v4-test.conf","r+");assert(v4);
-    assert(fputs("PSO_RETRO_PRESET_V4\n",v4)>=0);assert(fclose(v4)==0);
+    FILE *v6=fopen("legacy-v4-test.conf","r"),*v4=fopen("legacy-v4.tmp","w");assert(v6&&v4);
+    char v4line[128];assert(fgets(v4line,sizeof v4line,v6));assert(fputs("PSO_RETRO_PRESET_V4\n",v4)>=0);
+    while(fgets(v4line,sizeof v4line,v6)&&strncmp(v4line,"cyber.projection=",17)!=0)assert(fputs(v4line,v4)>=0);
+    assert(fclose(v6)==0&&fclose(v4)==0&&rename("legacy-v4.tmp","legacy-v4-test.conf")==0);
     assert(pso_config_load_path("legacy-v4-test.conf",&profile));
     assert(profile.cyber.curvature==-42);assert(remove("legacy-v4-test.conf")==0);
+    c.cyber.projection=2;c.cyber.vertical_fov=40;c.cyber.camera_depth=-25;
+    c.cyber.sphere_radius=140;c.cyber.angular_coverage=100;c.cyber.glyph_scale=60;c.cyber.grid_ratio=3;
+    assert(pso_config_save_path("projection-v6-test.conf",&c));
+    assert(pso_config_load_path("projection-v6-test.conf",&profile));
+    assert(profile.cyber.projection==2&&profile.cyber.vertical_fov==40&&profile.cyber.camera_depth==-25);
+    assert(profile.cyber.sphere_radius==140&&profile.cyber.angular_coverage==100&&profile.cyber.glyph_scale==60&&profile.cyber.grid_ratio==3);
+    assert(remove("projection-v6-test.conf")==0);
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
     assert(profile.gradient==80&&profile.radius==22);

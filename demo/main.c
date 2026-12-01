@@ -77,10 +77,23 @@ static void cyber_init(CyberGlyphs *g,SDL_Renderer *r,const char *fallback)
     }
     TTF_CloseFont(font);
 }
-static SDL_Point cyber_project(float x,float y,int curvature)
+static CyberSurface cyber_surface(const PsoCyberSettings *q)
 {
-    float px,py;cyber_project_xy(x,y,curvature,&px,&py);
-    return (SDL_Point){(int)lroundf(px),(int)lroundf(py)};
+    return (CyberSurface){q->projection,q->vertical_fov,q->camera_depth,q->sphere_radius,q->angular_coverage};
+}
+static bool cyber_project(const PsoCyberSettings *q,float x,float y,SDL_Point *out)
+{
+    float px,py;
+    if(q->projection==0)cyber_project_xy(x,y,q->curvature,&px,&py);
+    else {CyberSurface surface=cyber_surface(q);if(!cyber_project_surface(x,y,&surface,&px,&py))return false;}
+    *out=(SDL_Point){(int)lroundf(px),(int)lroundf(py)};
+    return true;
+}
+static bool cyber_project_float(const PsoCyberSettings *q,float x,float y,float *px,float *py)
+{
+    if(q->projection==0){cyber_project_xy(x,y,q->curvature,px,py);return true;}
+    CyberSurface surface=cyber_surface(q);
+    return cyber_project_surface(x,y,&surface,px,py);
 }
 static int cyber_index(char c){return c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;}
 static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages)
@@ -99,6 +112,7 @@ static void cyber_grid_line(SDL_Renderer *r,const SDL_Point *points,int count,in
 {
     for(int i=0;i<count-1;i+=5){
         int end=i+5;if(end>=count)end=count-1;
+        if(abs(points[i].x)>5000||abs(points[i].y)>5000||abs(points[end].x)>5000||abs(points[end].y)>5000)continue;
         const SDL_Point m=points[(i+end)/2];
         int a=(int)lroundf(intensity*2.55f*cyber_grid_visibility(m.x,m.y));
         if(a<=0)continue;
@@ -107,9 +121,11 @@ static void cyber_grid_line(SDL_Renderer *r,const SDL_Point *points,int count,in
     }
 }
 static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
-                             float x,float y,int cell,int curvature,int alpha)
+                             float x,float y,const PsoCyberSettings *q,int alpha)
 {
-    float gw=cell*.88f,gh=gw;
+    int cell=q->cell>=24&&q->cell<=80?q->cell:64;
+    float glyph_scale=q->projection==0?.88f:(q->glyph_scale>=20&&q->glyph_scale<=100?q->glyph_scale/100.f:.65f);
+    float gw=cell*glyph_scale,gh=gw;
     if(w>h)gh*=h/(float)w;else gw*=w/(float)h;
 #if SDL_VERSION_ATLEAST(2,0,18)
     /* Project all four corners using exactly the lattice transform. This
@@ -117,15 +133,17 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
     SDL_Vertex v[4];const float u[4]={0,1,1,0},t[4]={0,0,1,1};
     const SDL_Color color={26,128,112,(Uint8)alpha};
     for(int i=0;i<4;i++){
-        cyber_project_xy(x+(u[i]-.5f)*gw,y+(t[i]-.5f)*gh,curvature,&v[i].position.x,&v[i].position.y);
+        if(!cyber_project_float(q,x+(u[i]-.5f)*gw,y+(t[i]-.5f)*gh,&v[i].position.x,&v[i].position.y))return;
         v[i].color=color;v[i].tex_coord=(SDL_FPoint){u[i],t[i]};
     }
     const int indices[]={0,1,2,0,2,3};
     if(SDL_RenderGeometry(r,tex,v,4,indices,6)==0)return;
 #endif
     /* SDL versions before 2.0.18: retain a local affine approximation. */
-    float xx,xy,yx,yy;cyber_project_basis(x,y,curvature,&xx,&xy,&yx,&yy);
-    SDL_Point p=cyber_project(x,y,curvature);
+    float xx,xy,yx,yy;
+    if(q->projection==0)cyber_project_basis(x,y,q->curvature,&xx,&xy,&yx,&yy);
+    else {float ax,ay,bx,by,cx,cy; if(!cyber_project_float(q,x-.5f,y,&ax,&ay)||!cyber_project_float(q,x+.5f,y,&bx,&by)||!cyber_project_float(q,x,y+.5f,&cx,&cy))return;xx=bx-ax;xy=by-ay;yx=cx-ax;yy=cy-ay;}
+    SDL_Point p;if(!cyber_project(q,x,y,&p))return;
     int dw=(int)lroundf(gw*hypotf(xx,xy)),dh=(int)lroundf(gh*hypotf(yx,yy));
     if(dw<1)dw=1;
     if(dh<1)dh=1;
@@ -136,7 +154,8 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
 {
     const PsoCyberSettings *q=&s->cyber;
     int cell=q->cell>=24&&q->cell<=80?q->cell:64;
-    float pitch=cyber_grid_pitch(cell);
+    int ratio=q->grid_ratio>=1&&q->grid_ratio<=4?q->grid_ratio:2;
+    float pitch=cell/(float)ratio;
     /* Signed indices anchor both lattices exactly at the screen centre.
        Overscan prevents holes in the corners for either curvature sign. */
     int gx=(int)ceilf(1440.f/pitch),gy=(int)ceilf(810.f/pitch);
@@ -146,19 +165,19 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
     SDL_Point line[257]; /* max 241 points at the minimum cell size (24) */
     for(int row=-gy;row<=gy;row++){
         float y=540.f+row*pitch;
-        for(int i=-gx;i<=gx;i++)line[i+gx]=cyber_project(960.f+i*pitch,y,q->curvature);
+        for(int i=-gx;i<=gx;i++)if(!cyber_project(q,960.f+i*pitch,y,&line[i+gx]))line[i+gx]=(SDL_Point){-9999,-9999};
         cyber_grid_line(r,line,2*gx+1,q->grid_intensity);
     }
     for(int col=-gx;col<=gx;col++){
         float x=960.f+col*pitch;
-        for(int i=-gy;i<=gy;i++)line[i+gy]=cyber_project(x,540.f+i*pitch,q->curvature);
+        for(int i=-gy;i<=gy;i++)if(!cyber_project(q,x,540.f+i*pitch,&line[i+gy]))line[i+gy]=(SDL_Point){-9999,-9999};
         cyber_grid_line(r,line,2*gy+1,q->grid_intensity);
     }
     if(q->glyphs){
         double cycle=fmod(seconds*1000.0/(q->refresh_ms>=60?q->refresh_ms:320),1048576.0);
         for(int row=-gy/2;row<=gy/2;row++)for(int col=-gx/2;col<=gx/2;col++){
             float x=960.f+col*cell,y=540.f+row*cell;
-            SDL_Point p=cyber_project(x,y,q->curvature);
+            SDL_Point p;if(!cyber_project(q,x,y,&p))continue;
             if(p.x<-160||p.x>2080||p.y<-160||p.y>1240)continue;
             int ri=row+256,ci=col+256;
             uint32_t seed=cyber_hash((uint32_t)(ri*4096+ci+1));
@@ -171,7 +190,7 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
             float visibility=cyber_visibility(p.x,p.y,q->center_visibility);
             int alpha=(int)lroundf(255.f*q->glyph_intensity/100.f*visibility*phase.alpha);
             if(alpha<=0)continue;
-            cyber_draw_glyph(r,tex,w,h,x,y,cell,q->curvature,alpha);
+            cyber_draw_glyph(r,tex,w,h,x,y,q,alpha);
         }
     }
     SDL_SetRenderDrawBlendMode(r,blend);

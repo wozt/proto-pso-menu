@@ -38,5 +38,18 @@ int main(void){
         cyber_project_xy(960.f+1440.f,540.f+810.f,c,&x,&y);
         assert(x>1920&&y>1080);
     }
+    /* 3D modes share one finite perspective mapping and preserve symmetry. */
+    for(int mode=1;mode<=3;mode++)for(int fov=15;fov<=100;fov+=17){
+        CyberSurface s={mode,fov,0,100,90};
+        assert(cyber_project_surface(960,540,&s,&x,&y));
+        assert(fabsf(x-960)<.01f&&fabsf(y-540)<.01f);
+        float lx,ly,rx,ry;
+        assert(cyber_project_surface(640,400,&s,&lx,&ly));
+        assert(cyber_project_surface(1280,680,&s,&rx,&ry));
+        assert(isfinite(lx)&&isfinite(ly)&&isfinite(rx)&&isfinite(ry));
+        assert(fabsf(lx+rx-1920)<.02f&&fabsf(ly+ry-1080)<.02f);
+    }
+    CyberSurface near_camera={2,35,90,100,170};
+    assert(!cyber_project_surface(1920,540,&near_camera,&x,&y));
     return 0;
 }

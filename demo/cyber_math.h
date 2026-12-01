@@ -1,6 +1,7 @@
 #ifndef PSO_CYBER_MATH_H
 #define PSO_CYBER_MATH_H
 #include <stdint.h>
+#include <stdbool.h>
 #include <math.h>
 /* All functions are independent of SDL, allowing headless regression tests. */
 static inline uint32_t cyber_hash(uint32_t x){
@@ -47,6 +48,27 @@ static inline void cyber_project_basis(float x,float y,int curvature,
     cyber_project_xy(x,y-d,curvature,&ax,&ay);
     cyber_project_xy(x,y+d,curvature,&bx,&by);
     *yx=bx-ax;*yy=by-ay;
+}
+/* Experimental perspective surfaces.  They are intentionally separate from
+ * cyber_project_xy: projection 0 remains the unchanged 0948 reference. */
+typedef struct { int mode,fov,depth,radius,coverage; } CyberSurface;
+static inline bool cyber_project_surface(float x,float y,const CyberSurface *s,float *px,float *py){
+    if(!s||s->mode==0){cyber_project_xy(x,y,-80,px,py);return true;}
+    if(s->mode==1){*px=x;*py=y;return true;}
+    float u=(x-960.f)/960.f,v=(y-540.f)/540.f;
+    float r=s->radius<50?50.f:s->radius>500?500.f:(float)s->radius;
+    float cover=(s->coverage<30?30.f:s->coverage>170?170.f:(float)s->coverage)*.00872664626f;
+    float vfov=(s->fov<15?15.f:s->fov>100?100.f:(float)s->fov)*.00872664626f;
+    float lon=u*cover, lat=v*atanf(tanf(cover)/(16.f/9.f));
+    float sx,sy,sz;
+    if(s->mode==2){sx=r*sinf(lon)*cosf(lat);sy=r*sinf(lat);sz=r*cosf(lon)*cosf(lat);}
+    else {sx=r*sinf(lon);sy=r*v*tanf(atanf(tanf(cover)/(16.f/9.f)));sz=r*cosf(lon);}
+    float camera=r*(s->depth<-90?-90:s->depth>90?90:s->depth)*.01f;
+    float z=sz-camera;
+    if(!isfinite(z)||z<r*.02f)return false;
+    float scale=540.f/tanf(vfov*.5f);
+    *px=960.f+sx*scale/z;*py=540.f-sy*scale/z;
+    return isfinite(*px)&&isfinite(*py);
 }
 static inline float cyber_grid_pitch(int glyph_spacing){return glyph_spacing*.5f;}
 static inline float cyber_glyph_coordinate(float grid_origin,int glyph_index,int glyph_spacing){

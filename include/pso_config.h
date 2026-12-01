@@ -13,6 +13,9 @@ extern "C" {
 typedef struct {
     int glyphs, cell, curvature, grid_intensity, glyph_intensity, center_visibility;
     int refresh_ms, hold_percent, blank_percent, messages;
+    /* 0 keeps the byte-for-byte 0948 mapping; remaining modes are experimental. */
+    int projection, vertical_fov, camera_depth, sphere_radius, angular_coverage;
+    int glyph_scale, grid_ratio, projection_preset;
 } PsoCyberSettings;
 PsoCyberSettings pso_cyber_defaults(void);
 
@@ -30,12 +33,12 @@ typedef struct {
     PsoCyberSettings cyber;
 } PsoConfig;
 
-/* Reads V5, or compatible V1-V4 files with default missing settings. The output is not
+/* Reads V6, or compatible V1-V5 files with default missing settings. The output is not
  * modified on failure.  Factory settings must be read from the installed
  * sweetspot.conf; this prevents a second, drifting copy of its values. */
 bool pso_config_load_path(const char *path, PsoConfig *out);
 bool pso_config_load_factory(const char *asset_directory, PsoConfig *out);
-/* Writes V5 through path.tmp and renames it only after close succeeds. */
+/* Writes V6 through path.tmp and renames it only after close succeeds. */
 bool pso_config_save_path(const char *path, const PsoConfig *config);
 /* A profile name is ASCII letters/digits plus '-', '_' or space. The caller
  * owns the profile directory; no directory is created by these helpers. */
