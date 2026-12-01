@@ -305,7 +305,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             }
             STEP("Vertical FOV deg",cyber.vertical_fov,15,100,1);
             STEP("Camera depth %",cyber.camera_depth,-90,90,5);
-            STEP("Surface radius",cyber.sphere_radius,50,500,10);
+            /* A sphere radius cancels from perspective coordinates when camera
+               depth is expressed as a radius percentage, so it is deliberately
+               not exposed as a misleading control. */
             STEP("Angular coverage deg",cyber.angular_coverage,30,170,5);
             STEP("Glyph scale %",cyber.glyph_scale,20,100,5);
             STEP("Grid density ratio",cyber.grid_ratio,1,4,1);

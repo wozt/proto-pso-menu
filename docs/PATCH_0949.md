@@ -7,6 +7,11 @@ Cylindrical project a common 3D surface through a perspective camera. The
 vertical FOV is authoritative; horizontal geometry follows the 16:9 logical
 canvas aspect ratio.
 
+Sphere radius is intentionally not exposed: it cancels from a perspective
+projection when camera depth is expressed as a percentage of that radius.
+Keeping it would falsely imply a visual degree of freedom. Existing V6 profile
+values are retained for backward compatibility but have no rendering effect.
+
 Spherical uses an inward-facing sphere, Cylindrical uses a curved horizontal
 surface, and both reject points behind or too near the camera. Grid lines and
 glyph quads use the same projected vertices; SDL_RenderGeometry preserves the
@@ -21,3 +26,5 @@ Sweet Spot CRT setting, terminal, keyboard, or foreground widget changed.
 For identical-phase background captures, run `pso-demo --cyber-capture name.bmp
 --cyber-projection spherical` (or `legacy`, `flat`, `cylindrical`). The command
 uses the software renderer and captures before any foreground UI is drawn.
+Use `--cyber-preset 0` through `--cyber-preset 6` to capture each documented
+preset with the same deterministic phase.

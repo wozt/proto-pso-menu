@@ -162,7 +162,7 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);
     SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(r,2,7,13,255);SDL_RenderClear(r);
-    SDL_Point line[257]; /* max 241 points at the minimum cell size (24) */
+    SDL_Point line[513]; /* ratio 4 at cell 24 requires 481 horizontal points */
     for(int row=-gy;row<=gy;row++){
         float y=540.f+row*pitch;
         for(int i=-gx;i<=gx;i++)if(!cyber_project(q,960.f+i*pitch,y,&line[i+gx]))line[i+gx]=(SDL_Point){-9999,-9999};
@@ -175,7 +175,10 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
     }
     if(q->glyphs){
         double cycle=fmod(seconds*1000.0/(q->refresh_ms>=60?q->refresh_ms:320),1048576.0);
-        for(int row=-gy/2;row<=gy/2;row++)for(int col=-gx/2;col<=gx/2;col++){
+        /* gx/gy count grid intervals; one glyph interval spans `ratio` of
+           them.  Do not assume the historical 2:1 density here. */
+        int glyph_gx=(gx+ratio-1)/ratio,glyph_gy=(gy+ratio-1)/ratio;
+        for(int row=-glyph_gy;row<=glyph_gy;row++)for(int col=-glyph_gx;col<=glyph_gx;col++){
             float x=960.f+col*cell,y=540.f+row*cell;
             SDL_Point p;if(!cyber_project(q,x,y,&p))continue;
             if(p.x<-160||p.x>2080||p.y<-160||p.y>1240)continue;
@@ -236,10 +239,10 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 }
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
-typedef struct { int w,h,cyber_projection; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
+typedef struct { int w,h,cyber_projection,cyber_preset; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
-    *a=(DemoArgs){.w=1920,.h=1080,.cyber_projection=-1,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+    *a=(DemoArgs){.w=1920,.h=1080,.cyber_projection=-1,.cyber_preset=-1,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
     bool font_set=false;
     for(int i=1;i<argc;i++){
         const char *arg=argv[i],*res=NULL;
@@ -257,6 +260,7 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         else if(!strcmp(arg,"--cyber-projection")){const char *m=++i<argc?argv[i]:NULL;if(!m)return -1;
             if(!strcmp(m,"legacy"))a->cyber_projection=0;else if(!strcmp(m,"flat"))a->cyber_projection=1;
             else if(!strcmp(m,"spherical"))a->cyber_projection=2;else if(!strcmp(m,"cylindrical"))a->cyber_projection=3;else return -1;}
+        else if(!strcmp(arg,"--cyber-preset")){if(++i>=argc)return -1;a->cyber_preset=atoi(argv[i]);if(a->cyber_preset<0||a->cyber_preset>6)return -1;}
         else if(!strcmp(arg,"--backend")||!strncmp(arg,"--backend=",10)) {
             const char *b=arg[9]=='='?arg+10:(++i<argc?argv[i]:NULL);
             if(!b)return -1;
@@ -374,7 +378,9 @@ int main(int argc, char **argv)
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
         goto cleanup;
     }
-    if(capture){s.pattern=3;s.grid=false;if(args.cyber_projection>=0)s.cyber.projection=args.cyber_projection;}
+    if(capture){s.pattern=3;s.grid=false;
+        if(args.cyber_preset>=0){int n=args.cyber_preset;if(n==0)s.cyber=pso_cyber_defaults();else {s.cyber.projection=n==5?3:n==6?1:2;s.cyber.vertical_fov=n==1?25:n==2?40:n==3?65:35;s.cyber.camera_depth=n==4?35:0;s.cyber.angular_coverage=90;s.cyber.glyph_scale=65;s.cyber.grid_ratio=2;}}
+        if(args.cyber_projection>=0)s.cyber.projection=args.cyber_projection;}
     if(legacy) { s.crt=true;legacy_fx=pso_post_create(r,1920,1080);if(!legacy_fx)fprintf(stderr,"[Backend] Legacy CRT unavailable; drawing unfiltered UI\n"); }
     s.render_height=args.h;
     /* Smoke tests must remain deterministic and ignore user configuration. */

@@ -114,6 +114,17 @@ completion.
 - [x] Four resolution options retained by demo CLI.
 - [ ] Visual golden tests and actual CHiQ/Mali-470 validation.
 
+## Patch 0949 — Experimental Cyber projections
+
+- [x] Reversible Legacy 0948, Flat, Spherical and Cylindrical modes, common
+  projected glyph quads, V6 profile persistence and deterministic background
+  capture (`demo/cyber_math.h`, `demo/main.c`, configuration/cyber tests).
+- [x] Projection presets 0-6 are exposed in the demo and captured headlessly
+  with the local PSO reference atlas when available.
+- [x] Perspective clipping and winding are checked over accepted FOV, camera
+  depth and angular-coverage extremes (`tests/cyber.c`).
+- [ ] Cached projected grid/glyph geometry and measured ARM64 performance.
+
 ## Patch 0930 — implementation awaiting validation
 
 See [implementation and limitations](docs/PATCH_0930.md). New editor, advanced

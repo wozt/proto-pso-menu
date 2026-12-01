@@ -51,5 +51,18 @@ int main(void){
     }
     CyberSurface near_camera={2,35,90,100,170};
     assert(!cyber_project_surface(1920,540,&near_camera,&x,&y));
+    /* Visible 3D cells retain winding at extreme accepted camera/FOV values. */
+    for(int mode=2;mode<=3;mode++)for(int fov=15;fov<=100;fov+=85)for(int depth=-90;depth<=90;depth+=180){
+        CyberSurface s={mode,fov,depth,100,170};
+        float ax0,ay0,bx0,by0,cx0,cy0;
+        assert(cyber_project_surface(960,540,&s,&ax0,&ay0)&&cyber_project_surface(964,540,&s,&bx0,&by0)&&cyber_project_surface(960,544,&s,&cx0,&cy0));
+        float winding0=(bx0-ax0)*(cy0-ay0)-(by0-ay0)*(cx0-ax0);assert(fabsf(winding0)>.0001f);
+        for(int iy=-8;iy<8;iy++)for(int ix=-8;ix<8;ix++){
+            float ax,ay,bx,by,cx,cy;
+            float sx=960.f+ix*40.f,sy=540.f+iy*40.f;
+            if(cyber_project_surface(sx,sy,&s,&ax,&ay)&&cyber_project_surface(sx+4,sy,&s,&bx,&by)&&cyber_project_surface(sx,sy+4,&s,&cx,&cy))
+                assert(((bx-ax)*(cy-ay)-(by-ay)*(cx-ax))*winding0>0.f);
+        }
+    }
     return 0;
 }

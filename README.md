@@ -29,6 +29,7 @@ The demo accepts `--resolution 480p|720p|1080p|1440p`, `--smoke`,
 runtime-only and never changes a saved visual configuration.
 For reproducible Cyber-only comparison images, use `--cyber-capture out.bmp`
 with `--cyber-projection legacy|flat|spherical|cylindrical`; this renders no UI.
+`--cyber-preset 0..6` selects the corresponding Projection settings preset.
 When GLES is active, the demo's system-information panel reports the queried
 maximum texture size and texture-unit count; it is diagnostic information, not
 target-device certification.
