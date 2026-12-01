@@ -4,9 +4,9 @@ sdl=dependency('sdl2')
 ttf=dependency('SDL2_ttf')
 m=meson.get_compiler('c').find_library('m',required:false)
 inc=include_directories('include')
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c'],include_directories:inc,dependencies:[sdl,ttf,m],install:true,version:'0.9.0',soversion:'0')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c'],include_directories:inc,dependencies:[sdl,ttf,m],install:true,version:'0.9.0',soversion:'0')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m])
-install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h')
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
 gles_sources=['src/retro_settings.c']
@@ -32,6 +32,9 @@ test('input-adapter',input_test)
 
 widgets_test=executable('widgets-test','tests/widgets.c',dependencies:pso_dep)
 test('basic-widgets',widgets_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+
+text_test=executable('text-test','tests/text.c',dependencies:pso_dep)
+test('utf8-text-buffer',text_test)
 
 retro_test=executable('retro-settings-test',['tests/retro_settings.c','src/retro_settings.c'],include_directories:inc)
 test('retro-settings',retro_test)

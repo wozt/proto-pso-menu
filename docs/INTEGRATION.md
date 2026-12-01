@@ -39,6 +39,12 @@ path in priority order. `pso_config_load_path` leaves its output unchanged on
 invalid input and `pso_config_save_path` uses `path.tmp` plus rename. Keep host
 application settings outside `PsoConfig`.
 
+For text fields, initialize caller-owned storage with `pso_text_buffer_init`.
+`pso_text_input_event` handles `SDL_TEXTINPUT`, IME composition and standard
+cursor/editing keys without splitting UTF-8 sequences; use the optional numeric
+validator for numeric fields. The host owns SDL text-input activation and the
+visual text-entry widget is a later library component.
+
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns
 true, then call `pso_post_end_ui`; otherwise draw UI directly. This keeps the

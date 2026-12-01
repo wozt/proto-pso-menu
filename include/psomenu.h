@@ -82,6 +82,7 @@ int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #include "pso_config.h"
 #include "pso_input.h"
 #include "pso_layout.h"
+#include "pso_text.h"
 #include "pso_crt.h"
 #include "pso_gles.h"
 #endif

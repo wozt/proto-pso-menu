@@ -36,8 +36,10 @@ foundation changes.
 - The layout helpers cover boxes, grids, overlays, insets, weighted linear
   allocation and clamped scroll geometry. Renderer-side scroll clipping and
   measured text wrapping are still pending.
-- Text entry, virtual keyboard, advanced data widgets, dialogs/notifications,
-  GPU diagnostics and a complete gallery are not implemented yet.
+- The UTF-8 text buffer safely handles selection, insertion, deletion,
+  clipboard and SDL text/IME composition events. Rendered text-entry widgets,
+  the virtual keyboard, advanced data widgets, dialogs/notifications, GPU
+  diagnostics and a complete gallery are not implemented yet.
 - GLES feature tests require a real EGL/GLES environment. No CHiQ U43H7L or
   Mali-470 validation has been performed.
 - The project has no established project-wide license. Dogway copyright and
