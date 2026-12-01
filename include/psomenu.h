@@ -14,6 +14,8 @@ typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
 typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
 typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
+typedef enum { PSO_KEYBOARD_QWERTY, PSO_KEYBOARD_AZERTY, PSO_KEYBOARD_NUMERIC } PsoKeyboardLayout;
+typedef struct { PsoKeyboardLayout layout; int selected; bool uppercase, symbols, open; } PsoVirtualKeyboard;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
 void pso_destroy(Pso *p);
@@ -65,6 +67,10 @@ bool pso_text_entry_event(PsoTextEntry *entry, PsoTextBuffer *buffer,
                           const SDL_Event *event, PsoTextValidator validator, void *userdata);
 bool pso_text_entry(Pso *p, SDL_Rect r, const char *label, PsoTextEntry *entry,
                     PsoTextBuffer *buffer);
+void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard, PsoKeyboardLayout layout);
+/* Returns -1 on cancel, 0 while open, and 1 on confirm. */
+int pso_virtual_keyboard(Pso *p, SDL_Rect r, PsoVirtualKeyboard *keyboard,
+                         PsoTextBuffer *buffer, PsoTextValidator validator, void *userdata);
 /* Optional input helpers: coordinates are in host logical space. */
 void pso_pointer(Pso *p, int x, int y, bool click);
 /* Positive steps = wheel up; coordinates are host logical pixels. */

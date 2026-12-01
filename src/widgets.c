@@ -89,6 +89,40 @@ bool pso_text_entry(Pso *p,SDL_Rect r,const char *label,PsoTextEntry *entry,PsoT
     if(entry->active&&focus&&fmod(p->time,1.0)<.65){int x=field.x+prefix_width(p,buffer->data,buffer->cursor);if(x>field.x+field.w-2)x=field.x+field.w-2;pso_fill(p,(SDL_Rect){x,r.y+7,2,r.h-14},p->theme.selected);}
     return entry->active&&focus;
 }
+static const char *const qwerty_keys[] = {"1","2","3","4","5","6","7","8","9","0","q","w","e","r","t","y","u","i","o","p","a","s","d","f","g","h","j","k","l",";"};
+static const char *const azerty_keys[] = {"1","2","3","4","5","6","7","8","9","0","a","z","e","r","t","y","u","i","o","p","q","s","d","f","g","h","j","k","l","m"};
+static const char *const symbol_keys[] = {"!","@","#","$","%","^","&","*","(",")","[","]","{","}","<",">","/","?","|","\\","+","-","=","_",":",";","'","\"",",","."};
+static const char *const numeric_keys[] = {"1","2","3","+","-","4","5","6",".","/","7","8","9","*","(","0","00",".",")","="};
+static const char *keyboard_key(const PsoVirtualKeyboard *keyboard,int index)
+{
+    if(index>=30)return index==30?"SHIFT":index==31?"SYM":index==32?"SPACE":index==33?"BACK":index==34?"OK":"CANCEL";
+    if(keyboard->layout==PSO_KEYBOARD_NUMERIC)return index<20?numeric_keys[index]:"";
+    if(keyboard->symbols)return symbol_keys[index];
+    return keyboard->layout==PSO_KEYBOARD_AZERTY?azerty_keys[index]:qwerty_keys[index];
+}
+void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard,PsoKeyboardLayout layout)
+{ if(keyboard)*keyboard=(PsoVirtualKeyboard){.layout=layout,.open=true}; }
+static int keyboard_activate(PsoVirtualKeyboard *keyboard,PsoTextBuffer *buffer,PsoTextValidator validator,void *userdata)
+{
+    int key=keyboard->selected;if(key==30){keyboard->uppercase=!keyboard->uppercase;return 0;}
+    if(key==31){keyboard->symbols=!keyboard->symbols;return 0;}
+    if(key==32){pso_text_insert(buffer," ",validator,userdata);return 0;}
+    if(key==33){pso_text_backspace(buffer);return 0;}
+    if(key==34){keyboard->open=false;return 1;}
+    if(key==35){keyboard->open=false;return -1;}
+    const char *text=keyboard_key(keyboard,key);if(!*text)return 0;char letter[2]={text[0],0};
+    if(keyboard->uppercase&&letter[0]>='a'&&letter[0]<='z')letter[0]=(char)(letter[0]-'a'+'A');
+    pso_text_insert(buffer,letter,validator,userdata);return 0;
+}
+int pso_virtual_keyboard(Pso *p,SDL_Rect r,PsoVirtualKeyboard *keyboard,PsoTextBuffer *buffer,PsoTextValidator validator,void *userdata)
+{
+    if(!p||!keyboard||!buffer||!keyboard->open||r.w<200||r.h<120)return 0;
+    int id=p->count++;bool focus=p->focus==id;
+    if(focus){if(pso_has(p,PSO_LEFT)&&keyboard->selected%10) --keyboard->selected;if(pso_has(p,PSO_RIGHT)&&keyboard->selected%10<9&&keyboard->selected<35)++keyboard->selected;if(pso_has(p,PSO_UP)&&keyboard->selected>=10)keyboard->selected-=10;if(pso_has(p,PSO_DOWN)&&keyboard->selected<30)keyboard->selected+=10;p->actions&=~((1u<<PSO_LEFT)|(1u<<PSO_RIGHT)|(1u<<PSO_UP)|(1u<<PSO_DOWN));if(pso_has(p,PSO_BACK)){keyboard->open=false;p->actions&=~(1u<<PSO_BACK);return -1;}}
+    pso_panel(p,r,"VIRTUAL KEYBOARD");int margin=18,columns=10,rows=4;int width=(r.w-2*margin)/columns,height=(r.h-2*margin-40)/rows;int result=0;
+    for(int i=0;i<36;++i){int col=i%columns,row=i/columns;SDL_Rect key={r.x+margin+col*width,r.y+40+margin+row*height,width-4,height-4};bool hover=p->pointer_hover_valid&&hit(p,key,p->pointer_x,p->pointer_y);if(hover&&p->pointer_click){keyboard->selected=i;p->focus=id;focus=true;p->pointer_click=false;result=keyboard_activate(keyboard,buffer,validator,userdata);}bool active=focus&&i==keyboard->selected;if(active)pso_fill(p,key,(SDL_Color){34,107,117,120});else pso_fill(p,key,p->theme.track);pso_text_aligned(p,key,keyboard_key(keyboard,i),PSO_TEXT_CENTER);}
+    if(focus&&pso_has(p,PSO_OK)){p->actions&=~(1u<<PSO_OK);result=keyboard_activate(keyboard,buffer,validator,userdata);}return result;
+}
 bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  int id,old=*v;bool click=p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y)&&p->open<0;
  bool focus=pso_row(p,r,s,&id);if(hi<=lo)return false;

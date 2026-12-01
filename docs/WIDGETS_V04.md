@@ -20,6 +20,9 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_text_entry` binds a `PsoTextBuffer` to a single-line focusable field;
   the host passes raw SDL text/IME events to `pso_text_entry_event` while it is
   active. Numeric entries use the provided numeric validator.
+- `pso_virtual_keyboard` is one focusable, gamepad/remote-navigable keyboard
+  with QWERTY, AZERTY, numeric, upper/lowercase, symbols, backspace, space,
+  confirm and cancel controls.
 - `pso_back`: true when back is pressed and no dropdown is open; query before end.
 
 Keep the widget order stable across frames. No host clear/present is performed.
