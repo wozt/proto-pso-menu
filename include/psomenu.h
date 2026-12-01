@@ -160,4 +160,5 @@ int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #include "pso_crt.h"
 #include "pso_gles.h"
 #include "pso_extra.h"
+#include "pso_image.h"
 #endif

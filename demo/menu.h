@@ -40,6 +40,9 @@ typedef struct {
 
     PsoGlesDiagnostics gpu_diagnostics;
     SDL_Texture *gallery_image;
+    SDL_Texture *png_image;
+    const char *png_status;
+    int image_clicks;
     PsoCyberSettings cyber;
     char text_storage[128];
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;

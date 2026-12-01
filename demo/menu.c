@@ -8,7 +8,7 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, EXTRA_IMAGES, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
@@ -53,7 +53,8 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
     [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
     [FX_PRESETS] = {"PROFILES", "Profiles", "Save or load all display, appearance and CRT settings.", 6},
-    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 7},
+    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 8},
+    [EXTRA_IMAGES] = {"IMAGES & ICONS", "Images", "PNG transparency, aspect ratio and image buttons.", 3},
     [EXTRA_INPUT] = {"TEXT EDITORS", "Editors", "Enter activates; Escape exits. Notes support newlines.", 0},
     [EXTRA_DATA] = {"DATA WIDGETS", "Data", "Left/right selects; Enter activates. Wheel scrolls.", 2},
     [EXTRA_COLOR] = {"COLOR PICKER", "Color", "Edit preview color without changing the saved CRT preset.", 2},
@@ -536,8 +537,25 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Graphs and gauges",EXTRA_GRAPHS);
             OPEN("Dialogs and notifications",EXTRA_DIALOGS);
             OPEN("File and directory browser",EXTRA_FILES);
+            OPEN("Images and icons",EXTRA_IMAGES);
             RETURN();
             break;
+        case EXTRA_IMAGES: {
+            SDL_Texture *image=s->png_image?s->png_image:s->gallery_image;
+            if(pso_button_image(p,row(&layout),image,"Image button"))++s->image_clicks;
+            if(pso_button_image(p,row(&layout),image,"Reset counter"))s->image_clicks=0;
+            RETURN();
+            pso_panel(p,(SDL_Rect){800,288,460,540},"IMAGE PREVIEW");
+            pso_image_fit(p,(SDL_Rect){830,380,400,210},image);
+            pso_icon(p,(SDL_Rect){850,620,64,64},image);
+            pso_icon(p,(SDL_Rect){980,612,96,96},image);
+            pso_icon(p,(SDL_Rect){1100,596,128,128},image);
+            inspector(p,"IMAGE STATUS");
+            pso_text_ellipsis(p,(SDL_Rect){1310,392,532,48},s->png_status?s->png_status:"Not loaded",PSO_TEXT_LEFT);
+            char count[32];snprintf(count,sizeof count,"%d",s->image_clicks);
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Clicks",count);
+            break;
+        }
         case EXTRA_INPUT:
             pso_search_entry(p,(SDL_Rect){76,380,680,56},&s->search_entry,&s->search_buffer);
             pso_numeric_entry(p,(SDL_Rect){76,448,680,56},"Number",&s->numeric_entry,&s->numeric_buffer);

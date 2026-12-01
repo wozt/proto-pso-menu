@@ -194,6 +194,7 @@ int main(int argc, char **argv)
     PsoPostFx *legacy_fx=NULL;
     Pso *p=NULL;
     SDL_Texture *gallery_image=NULL;
+    PsoImageCache *images=NULL;
     CyberGlyphs cyber={0};
     SDL_GameController *pad=NULL;
     char original_shader[4096];
@@ -238,6 +239,12 @@ int main(int argc, char **argv)
     gallery_image=create_gallery_image(r);
     cyber_init(&cyber,r,font);
     demo_menu_set_gallery_image(&s,gallery_image);
+    images=pso_image_cache_create(r,16);
+    char image_path[4096];const char *custom_image=SDL_getenv("PSO_DEMO_PNG");
+    const char *image_file=(custom_image&&*custom_image)?custom_image:NULL;
+    if(!image_file&&demo_asset_path(image_path,sizeof image_path,"assets/pso-demo-icon.png"))image_file=image_path;
+    if(images&&image_file&&pso_png_available())s.png_image=pso_image_cache_get(images,image_file);
+    s.png_status=s.png_image?"PNG loaded":pso_png_available()?"PNG load failed; fallback":"PNG disabled; fallback";
     if (!demo_sweetspot(&s,gl!=NULL||legacy)) {
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
         goto cleanup;
@@ -362,6 +369,7 @@ cleanup:
     if (pad) SDL_GameControllerClose(pad);
     if (p) pso_destroy(p);
     cyber_destroy(&cyber);
+    pso_image_cache_destroy(images);
     SDL_DestroyTexture(gallery_image);
     pso_post_destroy(legacy_fx);
     if (r) SDL_DestroyRenderer(r);
