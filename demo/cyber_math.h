@@ -28,7 +28,7 @@ static inline float cyber_curve_amount(int curvature){
 static inline float cyber_axis_strength(float amount){
     return amount>1.f?1.f+(amount-1.f)*.2f:amount;
 }
-static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical,float *px,float *py){
+static inline void cyber_project_sphere_250(float x,float y,int curvature,int vertical,float *px,float *py){
     float a=(x-960.f)/960.f,b=(y-540.f)/540.f;
     float c=cyber_curve_amount(curvature);
     if(c==0.f){*px=x;*py=y;return;}
@@ -42,6 +42,42 @@ static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical
     *px=960.f+960.f*(sinf(lon)*cosf(lat)/z)/nx;
     if(vstrength==0.f)*py=y;
     else {float ny=sinf(.54f*strength*vstrength)/(cosf(.54f*strength*vstrength)-camera);*py=540.f+540.f*(sinf(lat)/z)/ny;}
+}
+/* Curvature control units: one displayed percent is four internal units.
+ * Preserve the old spherical projection through 250 internal units. Above
+ * that, extend its projected surface without crossing a spherical pole.
+ * This is a geometric continuation, not a larger literal sphere angle. */
+static inline int cyber_curvature_ui(int value){
+    if(value<0)value=-value;
+    if(value>400)value=400;
+    return (value+2)/4;
+}
+static inline int cyber_curvature_internal(int value){
+    return (value<0?0:value>100?100:value)*4;
+}
+static inline float cyber_extra_strength(int value){
+    float a=fabsf((float)value);
+    return a<=250.f?0.f:a>=400.f?1.f:(a-250.f)/150.f;
+}
+static inline float cyber_extended_axis(float t,float strength){
+    float k=.85f*strength;
+    /* Linear continuation of the cubic outside the visible domain avoids
+       huge coordinates in the overscan while retaining positive slope. */
+    float a=fabsf(t),v;
+    if(a<=1.f)v=a*(1.f+k*a*a)/(1.f+k);
+    else v=1.f+(a-1.f)*(1.f+3.f*k)/(1.f+k);
+    return copysignf(v,t);
+}
+static inline float cyber_extended_cross(float t,float strength){
+    return 1.f-.38f*strength*(t*t/(1.f+t*t));
+}
+static inline void cyber_project_xy_v(float x,float y,int curvature,int vertical,float *px,float *py){
+    float ex=cyber_extra_strength(curvature),ey=cyber_extra_strength(vertical);
+    cyber_project_sphere_250(x,y,curvature,vertical,px,py);
+    if(ex==0.f&&ey==0.f)return;
+    float a=(*px-960.f)/960.f,b=(*py-540.f)/540.f;
+    *px=960.f+960.f*cyber_extended_axis(a,ex)*cyber_extended_cross(b,ey);
+    *py=540.f+540.f*cyber_extended_axis(b,ey)*cyber_extended_cross(a,ex);
 }
 static inline void cyber_project_xy(float x,float y,int curvature,float *px,float *py){
     cyber_project_xy_v(x,y,curvature,100,px,py);

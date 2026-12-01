@@ -29,14 +29,14 @@ static const Field frame_fields[] = {
     FIELD(frame_shadow,0,100), FIELD(frame_highlight,0,100)
 };
 static const Field cyber_fields[] = {
-    FIELD(cyber.glyphs,0,1), FIELD(cyber.cell,24,80), FIELD(cyber.curvature,-250,250),
+    FIELD(cyber.glyphs,0,1), FIELD(cyber.cell,24,80), FIELD(cyber.curvature,-400,400),
     FIELD(cyber.grid_intensity,0,100), FIELD(cyber.glyph_intensity,0,100),
     FIELD(cyber.center_visibility,1,100), FIELD(cyber.refresh_ms,60,2000),
     FIELD(cyber.hold_percent,40,94), FIELD(cyber.blank_percent,0,4), FIELD(cyber.messages,0,1),
     FIELD(cyber.projection,0,3), FIELD(cyber.vertical_fov,15,100), FIELD(cyber.camera_depth,-90,90),
     FIELD(cyber.sphere_radius,50,500), FIELD(cyber.angular_coverage,30,170),
     FIELD(cyber.glyph_scale,20,100), FIELD(cyber.grid_ratio,0,100), FIELD(cyber.projection_preset,0,6),
-    FIELD(cyber.vertical_curvature,0,250)
+    FIELD(cyber.vertical_curvature,0,400)
 };
 #undef FIELD
 

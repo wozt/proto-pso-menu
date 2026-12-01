@@ -5,8 +5,12 @@ projection laboratory. It retains the 0948 signed PSO mapping: dense centre,
 inward-bending verticals near top and bottom, a fixed 2:1 grid/glyph lattice,
 and glyph quads projected with the grid. The only UI controls are density,
 horizontal and vertical curvature, glyph size, intensities, centre visibility,
-timing and reset. Both curvature controls reach 250%; values above 100% are
-progressively compressed internally to keep the visible sphere front-facing.
+timing and reset. Since 0951 both curvature controls display 0–100%, in internal units 0–400
+(one displayed percent equals four internal units). The original projection
+is unchanged through internal 250; above it a continuous screen-space
+extension strengthens the deformation without crossing a spherical pole.
+V8 profiles retain their actual internal values; existing values are not
+rescaled. The frozen Sweet Spot remains unchanged.
 
 V6 profiles remain readable. Their experimental projection fields are retained
 in the configuration structure for compatibility but ignored by rendering.

@@ -27,13 +27,13 @@ int main(int argc,char **argv){
     assert(pso_config_load_path("legacy-v4-test.conf",&profile));
     assert(profile.cyber.curvature==-42);assert(remove("legacy-v4-test.conf")==0);
     c.cyber.projection=2;c.cyber.vertical_fov=40;c.cyber.camera_depth=-25;
-    c.cyber.curvature=-250;c.cyber.vertical_curvature=250;
+    c.cyber.curvature=-400;c.cyber.vertical_curvature=400;
     c.cyber.sphere_radius=140;c.cyber.angular_coverage=100;c.cyber.glyph_scale=60;c.cyber.grid_ratio=3;
     assert(pso_config_save_path("projection-v6-test.conf",&c));
     assert(pso_config_load_path("projection-v6-test.conf",&profile));
     assert(profile.cyber.projection==2&&profile.cyber.vertical_fov==40&&profile.cyber.camera_depth==-25);
     assert(profile.cyber.sphere_radius==140&&profile.cyber.angular_coverage==100&&profile.cyber.glyph_scale==60&&profile.cyber.grid_ratio==3);
-    assert(profile.cyber.curvature==-250&&profile.cyber.vertical_curvature==250);
+    assert(profile.cyber.curvature==-400&&profile.cyber.vertical_curvature==400);
     assert(remove("projection-v6-test.conf")==0);
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
@@ -53,6 +53,8 @@ int main(int argc,char **argv){
     profile.pattern=1;assert(pso_config_load_path("cyber-pattern-test.conf",&profile)&&profile.pattern==3);
     assert(remove("cyber-pattern-test.conf")==0);
     c.cyber.cell=0;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.cell=32;
+    c.cyber.curvature=-401;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.curvature=-400;
+    c.cyber.vertical_curvature=401;assert(!pso_config_save_path("invalid-cyber.conf",&c));c.cyber.vertical_curvature=400;
     c.frame_width=99;assert(!pso_config_save_path("invalid-frame.conf",&c));
     return 0;
 }

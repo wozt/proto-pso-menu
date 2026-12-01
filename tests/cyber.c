@@ -38,6 +38,29 @@ int main(void){
             assert(isfinite(xx)&&isfinite(xy)&&isfinite(yx)&&isfinite(yy));
             assert(fabsf(xx*yy-xy*yx)>.001f);
         }
+    /* 0951: verify UI conversion, unchanged old geometry and the extension. */
+    assert(cyber_curvature_ui(0)==0&&cyber_curvature_ui(-400)==100);
+    assert(cyber_curvature_internal(100)==400&&cyber_curvature_internal(50)==200);
+    assert(cyber_curvature_ui(-250)==63);
+    for(int c=-400;c<=0;c+=20)for(int v=0;v<=400;v+=20)
+        for(int i=-10;i<=10;i++)for(int j=-10;j<=10;j++){
+            float sx=960.f+i*96.f,sy=540.f+j*54.f;
+            float a,b,xx,xy,yx,yy;
+            cyber_project_xy_v(sx,sy,c,v,&a,&b);
+            assert(isfinite(a)&&isfinite(b));
+            cyber_project_basis_v(sx,sy,c,v,&xx,&xy,&yx,&yy);
+            assert(isfinite(xx)&&isfinite(xy)&&isfinite(yx)&&isfinite(yy));
+            assert(xx*yy-xy*yx>.0001f);
+            if(c>=-250&&v<=250){
+                float oldx,oldy;cyber_project_sphere_250(sx,sy,c,v,&oldx,&oldy);
+                assert(a==oldx&&b==oldy);
+            }
+        }
+    float oldx,oldy,newx,newy;
+    cyber_project_xy_v(1300,720,-250,250,&oldx,&oldy);
+    cyber_project_xy_v(1300,720,-400,400,&newx,&newy);
+    assert(fabsf(newx-960)<fabsf(oldx-960));
+    assert(fabsf(newy-540)<fabsf(oldy-540));
     assert(cyber_grid_pitch(64)==32.f);
     assert(cyber_glyph_coordinate(0,3,64)/cyber_grid_pitch(64)==8.f);
     assert(fabsf(cyber_visibility(960,540,4)-.04f)<.001f);

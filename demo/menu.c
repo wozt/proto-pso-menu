@@ -282,9 +282,13 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             bool glyphs=s->cyber.glyphs!=0;
             pso_toggle(p,row(&layout),"Animated glyphs",&glyphs);s->cyber.glyphs=glyphs;
             STEP("Density %",cyber.grid_ratio,0,100,5);s->cyber.cell=80-s->cyber.grid_ratio*56/100;
-            int curvature=-s->cyber.curvature;
-            pso_next_widget_id(p,pso_widget_id_from_string("Horizontal curvature %"));pso_stepper(p,row(&layout),"Horizontal curvature %",&curvature,0,250,5);s->cyber.curvature=-curvature;
-            STEP("Vertical curvature %",cyber.vertical_curvature,0,250,5);
+            /* The profile keeps real units. Only quantize on user edits. */
+            int curvature=((s->cyber.curvature<0?-s->cyber.curvature:s->cyber.curvature)+2)/4;
+            int vertical=(s->cyber.vertical_curvature+2)/4;
+            pso_next_widget_id(p,pso_widget_id_from_string("Horizontal curvature %"));
+            if(pso_stepper(p,row(&layout),"Horizontal curvature %",&curvature,0,100,1))s->cyber.curvature=-4*curvature;
+            pso_next_widget_id(p,pso_widget_id_from_string("Vertical curvature %"));
+            if(pso_stepper(p,row(&layout),"Vertical curvature %",&vertical,0,100,1))s->cyber.vertical_curvature=4*vertical;
             STEP("Glyph size %",cyber.glyph_scale,0,100,5);
             STEP("Grid intensity %",cyber.grid_intensity,0,100,5);
             STEP("Glyph intensity %",cyber.glyph_intensity,0,100,5);
