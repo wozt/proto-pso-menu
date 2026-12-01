@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+build=$1
+source=$2
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT HUP INT TERM
+
+meson install -C "$build" --destdir "$stage" >/dev/null
+pc=$(find "$stage" -name psomenu.pc -print -quit)
+test -n "$pc"
+pkgdir=$(dirname "$pc")
+libdir=$(dirname "$pkgdir")
+out="$stage/pso-installed-consumer"
+flags=$(PKG_CONFIG_PATH="$pkgdir" pkg-config --cflags --libs psomenu)
+# Only the library being installed belongs in the staging root.  SDL remains a
+# system dependency and must not be rewritten beneath that temporary prefix.
+flags=$(printf '%s\n' "$flags" | sed "s|-I/usr/local|-I$stage/usr/local|g;s|-L/usr/local|-L$stage/usr/local|g")
+# shellcheck disable=SC2086 # pkg-config intentionally supplies compiler words.
+${CC:-cc} -std=c11 "$source/examples/minimal.c" $flags -o "$out"
+PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    "$out"

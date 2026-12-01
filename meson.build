@@ -83,7 +83,11 @@ if terminal_sources[0] == 'src/terminal.c'
 endif
 asset_check=find_program('sh')
 test('frozen-visual-assets',asset_check,args:[join_paths(meson.current_source_dir(),'tests','check-assets.sh'),meson.current_source_dir()])
+install_consumer=find_program('tests/install-consumer.sh')
+test('installed-pkgconfig-consumer',install_consumer,
+     args:[meson.current_build_dir(),meson.current_source_dir()],timeout:120)
 
 pkg=import('pkgconfig')
-pkg.generate(lib,description:'Lightweight PSO-inspired SDL2 UI library',subdirs:'.')
+pkg.generate(lib,description:'Lightweight PSO-inspired SDL2 UI library',subdirs:'.',
+             requires:['sdl2','SDL2_ttf'])
 pkg.generate(gleslib,filebase:'pso-gles',description:'Optional PSO Menu GLES2 CRT presenter',subdirs:'.')
