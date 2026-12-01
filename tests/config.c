@@ -8,7 +8,8 @@ int main(int argc,char **argv){
     assert(c.gamma==130&&c.crt&&c.tuned&&!c.grid);
     assert(c.fx.bloom==45&&c.fx.breathing==5&&c.fx.quality==4);
     assert(c.frame_style==0&&c.frame_width==6&&c.frame_shadow_depth==48&&c.frame_shadow==75&&c.frame_highlight==100);
-    assert(c.cyber.cell==32&&c.cyber.hold_percent==80&&c.cyber.blank_percent==2);
+    assert(c.pattern==3&&c.cyber.cell==64&&c.cyber.curvature==-80&&c.cyber.hold_percent==80&&c.cyber.blank_percent==2);
+    assert(c.cyber.grid_intensity==65&&c.cyber.glyph_intensity==48&&c.cyber.center_visibility==4&&c.cyber.refresh_ms==320);
     c.cyber.cell=48;c.cyber.center_visibility=25;c.cyber.refresh_ms=240;
     c.frame_style=2;c.frame_width=6;c.frame_shadow_depth=48;c.frame_shadow=75;c.frame_highlight=100;
     PsoConfig old=c; assert(!pso_config_load_path("/does/not/exist",&c)); assert(!memcmp(&old,&c,sizeof c));
@@ -26,9 +27,9 @@ int main(int argc,char **argv){
     assert(pso_config_load_path(argv[1],&profile));
     assert(profile.frame_style==0&&profile.frame_shadow==75&&profile.frame_shadow_depth==48);
     assert(profile.gradient==80&&profile.radius==22);
-    assert(profile.cyber.cell==32&&profile.cyber.refresh_ms==120);
+    assert(profile.cyber.cell==64&&profile.cyber.refresh_ms==320);
     assert(profile.frame_width==6&&profile.frame_highlight==100);
-    /* V2 migration: derive a legacy fixture from the canonical V3 fields. */
+    /* V2 migration: derive a legacy fixture from the canonical V5 fields. */
     FILE *source=fopen(argv[1],"r"),*legacy=fopen("legacy-v2-test.conf","w");
     assert(source&&legacy);char line[128];assert(fgets(line,sizeof line,source));
     assert(fputs("PSO_RETRO_PRESET_V2\n",legacy)>=0);

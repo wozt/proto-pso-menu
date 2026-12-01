@@ -37,8 +37,8 @@ static const Field cyber_fields[] = {
 #undef FIELD
 
 PsoCyberSettings pso_cyber_defaults(void) {
-    return (PsoCyberSettings){.glyphs=1,.cell=32,.curvature=-65,.grid_intensity=45,
-        .glyph_intensity=60,.center_visibility=12,.refresh_ms=120,.hold_percent=80,
+    return (PsoCyberSettings){.glyphs=1,.cell=64,.curvature=-80,.grid_intensity=65,
+        .glyph_intensity=48,.center_visibility=4,.refresh_ms=320,.hold_percent=80,
         .blank_percent=2,.messages=1};
 }
 
