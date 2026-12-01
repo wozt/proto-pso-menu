@@ -25,6 +25,7 @@ endif
 gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'0.9.0',soversion:'0')
 demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
+configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:true)
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 image_test=executable('image-test','tests/image.c',dependencies:pso_dep)
 test('image-widgets',image_test,args:[join_paths(meson.current_source_dir(),'assets','pso-demo-icon.png')],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])

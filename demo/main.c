@@ -243,8 +243,28 @@ int main(int argc, char **argv)
     char image_path[4096];const char *custom_image=SDL_getenv("PSO_DEMO_PNG");
     const char *image_file=(custom_image&&*custom_image)?custom_image:NULL;
     if(!image_file&&demo_asset_path(image_path,sizeof image_path,"assets/pso-demo-icon.png"))image_file=image_path;
-    if(images&&image_file&&pso_png_available())s.png_image=pso_image_cache_get(images,image_file);
-    s.png_status=s.png_image?"PNG loaded":pso_png_available()?"PNG load failed; fallback":"PNG disabled; fallback";
+    if(!image_file){
+        char *base=SDL_GetBasePath();
+        if(base){int n=snprintf(image_path,sizeof image_path,"%spso-demo-icon.png",base);
+            if(n>=0&&(size_t)n<sizeof image_path){FILE *f=fopen(image_path,"rb");if(f){fclose(f);image_file=image_path;}}
+            SDL_free(base);}
+    }
+    if(!pso_png_available()) {
+        s.png_status="PNG disabled; fallback";
+        fprintf(stderr,"[Images] PNG decoder disabled at build time\n");
+    } else if(!images) {
+        s.png_status="Image cache allocation failed";
+        fprintf(stderr,"[Images] Cannot allocate image cache\n");
+    } else if(!image_file) {
+        s.png_status="PNG asset not found";
+        fprintf(stderr,"[Images] Cannot locate assets/pso-demo-icon.png\n");
+    } else {
+        const char *path=image_file;
+        SDL_ClearError();
+        s.png_image=pso_image_cache_get(images,path);
+        fprintf(stderr,"[Images] %s: %s%s\n",path,s.png_image?"PNG loaded":"PNG load failed: ",s.png_image?"":SDL_GetError());
+        s.png_status=s.png_image?"PNG loaded":"PNG load failed (see terminal)";
+    }
     if (!demo_sweetspot(&s,gl!=NULL||legacy)) {
         fprintf(stderr,"[Preset] Cannot load canonical Sweet Spot\n");
         goto cleanup;

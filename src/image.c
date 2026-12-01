@@ -16,7 +16,18 @@ bool pso_png_available(void){
 SDL_Texture *pso_image_load(SDL_Renderer *renderer,const char *path){
     if(!renderer||!path||!*path){SDL_SetError("Invalid image path or renderer");return NULL;}
 #ifdef PSO_HAVE_IMAGE
-    SDL_Surface *surface=IMG_Load(path);
+    SDL_Surface *surface=NULL;
+    if (!(IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG)) {
+        char error[512];SDL_strlcpy(error,IMG_GetError(),sizeof error);
+        IMG_Quit();SDL_SetError("PNG decoder initialization: %s",error);
+        return NULL;
+    }
+    surface=IMG_Load(path);
+    if(!surface){
+        char error[512];SDL_strlcpy(error,IMG_GetError(),sizeof error);
+        IMG_Quit();SDL_SetError("Image decode: %s",error);return NULL;
+    }
+    IMG_Quit();
 #else
     SDL_Surface *surface=SDL_LoadBMP(path);
 #endif
