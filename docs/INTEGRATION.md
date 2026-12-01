@@ -67,7 +67,10 @@ cursor/editing keys without splitting UTF-8 sequences; use the optional numeric
 validator for numeric fields. The host owns SDL text-input activation and the
 `pso_text_entry` renders a single-line field; route raw events to its active
 state before translating them to navigation actions. Its cursor is shown with
-the PSO theme. Multiline entry and virtual keyboards remain pending.
+the PSO theme. `PsoVirtualKeyboardSession` provides a transactional virtual
+keyboard: begin it with the target buffer, draw it instead of background
+widgets, and commit occurs only on its `1` result. Cancellation leaves the
+target unchanged; dispose an unfinished session when its owner closes.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns

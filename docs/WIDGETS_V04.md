@@ -49,3 +49,6 @@ and wheel scrolling; automatic keyboard focus reveal remains future work.
 The demo's Text Entry & Keyboard gallery page is a reference integration: it
 routes raw text/IME events before navigation events and starts SDL text input
 only while its field is active.
+Its virtual-keyboard launch uses `PsoVirtualKeyboardSession`, so the displayed
+draft is isolated until confirmation and cancellation restores the original
+value and focus.

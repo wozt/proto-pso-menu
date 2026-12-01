@@ -69,6 +69,8 @@ completion.
   (`src/widgets.c`; widgets test).
 - [x] Interactive demo text-entry/keyboard page with SDL text/IME event routing
   (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
+- [x] Transactional reusable virtual-keyboard sessions (`PsoVirtualKeyboardSession`;
+  confirm/cancel regression coverage and Text gallery integration).
 - [ ] Search entry, textarea, scrolling, graphical selection and pointer
   cursor/selection.
 

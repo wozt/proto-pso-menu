@@ -80,6 +80,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     pso_text_entry_init(&s->text_entry,false);
     pso_virtual_keyboard_init(&s->text_keyboard,PSO_KEYBOARD_QWERTY);
     s->text_keyboard.open=false;
+    pso_virtual_keyboard_session_init(&s->text_session);
     pso_range_slider_init(&s->gallery_range);
     pso_scroll_view_init(&s->log_scroll);
     pso_filtered_list_init(&s->filtered);pso_search_combo_init(&s->combo);s->filter_selected=-1;s->combo_selected=-1;
@@ -227,7 +228,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_text(p,84,180,"LEVEL");
         pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
 
-        int n = page==TEXT_INPUT&&s->text_keyboard.open?1:pages[page].rows;
+        int n = page==TEXT_INPUT&&s->text_session.active?1:pages[page].rows;
         int row_height=(page==FRAME||page==EXTRA_DIALOGS||page==CYBER_SETTINGS||page==EXTRA_ROOT)?44:56;
         int panel_height=116+n*row_height;
         if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
@@ -448,32 +449,28 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         }
         case TEXT_INPUT: {
             static const char *const layouts[]={"QWERTY","AZERTY","Numeric"};
-            if(s->text_keyboard.open){
+            if(s->text_session.active){
                 /* A dedicated keyboard surface: underlying controls are not drawn
                  * or registered, so no pointer or focus can leak into them. */
                 pso_key_value(p,(SDL_Rect){76,380,680,56},s->text_entry.password?"Password":"Name",s->text_entry.password?"********":s->text_storage);
-                int result=pso_virtual_keyboard(p,(SDL_Rect){76,468,1100,384},
-                                                &s->text_keyboard,&s->text_buffer,NULL,NULL);
+                int result=pso_virtual_keyboard_session(p,(SDL_Rect){76,468,1100,384},&s->text_session);
                 if(result!=0){
-                    s->keyboard_layout=(int)s->text_keyboard.layout;
                     s->text_status=result>0?"Keyboard confirmed":"Keyboard cancelled";
-                    pso_focus_set(p,3);
                 }
             }else{
                 pso_text_entry(p,row(&layout),s->text_entry.password?"Password":"Name",&s->text_entry,&s->text_buffer);
                 pso_choice(p,row(&layout),"Keyboard layout",layouts,3,&s->keyboard_layout);
                 pso_checkbox(p,row(&layout),"Password masking",&s->text_entry.password);
                 if(pso_button(p,row(&layout),"Open virtual keyboard")){
-                    pso_virtual_keyboard_init(&s->text_keyboard,(PsoKeyboardLayout)s->keyboard_layout);
+                    pso_virtual_keyboard_session_begin(p,&s->text_session,&s->text_buffer,(PsoKeyboardLayout)s->keyboard_layout,NULL,NULL);
                     s->text_entry.active=false;
-                    pso_focus_set(p,0);
                     s->text_status="Virtual keyboard open";
                 }
             }
             inspector(p,"TEXT STATUS");
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Value",s->text_entry.password?"********":s->text_storage);
-            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Layout",layouts[s->text_keyboard.open?(int)s->text_keyboard.layout:s->keyboard_layout]);
-            pso_key_value(p,(SDL_Rect){1310,516,532,48},"Input",s->text_keyboard.open?"Virtual keyboard":s->text_entry.active?"Editing":"Enter to edit");
+            pso_key_value(p,(SDL_Rect){1310,454,532,48},"Layout",layouts[s->text_session.active?(int)s->text_session.keyboard.layout:s->keyboard_layout]);
+            pso_key_value(p,(SDL_Rect){1310,516,532,48},"Input",s->text_session.active?"Virtual keyboard":s->text_entry.active?"Editing":"Enter to edit");
             pso_text_wrapped(p,(SDL_Rect){1310,578,532,72},s->text_status,40,1);
             break;
         }
@@ -840,7 +837,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
     }
     pso_end(p);
     if(back||next>=0)s->filtered.entry.active=false;
-    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;}
+    if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;pso_virtual_keyboard_session_dispose(&s->text_session);}
     if (back) pso_nav_pop(p,&s->nav);
     else if (next >= 0) pso_nav_push(p,&s->nav,next);
 }

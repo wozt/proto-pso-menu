@@ -14,6 +14,7 @@ typedef struct {
     PsoTextBuffer text_buffer;
     PsoTextEntry text_entry;
     PsoVirtualKeyboard text_keyboard;
+    PsoVirtualKeyboardSession text_session;
     PsoRangeSlider gallery_range;
     PsoList data_table, data_tree, data_grid;
     PsoTreeNode tree_nodes[7];

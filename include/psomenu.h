@@ -17,10 +17,22 @@ typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoActi
 typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
 typedef uint64_t PsoWidgetId;
 typedef struct { PsoWidgetId focused_id; } PsoFocusScope;
-typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
 typedef struct { int active_handle; } PsoRangeSlider;
 typedef enum { PSO_KEYBOARD_QWERTY, PSO_KEYBOARD_AZERTY, PSO_KEYBOARD_NUMERIC } PsoKeyboardLayout;
+typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
 typedef struct { PsoKeyboardLayout layout; int selected; bool uppercase, symbols, open; } PsoVirtualKeyboard;
+/* A virtual-keyboard draft owns a private copy until confirmation. Keep the
+ * target buffer alive until the session closes, then call dispose if aborted. */
+typedef struct {
+    PsoVirtualKeyboard keyboard;
+    PsoTextBuffer draft;
+    PsoTextBuffer *target;
+    PsoTextValidator validator;
+    void *userdata;
+    char *storage;
+    int return_focus;
+    bool active;
+} PsoVirtualKeyboardSession;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
 void pso_destroy(Pso *p);
@@ -128,6 +140,13 @@ void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard, PsoKeyboardLayout l
 /* Returns -1 on cancel, 0 while open, and 1 on confirm. */
 int pso_virtual_keyboard(Pso *p, SDL_Rect r, PsoVirtualKeyboard *keyboard,
                          PsoTextBuffer *buffer, PsoTextValidator validator, void *userdata);
+void pso_virtual_keyboard_session_init(PsoVirtualKeyboardSession *session);
+bool pso_virtual_keyboard_session_begin(Pso *p,PsoVirtualKeyboardSession *session,
+                                        PsoTextBuffer *target,PsoKeyboardLayout layout,
+                                        PsoTextValidator validator,void *userdata);
+/* Returns 1 after a validated commit, -1 after cancellation, 0 while open. */
+int pso_virtual_keyboard_session(Pso *p,SDL_Rect r,PsoVirtualKeyboardSession *session);
+void pso_virtual_keyboard_session_dispose(PsoVirtualKeyboardSession *session);
 /* Optional input helpers: coordinates are in host logical space. */
 void pso_pointer(Pso *p, int x, int y, bool click);
 /* Stateful primary-button adapter for dragging controls. Call on down, motion

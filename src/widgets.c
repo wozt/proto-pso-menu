@@ -293,6 +293,21 @@ int pso_virtual_keyboard(Pso *p,SDL_Rect r,PsoVirtualKeyboard *k,PsoTextBuffer *
  for(int i=0;i<n;i++){KeyCell *c=&a[i];bool hover=p->enabled&&p->open<0&&p->pointer_hover_valid&&hit(p,c->r,p->pointer_x,p->pointer_y)&&key_selectable(c);if(hover&&p->pointer_click){k->selected=i;pso_focus_widget(p,id);focus=true;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);result=key_apply(k,c,b,v,u);}bool active=(focus&&k->selected==i)||hover;SDL_Color color=active?(SDL_Color){207,96,23,245}:c->color;pso_fill(p,c->r,color);pso_fill(p,(SDL_Rect){c->r.x,c->r.y,c->r.w,1},(SDL_Color){155,213,218,95});pso_key_label(p,c->r,c->label,active?(SDL_Color){22,15,8,255}:p->theme.text);}
  if(focus&&pso_has(p,PSO_OK)){p->actions&=~(1u<<PSO_OK);result=key_apply(k,&a[k->selected],b,v,u);}return result;
 }
+void pso_virtual_keyboard_session_init(PsoVirtualKeyboardSession *s){if(s)memset(s,0,sizeof *s);}
+void pso_virtual_keyboard_session_dispose(PsoVirtualKeyboardSession *s){if(!s)return;free(s->storage);memset(s,0,sizeof *s);}
+bool pso_virtual_keyboard_session_begin(Pso *p,PsoVirtualKeyboardSession *s,PsoTextBuffer *target,PsoKeyboardLayout layout,PsoTextValidator validator,void *userdata){
+ if(!s||!target||!target->data||target->capacity<1||s->active)return false;
+ char *copy=malloc(target->capacity);if(!copy)return false;
+ memcpy(copy,target->data,target->length+1);PsoTextBuffer draft;
+ if(!pso_text_buffer_init(&draft,copy,target->capacity,target->maximum)){free(copy);return false;}
+ pso_virtual_keyboard_session_dispose(s);s->storage=copy;s->draft=draft;s->target=target;s->validator=validator;s->userdata=userdata;s->return_focus=p?pso_focus_index(p):0;s->active=true;pso_virtual_keyboard_init(&s->keyboard,layout);return true;
+}
+int pso_virtual_keyboard_session(Pso *p,SDL_Rect r,PsoVirtualKeyboardSession *s){
+ if(!p||!s||!s->active||!s->target)return 0;
+ int result=pso_virtual_keyboard(p,r,&s->keyboard,&s->draft,s->validator,s->userdata);if(!result)return 0;
+ if(result>0&&!pso_text_buffer_set(s->target,s->draft.data,s->validator,s->userdata))return 0;
+ int focus=s->return_focus;pso_virtual_keyboard_session_dispose(s);pso_focus_set(p,focus);return result;
+}
 bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  int id,old=*v;bool click=p->enabled&&p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y)&&p->open<0;
  bool focus=pso_row(p,r,s,&id);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);if(hi<=lo)return false;
