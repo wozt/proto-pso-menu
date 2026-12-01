@@ -30,8 +30,9 @@ foundation changes.
 
 ## Remaining work / limitations
 
-- The original code still has a compact, order-based focus model. Stable IDs,
-  scopes, 2D navigation, modal foreground deferral and clipping-aware pointer
+- The original code still has a compact, order-based focus model. Dropdowns are
+  now deferred to a foreground layer and suppress underlying clicks. Stable
+  IDs, scopes, general modal foreground deferral and clipping-aware pointer
   capture are not yet complete.
 - The layout helpers cover boxes, grids, overlays, insets, weighted linear
   allocation and clamped scroll geometry. Renderer-side scroll clipping and

@@ -155,22 +155,15 @@ bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,i
    if(pso_has(p,PSO_OK)||pso_has(p,PSO_BACK)){p->open=-1;p->actions&=~((1u<<PSO_OK)|(1u<<PSO_BACK));}
  }else if(p->open<0){int delta=wheel(p,r);if(delta){p->focus=id;*v=((*v-delta)%n+n)%n;}if(focus&&pso_has(p,PSO_OK)){p->open=id;p->actions&=~(1u<<PSO_OK);}}
  pso_text(p,r.x+r.w/2,r.y+6,items[*v]);pso_text(p,r.x+r.w-44,r.y+6,p->open==id?"-":"+");
- if(p->open==id){
-     pso_panel(p,pop,NULL);
-     int hover=-1;
-     for(int i=0;i<n;i++){
-         SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};
-         if(p->pointer_hover_valid&&hit(p,line,p->pointer_x,p->pointer_y))hover=i;
-     }
-     /* Hover is a persistent pointer position, not a one-frame motion event. */
-     for(int i=0;i<n;i++){
-         SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};
-         bool active=i==(hover>=0?hover:*v);
-         if(active){pso_fill(p,line,(SDL_Color){34,107,117,65});pso_fill(p,(SDL_Rect){line.x,line.y+line.h-2,line.w,1},p->theme.inner);}
-         pso_label(p,pop.x+24,line.y,items[i],active?p->theme.selected:p->theme.text);
-     }
- }
+ if(p->open==id){p->popup.pending=true;p->popup.rect=pop;p->popup.items=items;p->popup.count=n;p->popup.selected=*v;}
  return old!=*v;
+}
+
+void pso_draw_deferred(Pso *p){
+ if(!p||!p->popup.pending||!p->popup.items||p->popup.count<=0)return;
+ SDL_Rect pop=p->popup.rect;pso_panel(p,pop,NULL);int hover=-1;
+ for(int i=0;i<p->popup.count;i++){SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};if(p->pointer_hover_valid&&hit(p,line,p->pointer_x,p->pointer_y))hover=i;}
+ for(int i=0;i<p->popup.count;i++){SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};bool active=i==(hover>=0?hover:p->popup.selected);if(active){pso_fill(p,line,(SDL_Color){34,107,117,65});pso_fill(p,(SDL_Rect){line.x,line.y+line.h-2,line.w,1},p->theme.inner);}pso_label(p,pop.x+24,line.y,p->popup.items[i],active?p->theme.selected:p->theme.text);}
 }
 
 void pso_separator(Pso *p,SDL_Rect r){pso_fill(p,(SDL_Rect){r.x,r.y,r.w,1},p->theme.inner);pso_fill(p,(SDL_Rect){r.x,r.y+1,r.w,1},p->theme.track);}

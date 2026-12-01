@@ -28,6 +28,9 @@ wheel and touch. Its bindings, repeat timing and stick threshold are configurabl
 open or close its controller. Hosts can still call `pso_action`, `pso_pointer`
 and `pso_wheel` directly for custom remotes.
 
+Dropdowns are deferred automatically when `pso_end` is called, so they remain
+above later widgets and consume pointer input before controls beneath them.
+
 Use `PsoLayout` for the compatible vertical row API. `PsoBoxLayout` adds VBox,
 HBox, Grid, Overlay, padding, spacing, alignment and weighted linear children;
 `PsoScroll` supplies clamped scroll-view geometry. All rectangles remain in the host logical coordinate space. The host should
