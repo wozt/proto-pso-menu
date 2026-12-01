@@ -13,6 +13,7 @@ typedef struct {
     PsoTextBuffer text_buffer;
     PsoTextEntry text_entry;
     PsoVirtualKeyboard text_keyboard;
+    PsoRangeSlider gallery_range;
     SDL_Texture *gallery_image;
     char text_storage[128];
     bool crt, tuned, grid, visible, run;
@@ -24,7 +25,7 @@ typedef struct {
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;
     int warp_x, warp_y, vignette, corner, gamma, phosphor, compensation, flicker;
-    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks, preset_slot;
+    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks, gallery_range_low, gallery_range_high, preset_slot;
     const char *profile_status;
     const char *dialog_status;
     const char *preset_status;

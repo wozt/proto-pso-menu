@@ -47,7 +47,9 @@ completion.
   list, scrollbar, progress, badge, key/value and confirmation dialog.
 - [x] Checkbox, radio/group, icon button, image, readonly/aligned/wrapped/
   ellipsized text, status and indeterminate progress (`src/widgets.c`; widgets test).
-- [ ] Range slider, spinner, accordion, collapsible section and numeric entry.
+- [x] Dual-handle range slider with pointer drag, wheel and keyboard control
+  (`PsoRangeSlider`; extended gallery and widget regression test).
+- [ ] Spinner, accordion, collapsible section and numeric entry.
 - [x] Gallery integration for every public widget, including a host-owned SDL
   texture for `pso_image` (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
 

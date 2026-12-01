@@ -153,6 +153,30 @@ bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  if(click)p->actions&=~(1u<<PSO_OK);
  *v=next<lo?lo:next>hi?hi:(int)next;char b[32];snprintf(b,sizeof b,"%d",*v);pso_text(p,r.x+r.w-96,r.y+6,b);pso_bar(p,(SDL_Rect){bx,r.y+16,bw,28},(float)(((double)*v-lo)/((double)hi-lo)),(SDL_Color){108,224,91,255});return old!=*v;
 }
+void pso_range_slider_init(PsoRangeSlider *slider){if(slider)slider->active_handle=0;}
+bool pso_range_slider(Pso *p,SDL_Rect r,const char *s,PsoRangeSlider *slider,int *low,int *high,int lo,int hi){
+ if(!p||!slider||!low||!high||hi<=lo)return false;
+ if(*low<lo)*low=lo;
+ if(*high>hi)*high=hi;
+ if(*low>*high)*low=*high;
+ int id,old_low=*low,old_high=*high;bool click=p->enabled&&p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y)&&p->open<0;
+ bool focus=pso_row(p,r,s,&id);int bx=r.x+r.w/2,bw=r.w/2-120;if(bw<12)return false;
+ int low_x=bx+(int)((long long)(*low-lo)*bw/(hi-lo)),high_x=bx+(int)((long long)(*high-lo)*bw/(hi-lo));
+ if(click){slider->active_handle=abs(p->pointer_x-(low_x+p->dx))<=abs(p->pointer_x-(high_x+p->dx))?0:1;p->pointer_capture=id;p->actions&=~(1u<<PSO_OK);}
+ if(focus&&p->open<0&&pso_has(p,PSO_OK)){slider->active_handle=!slider->active_handle;p->actions&=~(1u<<PSO_OK);}
+ int delta=wheel(p,r);if(focus&&p->open<0){if(pso_has(p,PSO_LEFT))--delta;if(pso_has(p,PSO_RIGHT))++delta;}
+ if(delta){if(slider->active_handle)*high+=delta;else *low+=delta;}
+ bool track=p->pointer_x>=bx+p->dx&&p->pointer_x<=bx+p->dx+bw;
+ if(p->pointer_down&&p->pointer_capture==id&&track){int value=lo+(int)((long long)(p->pointer_x-bx-p->dx)*(hi-lo)/bw);if(slider->active_handle)*high=value;else *low=value;}
+ if(*low<lo)*low=lo;
+ if(*high>hi)*high=hi;
+ if(*low>*high){if(slider->active_handle)*high=*low;else *low=*high;}
+ char text[48];snprintf(text,sizeof text,"%d - %d",*low,*high);pso_text(p,r.x+r.w-116,r.y+6,text);
+ pso_fill(p,(SDL_Rect){bx,r.y+22,bw,12},p->theme.track);low_x=bx+(int)((long long)(*low-lo)*bw/(hi-lo));high_x=bx+(int)((long long)(*high-lo)*bw/(hi-lo));
+ pso_fill(p,(SDL_Rect){low_x,r.y+22,high_x-low_x,12},(SDL_Color){108,224,91,255});
+ pso_fill(p,(SDL_Rect){low_x-6,r.y+16,12,24},slider->active_handle? p->theme.edge:p->theme.selected);pso_fill(p,(SDL_Rect){high_x-6,r.y+16,12,24},slider->active_handle? p->theme.selected:p->theme.edge);
+ return old_low!=*low||old_high!=*high;
+}
 bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,int *v){
  int id;bool focus=pso_row(p,r,s,&id);if(n<=0||!items)return false;int old=*v;if(*v<0||*v>=n)*v=0;
  SDL_Rect pop={r.x+r.w+16,r.y,440,64*n+32};

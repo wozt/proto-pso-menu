@@ -62,8 +62,10 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     pso_text_entry_init(&s->text_entry,false);
     pso_virtual_keyboard_init(&s->text_keyboard,PSO_KEYBOARD_QWERTY);
     s->text_keyboard.open=false;
+    pso_range_slider_init(&s->gallery_range);
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
     s->gallery_level = 60;
+    s->gallery_range_low=25;s->gallery_range_high=75;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
     s->preset_status = "No preset action";
@@ -355,7 +357,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if (pso_icon_button(p,(SDL_Rect){228,568,136,48},"[x]","Clear icon counter")) s->gallery_icon_clicks=0;
             pso_readonly(p,(SDL_Rect){76,640,620,40},"Readonly text is ellipsized when necessary: PSO Menu library");
             pso_text_aligned(p,(SDL_Rect){76,690,620,40},"Centered aligned text",PSO_TEXT_CENTER);
-            if (pso_button(p,(SDL_Rect){76,772,620,48},"Return")) back=true;
+            pso_range_slider(p,(SDL_Rect){76,740,620,48},"Range",&s->gallery_range,&s->gallery_range_low,&s->gallery_range_high,0,100);
+            if (pso_button(p,(SDL_Rect){76,796,620,48},"Return")) back=true;
             pso_panel_variant(p,(SDL_Rect){788,320,420,510},"DISPLAY PRIMITIVES",true);
             pso_image(p,(SDL_Rect){816,370,160,160},s->gallery_image);
             pso_text_ellipsis(p,(SDL_Rect){816,548,360,40},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);

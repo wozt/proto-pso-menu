@@ -14,6 +14,8 @@ The host owns the SDL renderer, event loop and scene. Draw the UI after the scen
 - `pso_panel_variant`, `pso_badge`, `pso_scrollbar`: decorative, no focus slot.
 - `pso_checkbox`, `pso_radio`, `pso_radio_group` and `pso_icon_button` use the
   same focus/action model as buttons. `pso_image` takes a host-owned SDL texture.
+- `PsoRangeSlider` controls an ordered low/high pair in one focus slot. Pointer
+  clicks select and drag the nearest handle; OK switches the keyboard handle.
 - `pso_text_aligned`, `pso_text_ellipsis`, `pso_text_wrapped`, `pso_readonly`,
   `pso_progress_indeterminate` and `pso_status` are non-focusable display
   primitives. Ellipsis stops only at UTF-8 character boundaries.

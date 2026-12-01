@@ -15,6 +15,7 @@ typedef struct { float scanlines, flicker, jitter; } PsoCrt;
 typedef enum { PSO_UP, PSO_DOWN, PSO_LEFT, PSO_RIGHT, PSO_OK, PSO_BACK } PsoAction;
 typedef enum { PSO_TEXT_LEFT, PSO_TEXT_CENTER, PSO_TEXT_RIGHT } PsoTextAlign;
 typedef struct { bool active, password; PsoTextComposition composition; } PsoTextEntry;
+typedef struct { int active_handle; } PsoRangeSlider;
 typedef enum { PSO_KEYBOARD_QWERTY, PSO_KEYBOARD_AZERTY, PSO_KEYBOARD_NUMERIC } PsoKeyboardLayout;
 typedef struct { PsoKeyboardLayout layout; int selected; bool uppercase, symbols, open; } PsoVirtualKeyboard;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
@@ -51,6 +52,11 @@ void pso_tooltip(Pso *p, SDL_Rect r, const char *text);
 bool pso_button(Pso *p, SDL_Rect r, const char *label);
 bool pso_toggle(Pso *p, SDL_Rect r, const char *label, bool *value);
 bool pso_slider(Pso *p, SDL_Rect r, const char *label, int *value, int min, int max);
+/* A single focus slot controlling an ordered low/high pair. Left/right and
+ * wheel adjust the selected handle; OK switches handles. */
+void pso_range_slider_init(PsoRangeSlider *slider);
+bool pso_range_slider(Pso *p, SDL_Rect r, const char *label, PsoRangeSlider *slider,
+                      int *low, int *high, int min, int max);
 bool pso_choice(Pso *p, SDL_Rect r, const char *label, const char *const *items, int count, int *selected);
 bool pso_checkbox(Pso *p, SDL_Rect r, const char *label, bool *value);
 bool pso_radio(Pso *p, SDL_Rect r, const char *label, int value, int *selected);
