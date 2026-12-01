@@ -156,23 +156,35 @@ bool pso_terminal_write(PsoTerminal *terminal, const void *bytes, size_t length)
     return true;
 }
 
+bool pso_terminal_special(PsoTerminal *terminal, PsoTerminalSpecialKey key)
+{
+    static const char *const sequences[] = {
+        "\003", "\004", "\t", "\033", "\177", "\r",
+        "\033[A", "\033[B", "\033[D", "\033[C"
+    };
+    static const size_t lengths[] = {1, 1, 1, 1, 1, 1, 3, 3, 3, 3};
+    if (key < PSO_TERMINAL_CTRL_C || key > PSO_TERMINAL_RIGHT) return false;
+    return pso_terminal_write(terminal, sequences[key], lengths[key]);
+}
+
 static bool terminal_key(PsoTerminal *terminal, SDL_Keycode key, SDL_Keymod modifiers)
 {
     const char *sequence = NULL;
     size_t length = 0;
-    char control = 0;
     if ((modifiers & KMOD_CTRL) && key >= SDLK_a && key <= SDLK_z) {
-        control = (char)(key - SDLK_a + 1);
-        sequence = &control; length = 1;
+        if (key == SDLK_c) return pso_terminal_special(terminal, PSO_TERMINAL_CTRL_C);
+        if (key == SDLK_d) return pso_terminal_special(terminal, PSO_TERMINAL_CTRL_D);
+        char control = (char)(key - SDLK_a + 1);
+        return pso_terminal_write(terminal, &control, 1);
     } else switch (key) {
-    case SDLK_RETURN: case SDLK_KP_ENTER: sequence = "\r"; length = 1; break;
-    case SDLK_BACKSPACE: sequence = "\177"; length = 1; break;
-    case SDLK_TAB: sequence = "\t"; length = 1; break;
-    case SDLK_ESCAPE: sequence = "\033"; length = 1; break;
-    case SDLK_UP: sequence = "\033[A"; length = 3; break;
-    case SDLK_DOWN: sequence = "\033[B"; length = 3; break;
-    case SDLK_RIGHT: sequence = "\033[C"; length = 3; break;
-    case SDLK_LEFT: sequence = "\033[D"; length = 3; break;
+    case SDLK_RETURN: case SDLK_KP_ENTER: return pso_terminal_special(terminal, PSO_TERMINAL_ENTER);
+    case SDLK_BACKSPACE: return pso_terminal_special(terminal, PSO_TERMINAL_BACKSPACE);
+    case SDLK_TAB: return pso_terminal_special(terminal, PSO_TERMINAL_TAB);
+    case SDLK_ESCAPE: return pso_terminal_special(terminal, PSO_TERMINAL_ESCAPE);
+    case SDLK_UP: return pso_terminal_special(terminal, PSO_TERMINAL_UP);
+    case SDLK_DOWN: return pso_terminal_special(terminal, PSO_TERMINAL_DOWN);
+    case SDLK_RIGHT: return pso_terminal_special(terminal, PSO_TERMINAL_RIGHT);
+    case SDLK_LEFT: return pso_terminal_special(terminal, PSO_TERMINAL_LEFT);
     case SDLK_HOME: sequence = "\033[H"; length = 3; break;
     case SDLK_END: sequence = "\033[F"; length = 3; break;
     case SDLK_DELETE: sequence = "\033[3~"; length = 4; break;

@@ -16,6 +16,9 @@ int main(void)
     event.type = SDL_KEYDOWN;
     event.key.keysym.sym = SDLK_RETURN;
     assert(pso_terminal_event(terminal, &event));
+    assert(pso_terminal_special(terminal, PSO_TERMINAL_CTRL_C));
+    assert(pso_terminal_special(terminal, PSO_TERMINAL_UP));
+    assert(!pso_terminal_special(terminal, (PsoTerminalSpecialKey)99));
     for (int i = 0; i < 20; ++i) {
         pso_terminal_poll(terminal);
         SDL_Delay(10);

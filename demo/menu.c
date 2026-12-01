@@ -569,7 +569,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             RETURN();
             break;
         case EXTRA_TERMINAL:
-            if(!s->terminal)s->terminal=pso_terminal_create(20,60);
+            if(!s->terminal)s->terminal=pso_terminal_create(18,48);
             if(s->terminal){
                 pso_terminal_poll(s->terminal);
                 if(s->terminal_session.active){
@@ -583,17 +583,30 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                     if(pso_button(p,row(&layout),"Stop shell"))pso_terminal_stop(s->terminal);
                     if(pso_button(p,row(&layout),"Open virtual keyboard"))
                         pso_virtual_keyboard_session_begin(p,&s->terminal_session,&s->terminal_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+                    pso_panel(p,(SDL_Rect){800,560,344,268},"REMOTE KEYS");
+#define TERMINAL_KEY(x, y, w, label, key) do { if(pso_button(p,(SDL_Rect){(x),(y),(w),40},(label)))pso_terminal_special(s->terminal,(key)); } while(0)
+                    TERMINAL_KEY(814,600,96,"Ctrl+C",PSO_TERMINAL_CTRL_C);
+                    TERMINAL_KEY(916,600,96,"Ctrl+D",PSO_TERMINAL_CTRL_D);
+                    TERMINAL_KEY(1018,600,112,"Tab",PSO_TERMINAL_TAB);
+                    TERMINAL_KEY(814,650,96,"Escape",PSO_TERMINAL_ESCAPE);
+                    TERMINAL_KEY(916,650,96,"Backspace",PSO_TERMINAL_BACKSPACE);
+                    TERMINAL_KEY(1018,650,112,"Enter",PSO_TERMINAL_ENTER);
+                    TERMINAL_KEY(814,700,72,"Left",PSO_TERMINAL_LEFT);
+                    TERMINAL_KEY(892,700,72,"Up",PSO_TERMINAL_UP);
+                    TERMINAL_KEY(970,700,72,"Down",PSO_TERMINAL_DOWN);
+                    TERMINAL_KEY(1058,700,72,"Right",PSO_TERMINAL_RIGHT);
+#undef TERMINAL_KEY
                 }else if(pso_button(p,row(&layout),"Start shell")){
                     pso_terminal_start(s->terminal,NULL);
                 }
                 if(!s->terminal_session.active)RETURN();
                 if(!s->terminal_session.active){
-                    pso_panel(p,(SDL_Rect){76,512,1068,316},"SHELL OUTPUT");
-                    pso_terminal_draw(p,(SDL_Rect){88,552,1044,252},s->terminal);
+                    pso_panel(p,(SDL_Rect){76,560,704,268},"SHELL OUTPUT");
+                    pso_terminal_draw(p,(SDL_Rect){88,600,680,204},s->terminal);
                 }
                 inspector(p,"TERMINAL STATUS");
                 pso_text_ellipsis(p,(SDL_Rect){1310,392,532,96},pso_terminal_status(s->terminal),PSO_TEXT_LEFT);
-                pso_text_wrapped(p,(SDL_Rect){1310,520,532,126},"Physical keyboard input is sent to the local shell. Controllers can open the virtual keyboard. The shell starts only after Start and is stopped when leaving this page.",42,3);
+                pso_text_wrapped(p,(SDL_Rect){1310,520,532,126},"Physical keyboard input is sent to the local shell. Controllers can open the virtual keyboard or send terminal keys. The shell starts only after Start and is stopped when leaving this page.",42,3);
             }else{
                 pso_widget_enabled(p,false);pso_button(p,row(&layout),"Terminal support not built");pso_widget_enabled(p,true);
                 RETURN();

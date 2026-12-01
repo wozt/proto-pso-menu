@@ -93,7 +93,8 @@ destroys SDL. Builds without libvterm expose the same API as inert stubs and
 return `false` from `pso_terminal_available`.
 The demo also shows the transactional virtual keyboard as an explicit terminal
 input source for controller and remote users; confirmed text is written to the
-PTY followed by Enter.
+PTY followed by Enter. `pso_terminal_special` maps controller-facing controls
+to Ctrl+C, Ctrl+D, Tab, Escape, Backspace, Enter and cursor-arrow sequences.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns

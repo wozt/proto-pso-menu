@@ -11,6 +11,11 @@ extern "C" {
 
 typedef struct Pso Pso;
 typedef struct PsoTerminal PsoTerminal;
+typedef enum {
+    PSO_TERMINAL_CTRL_C, PSO_TERMINAL_CTRL_D, PSO_TERMINAL_TAB,
+    PSO_TERMINAL_ESCAPE, PSO_TERMINAL_BACKSPACE, PSO_TERMINAL_ENTER,
+    PSO_TERMINAL_UP, PSO_TERMINAL_DOWN, PSO_TERMINAL_LEFT, PSO_TERMINAL_RIGHT
+} PsoTerminalSpecialKey;
 
 /* Terminal support is optional. When the library was built without libvterm,
  * creation returns NULL and this reports false. */
@@ -27,6 +32,8 @@ const char *pso_terminal_status(const PsoTerminal *terminal);
 
 /* Queue bytes for the shell. Input is drained by pso_terminal_poll. */
 bool pso_terminal_write(PsoTerminal *terminal, const void *bytes, size_t length);
+/* Queue a conventional terminal control sequence for remote/controller UIs. */
+bool pso_terminal_special(PsoTerminal *terminal, PsoTerminalSpecialKey key);
 /* Handles physical SDL text and conventional terminal editing/navigation keys. */
 bool pso_terminal_event(PsoTerminal *terminal, const SDL_Event *event);
 void pso_terminal_resize(PsoTerminal *terminal, int rows, int columns);
