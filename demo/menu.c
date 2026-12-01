@@ -40,12 +40,13 @@ static void reset_material(DemoMenu *s)
 
 static void reset_tuning(DemoMenu *s)
 {
-    /* Preserve the warped Dogway beam, rather than silently replacing it. */
-    s->cross = 100; s->frequency = 100; s->softness = 0;
-    s->lines = 270; s->sharpness = 100;
+    /* User-validated PSO CRT sweet spot. */
+    s->cross = 80; s->frequency = 95; s->softness = 25;
+    s->lines = 120; s->sharpness = 40;
     s->warp_x = 276; s->warp_y = 414; s->vignette = 100;
-    s->corner = 1; s->gamma = 100; s->phosphor = 0;
-    s->compensation = 100; s->flicker = 0;
+    s->corner = 1; s->gamma = 115; s->phosphor = 0;
+    s->compensation = 60; s->flicker = 2;
+    s->scan = 20; s->mask = 10; s->jitter = 22;
 }
 
 void demo_menu_init(DemoMenu *s, bool has_gl)
@@ -54,8 +55,8 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     pso_nav_init(&s->nav, MAIN);
     reset_material(s); reset_tuning(s);
     s->crt = has_gl; s->visible = true; s->run = true;
-    s->pattern = 1; s->brightness = 70; s->scan = 70; s->mask = 0;
-    s->jitter = 12; s->gallery_level = 60;
+    s->pattern = 1; s->brightness = 70;
+    s->gallery_level = 60;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
 }

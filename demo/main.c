@@ -96,7 +96,13 @@ int main(int argc, char **argv)
 
     DemoMenu s;
     demo_menu_init(&s,gl!=NULL);
-    if (tuned_smoke&&!demo_menu_profile(&s,gl,true)) goto cleanup;
+    /* Keep --gl-smoke on the original shader; normal startup uses the preset. */
+    if (tuned_smoke) {
+        if (!demo_menu_profile(&s,gl,true)) goto cleanup;
+    } else if (gl && !gl_smoke) {
+        /* If tuning fails, demo_menu_profile preserves the original shader. */
+        demo_menu_profile(&s,gl,true);
+    }
     int frames=0;
     while (s.run) {
         SDL_Event e;
