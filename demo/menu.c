@@ -8,11 +8,15 @@ typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
     GALLERY, LAYOUTS, TEXT_INPUT, EXTENDED, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
-    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, EXTRA_IMAGES, PAGE_COUNT
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, EXTRA_INPUT, EXTRA_DATA, EXTRA_COLOR, EXTRA_GRAPHS, EXTRA_DIALOGS, EXTRA_FILES, EXTRA_ROOT, INPUT_BINDINGS, CYBER_SETTINGS, CYBER_TIMING, EXTRA_IMAGES, EXTRA_FILTERS, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
+static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","854 x 480 SD","2560 x 1440 QHD","3840 x 2160 UHD","Color bars","White field","Black field","RGB full range","Network diagnostics","Audio output","Video output","Input devices","System information"};
+#define FILTER_ITEMS ((int)(sizeof filter_items/sizeof filter_items[0]))
+
 static const PageInfo pages[PAGE_COUNT] = {
+    [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
     [CYBER_SETTINGS] = {"CYBER GRID", "Cyber grid", "Fixed square cells; changes apply live.", 10},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 4},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
@@ -53,7 +57,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
     [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
     [FX_PRESETS] = {"PROFILES", "Profiles", "Save or load all display, appearance and CRT settings.", 6},
-    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 8},
+    [EXTRA_ROOT] = {"ADVANCED GALLERY", "Advanced", "Library components with caller-owned data and state.", 9},
     [EXTRA_IMAGES] = {"IMAGES & ICONS", "Images", "PNG transparency, aspect ratio and image buttons.", 3},
     [EXTRA_INPUT] = {"TEXT EDITORS", "Editors", "Enter activates; Escape exits. Notes support newlines.", 0},
     [EXTRA_DATA] = {"DATA WIDGETS", "Data", "Left/right selects; Enter activates. Wheel scrolls.", 2},
@@ -78,6 +82,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     s->text_keyboard.open=false;
     pso_range_slider_init(&s->gallery_range);
     pso_scroll_view_init(&s->log_scroll);
+    pso_filtered_list_init(&s->filtered);pso_search_combo_init(&s->combo);s->filter_selected=-1;s->combo_selected=-1;
     pso_text_buffer_init(&s->search_buffer,s->search_storage,sizeof s->search_storage,0);
     SDL_strlcpy(s->numeric_storage,"42",sizeof s->numeric_storage);
     pso_text_buffer_init(&s->numeric_buffer,s->numeric_storage,sizeof s->numeric_storage,0);
@@ -103,6 +108,7 @@ bool demo_menu_text_event(DemoMenu *s, const SDL_Event *event)
 {
     if (!s || !event) return false;
     int page=pso_nav_page(&s->nav);
+    if(page==EXTRA_FILTERS)return pso_filtered_list_event(s->combo.open?&s->combo.filter:&s->filtered,event);
     if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return pso_text_entry_event(&s->dialog_entry,&s->dialog_buffer,event,NULL,NULL);
     if(page==TEXT_INPUT)return pso_text_entry_event(&s->text_entry,&s->text_buffer,event,NULL,NULL);
     if(page==EXTRA_INPUT){
@@ -117,6 +123,7 @@ bool demo_menu_text_active(const DemoMenu *s)
 {
     if(!s||!s->visible)return false;
     int page=pso_nav_page(&s->nav);
+    if(page==EXTRA_FILTERS)return (s->combo.open?s->combo.filter.entry.active:s->filtered.entry.active);
     if(page==EXTRA_DIALOGS&&s->dialog_kind>=5&&s->dialog_kind<=6)return s->dialog_entry.active;
     return (page==TEXT_INPUT&&s->text_entry.active)||(page==EXTRA_INPUT&&(s->search_entry.active||s->numeric_entry.active||s->notes_area.entry.active));
 }
@@ -206,6 +213,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
     pso_begin(p, seconds);
     bool modal_frame=pso_nav_page(&s->nav)==EXTRA_DIALOGS&&s->dialog_kind!=0;
     if(modal_frame)pso_modal_begin(p,&s->modal);
+    bool combo_frame=pso_nav_page(&s->nav)==EXTRA_FILTERS&&s->combo.open;
+    if(combo_frame)pso_modal_begin(p,&s->combo.modal);
 
     Page page = (Page)pso_nav_page(&s->nav);
     if (page < 0 || page >= PAGE_COUNT) page = MAIN;
@@ -219,7 +228,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_bar(p,(SDL_Rect){256,186,480,24},s->brightness/100.f,(SDL_Color){227,221,81,255});
 
         int n = page==TEXT_INPUT&&s->text_keyboard.open?1:pages[page].rows;
-        int row_height=(page==FRAME||page==EXTRA_DIALOGS||page==CYBER_SETTINGS)?44:56;
+        int row_height=(page==FRAME||page==EXTRA_DIALOGS||page==CYBER_SETTINGS||page==EXTRA_ROOT)?44:56;
         int panel_height=116+n*row_height;
         if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
         pso_panel_variant(p, (SDL_Rect){48,288,740,panel_height}, pages[page].title, true);
@@ -538,8 +547,22 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Dialogs and notifications",EXTRA_DIALOGS);
             OPEN("File and directory browser",EXTRA_FILES);
             OPEN("Images and icons",EXTRA_IMAGES);
+            OPEN("Searchable lists",EXTRA_FILTERS);
             RETURN();
             break;
+        case EXTRA_FILTERS: {
+            pso_next_widget_id(p,pso_widget_id_from_string("Search combo"));
+            if(pso_search_combo_button(p,row(&layout),"Resolution",filter_items,FILTER_ITEMS,&s->combo,s->combo_selected))s->filtered.entry.active=false;
+            RETURN();
+            pso_panel(p,(SDL_Rect){800,288,460,568},"FILTERED LIST");
+            pso_filtered_list(p,(SDL_Rect){818,376,424,462},filter_items,FILTER_ITEMS,&s->filtered,&s->filter_selected);
+            inspector(p,"SELECTION");
+            pso_text(p,1310,390,"Combo:");
+            pso_text_ellipsis(p,(SDL_Rect){1310,438,532,48},s->combo_selected>=0?filter_items[s->combo_selected]:"None",PSO_TEXT_LEFT);
+            pso_text(p,1310,500,"Filtered list:");
+            pso_text_ellipsis(p,(SDL_Rect){1310,548,532,48},s->filter_selected>=0?filter_items[s->filter_selected]:"None",PSO_TEXT_LEFT);
+            break;
+        }
         case EXTRA_IMAGES: {
             SDL_Texture *image=s->png_image?s->png_image:s->gallery_image;
             if(pso_button_image(p,row(&layout),image,"Image button"))++s->image_clicks;
@@ -772,7 +795,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_text(p,1310,454,pso_retro_active(&s->fx)?"Extra FX enabled":"Sweet Spot bypass");
             pso_text(p,1310,516,"F2: CRT   F3: profile");
         }
-        if (page != MAIN && !(page==EXTRA_DIALOGS&&s->dialog_kind) && pso_back(p)) back=true;
+        if (page != MAIN && !(page==EXTRA_DIALOGS&&s->dialog_kind) && !(page==EXTRA_FILTERS&&s->combo.open) && pso_back(p)) back=true;
     } else {
         int answer = pso_confirm(p,(SDL_Rect){520,300,880,380},
                                   page==QUIT?"EXIT SYSTEM":"TEST DIALOG",
@@ -810,7 +833,13 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         else if(pso_message(p,(SDL_Rect){520,300,880,340},s->dialog_kind==1?"Information":s->dialog_kind==2?"Warning":"Error","Sample message; this does not change application settings."))result=1;
         pso_modal_end(p,&s->modal,result!=0);if(result){s->dialog_kind=0;s->dialog_entry.active=false;}
     }
+    if(combo_frame){
+        pso_modal_foreground(p);
+        int result=pso_search_combo_popup(p,(SDL_Rect){520,200,880,640},filter_items,FILTER_ITEMS,&s->combo,&s->combo_selected);
+        pso_modal_end(p,&s->combo.modal,result!=0);
+    }
     pso_end(p);
+    if(back||next>=0)s->filtered.entry.active=false;
     if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;}
     if (back) pso_nav_pop(p,&s->nav);
     else if (next >= 0) pso_nav_push(p,&s->nav,next);

@@ -43,6 +43,8 @@ typedef struct {
     SDL_Texture *png_image;
     const char *png_status;
     int image_clicks;
+    PsoFilteredList filtered; PsoSearchCombo combo;
+    int filter_selected,combo_selected;
     PsoCyberSettings cyber;
     char text_storage[128];
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;

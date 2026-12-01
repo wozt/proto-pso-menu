@@ -1,0 +1,5 @@
+# Patch 0943 — searchable selections
+
+The Advanced gallery contains Searchable lists: a foreground combo popup and an always-visible filtered list. Type in the Search field (Enter or click activates editing), use Up/Down to switch controls, Left/Right to browse the results, Enter/A to commit, or click a result. Wheel scrolls the results. Escape first exits text editing, then closes the popup or page. Cancel leaves the committed original index unchanged.
+
+The filter matches ASCII case-insensitively and matches non-ASCII UTF-8 bytes exactly (no Unicode case folding or accent normalization). Empty query lists all non-null labels. Maximum 4096 items per widget. State is caller-owned and must remain at a stable address after initialization. The matching arrays are temporary; no string ownership is transferred. Route events using pso_filtered_list_event and enable SDL text input while its entry is active. For a combo popup, bracket foreground rendering with the existing modal API as described in pso_extra.h. No changes to the keyboard, presets, shaders or cyber grid.

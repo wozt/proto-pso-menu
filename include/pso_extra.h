@@ -34,6 +34,30 @@ int pso_text_dialog(Pso *p,SDL_Rect r,const char *title,PsoTextEntry *entry,PsoT
 int pso_color_dialog(Pso *p,SDL_Rect r,SDL_Color *draft,PsoTextEntry *hex_entry,PsoTextBuffer *hex,bool hsv);
 /* Returns selected zero-based item, -1 while open, -2 on cancel. */
 int pso_context_menu(Pso *p,SDL_Rect r,const char *const *items,int count);
+/* ASCII case-insensitive substring matching; non-ASCII UTF-8 bytes match exactly.
+ * Returns the number of indices written, in original order (up to capacity). */
+int pso_filter_indices(const char *const *items,int count,const char *query,int *indices,int capacity);
+#define PSO_FILTER_CAPACITY 4096
+/* Initialize once at a stable address; buffer points into caller-owned storage.
+ * Do not copy initialized state by value. Selection is an ORIGINAL item index. */
+typedef struct {
+    char query[128]; PsoTextBuffer buffer; PsoTextEntry entry;
+    PsoList list; int highlighted; bool initialized;
+} PsoFilteredList;
+void pso_filtered_list_init(PsoFilteredList *state);
+bool pso_filtered_list_event(PsoFilteredList *state,const SDL_Event *event);
+/* Returns true only on activation; does not change committed selection while filtering.
+ * Up/down changes widget focus, left/right changes list highlight, OK commits. */
+bool pso_filtered_list(Pso *p,SDL_Rect r,const char *const *items,int count,PsoFilteredList *state,int *selected);
+typedef struct { PsoFilteredList filter; PsoModal modal; bool open; } PsoSearchCombo;
+void pso_search_combo_init(PsoSearchCombo *state);
+/* Draw trigger during ordinary UI. If open at frame start, call pso_modal_begin
+ * before background widgets, pso_modal_foreground before popup, then
+ * pso_search_combo_popup and pso_modal_end (close when result != 0). */
+bool pso_search_combo_button(Pso *p,SDL_Rect r,const char *label,const char *const *items,int count,PsoSearchCombo *state,int selected);
+/* Returns 1 on commit, -1 on cancel, 0 while open. */
+int pso_search_combo_popup(Pso *p,SDL_Rect r,const char *const *items,int count,PsoSearchCombo *state,int *selected);
+
 /* Toast strings are copied; caller owns queue. */
 #define PSO_TOAST_CAPACITY 4
 typedef struct { char text[PSO_TOAST_CAPACITY][160]; double until[PSO_TOAST_CAPACITY]; int count; } PsoToastQueue;

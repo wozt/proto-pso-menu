@@ -11,7 +11,7 @@ if img.found()
   image_args += '-DPSO_HAVE_IMAGE=1'
   image_deps += img
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c'],include_directories:inc,dependencies:[sdl,ttf,m]+image_deps,c_args:image_args,install:true,version:'0.9.0',soversion:'0')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c'],include_directories:inc,dependencies:[sdl,ttf,m]+image_deps,c_args:image_args,install:true,version:'0.9.0',soversion:'0')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps)
 install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h')
 gles=dependency('glesv2',required:gles_option)
@@ -27,6 +27,8 @@ demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_wi
 gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:true)
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
+filter_test=executable('filter-test','tests/filter.c',dependencies:pso_dep)
+test('searchable-lists',filter_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 image_test=executable('image-test','tests/image.c',dependencies:pso_dep)
 test('image-widgets',image_test,args:[join_paths(meson.current_source_dir(),'assets','pso-demo-icon.png')],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 install_data('presets/sweetspot.conf',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','presets'))
