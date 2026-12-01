@@ -12,6 +12,7 @@ struct Pso {
 };
 void pso_color(Pso *p, SDL_Color c);
 void pso_fill(Pso *p, SDL_Rect r, SDL_Color c);
+void pso_key_label(Pso *p,SDL_Rect r,const char *s,SDL_Color c);
 void pso_label(Pso *p,int x,int y,const char *s,SDL_Color c);
 bool pso_has(Pso *p,PsoAction a);
 bool pso_row(Pso *p,SDL_Rect r,const char *label,int *id);

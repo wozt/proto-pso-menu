@@ -22,6 +22,7 @@ void pso_panel(Pso *p,SDL_Rect r,const char *title){
  int pitch=p->material_set?pso_material_pitch(p->material):6;
  float contrast=p->material_set?p->material.contrast_percent/100.f:.45f*p->crt.scanlines;
  float gradient=p->material_set?p->material.gradient_percent/100.f:1.f;
+ outline(p,(SDL_Rect){r.x+2,r.y+3,r.w,r.h},k,(SDL_Color){0,0,0,110});
  for(int y=0;y<r.h;y++){
   int cut=inset(y,r.h,k);float f=1.f-(float)y/r.h;float light=.72f+.72f*f;
   light=1.f+(light-1.f)*gradient;
@@ -29,15 +30,18 @@ void pso_panel(Pso *p,SDL_Rect r,const char *title){
   SDL_Color c=p->theme.fill;c.r=(Uint8)(c.r*light>255?255:c.r*light);c.g=(Uint8)(c.g*light>255?255:c.g*light);c.b=(Uint8)(c.b*light>255?255:c.b*light);
   pso_fill(p,(SDL_Rect){r.x+cut,r.y+y,r.w-2*cut,1},c);
  }
- outline(p,r,k,p->theme.edge);
- outline(p,(SDL_Rect){r.x+1,r.y+1,r.w-2,r.h-2},k>1?k-1:0,(SDL_Color){69,152,163,220});
- outline(p,(SDL_Rect){r.x+2,r.y+2,r.w-4,r.h-4},k>2?k-2:0,(SDL_Color){13,48,57,255});
- outline(p,(SDL_Rect){r.x+6,r.y+6,r.w-12,r.h-12},k>6?k-6:0,p->theme.inner);
+ outline(p,r,k,(SDL_Color){160,198,200,220});
+ outline(p,(SDL_Rect){r.x+1,r.y+1,r.w-2,r.h-2},k>1?k-1:0,(SDL_Color){100,175,180,185});
+ outline(p,(SDL_Rect){r.x+2,r.y+2,r.w-4,r.h-4},k>2?k-2:0,(SDL_Color){3,15,20,245});
+ outline(p,(SDL_Rect){r.x+6,r.y+6,r.w-12,r.h-12},k>6?k-6:0,(SDL_Color){15,65,75,180});
  if(title&&*title)pso_label(p,r.x+26,r.y+18,title,p->theme.edge);
 }
-void pso_label(Pso *p,int x,int y,const char *s,SDL_Color c){if(!s||!*s)return;unsigned i;for(i=0;i<128;i++)if(p->cache[i].key&&!strcmp(p->cache[i].key,s))break;
+static void label_impl(Pso *p,int x,int y,const char *s,SDL_Color c,const SDL_Rect *fit){if(!s||!*s)return;unsigned i;for(i=0;i<128;i++)if(p->cache[i].key&&!strcmp(p->cache[i].key,s))break;
  if(i==128){i=p->next++%128;free(p->cache[i].key);SDL_DestroyTexture(p->cache[i].texture);p->cache[i].key=NULL;p->cache[i].texture=NULL;SDL_Surface *surface=TTF_RenderUTF8_Blended(p->font,s,(SDL_Color){255,255,255,255});if(!surface)return;p->cache[i].texture=SDL_CreateTextureFromSurface(p->r,surface);p->cache[i].w=surface->w;p->cache[i].h=surface->h;SDL_FreeSurface(surface);if(!p->cache[i].texture)return;p->cache[i].key=malloc(strlen(s)+1);if(p->cache[i].key)strcpy(p->cache[i].key,s);SDL_SetTextureBlendMode(p->cache[i].texture,SDL_BLENDMODE_BLEND);}
- SDL_Texture *t=p->cache[i].texture;SDL_Rect r={x+p->dx+1,y+1,p->cache[i].w,p->cache[i].h};SDL_SetTextureColorMod(t,0,0,0);SDL_SetTextureAlphaMod(t,190);SDL_RenderCopy(p->r,t,NULL,&r);r.x--;r.y--;SDL_SetTextureColorMod(t,c.r,c.g,c.b);SDL_SetTextureAlphaMod(t,c.a);SDL_RenderCopy(p->r,t,NULL,&r);}
+ SDL_Texture *t=p->cache[i].texture;SDL_Rect r={x+p->dx+1,y+1,p->cache[i].w,p->cache[i].h};
+ if(fit){int w=fit->w-4,h=fit->h-4;if(w<=0||h<=0||r.w<=0||r.h<=0)return;float scale=fminf(1.f,fminf((float)w/r.w,(float)h/r.h));r.w=(int)(r.w*scale);r.h=(int)(r.h*scale);r.x=fit->x+p->dx+(fit->w-r.w)/2+1;r.y=fit->y+(fit->h-r.h)/2+1;}SDL_SetTextureColorMod(t,0,0,0);SDL_SetTextureAlphaMod(t,190);SDL_RenderCopy(p->r,t,NULL,&r);r.x--;r.y--;SDL_SetTextureColorMod(t,c.r,c.g,c.b);SDL_SetTextureAlphaMod(t,c.a);SDL_RenderCopy(p->r,t,NULL,&r);}
+void pso_label(Pso *p,int x,int y,const char *s,SDL_Color c){label_impl(p,x,y,s,c,NULL);}
+void pso_key_label(Pso *p,SDL_Rect r,const char *s,SDL_Color c){label_impl(p,r.x,r.y,s,c,&r);}
 void pso_text(Pso *p,int x,int y,const char *s){pso_label(p,x,y,s,p->theme.text);}
 void pso_bar(Pso *p,SDL_Rect r,float f,SDL_Color c){if(r.w<8||r.h<8)return;if(!isfinite(f)||f<0)f=0;if(f>1)f=1;pso_fill(p,r,p->theme.track);int w=(int)((r.w-8)*f);for(int y=0;y<r.h-8;y++){float a=y<(r.h-8)/2?1.f:.65f;SDL_Color shade={(Uint8)(c.r*a),(Uint8)(c.g*a),(Uint8)(c.b*a),c.a};pso_fill(p,(SDL_Rect){r.x+4,r.y+4+y,w,1},shade);}if(w>0)pso_fill(p,(SDL_Rect){r.x+4,r.y+4,w,2},(SDL_Color){220,255,235,180});outline(p,r,1,p->theme.inner);}
 void pso_tooltip(Pso *p,SDL_Rect r,const char *s){pso_panel(p,r,NULL);pso_text(p,r.x+24,r.y+24,s);}

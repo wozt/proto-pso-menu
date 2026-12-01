@@ -26,7 +26,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [ANALOG]       = {"ANALOG EFFECTS", "Analog", "Jitter is rare. Flicker is Tunable only.", 3},
     [GALLERY]      = {"WIDGET GALLERY", "Gallery", "Test reusable widgets independently.", 8},
     [LAYOUTS]      = {"LAYOUT & SCROLL", "Layout", "Wheel over content; drag the scrollbar thumb.", 0},
-    [TEXT_INPUT]   = {"TEXT INPUT", "Text input", "Enter edits; use the on-screen keyboard with a remote.", 3},
+    [TEXT_INPUT]   = {"TEXT INPUT", "Text input", "Enter edits; use the on-screen keyboard with a remote.", 4},
     [EXTENDED]     = {"EXTENDED CONTROLS", "Extended", "Selection, display and host-owned image widgets.", 0},
     [BASIC]        = {"BASIC CONTROLS", "Basic", "Left/right adjust. Enter activates.", 5},
     [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
@@ -369,25 +369,26 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         case TEXT_INPUT: {
             static const char *const layouts[]={"QWERTY","AZERTY","Numeric"};
             pso_widget_enabled(p,!s->text_keyboard.open);
-            pso_text_entry(p,row(&layout),"Name",&s->text_entry,&s->text_buffer);
+            pso_text_entry(p,row(&layout),s->text_entry.password?"Password":"Name",&s->text_entry,&s->text_buffer);
             pso_choice(p,row(&layout),"Keyboard layout",layouts,3,&s->keyboard_layout);
+            pso_checkbox(p,row(&layout),"Password masking",&s->text_entry.password);
             if (pso_button(p,row(&layout),"Open virtual keyboard")) {
                 pso_virtual_keyboard_init(&s->text_keyboard,(PsoKeyboardLayout)s->keyboard_layout);
                 s->text_entry.active=false;
-                pso_focus_set(p,3);
+                pso_focus_set(p,4);
                 s->text_status="Virtual keyboard open";
             }
             pso_widget_enabled(p,true);
             if (s->text_keyboard.open) {
-                int result=pso_virtual_keyboard(p,(SDL_Rect){76,570,1100,280},
+                int result=pso_virtual_keyboard(p,(SDL_Rect){76,608,1100,244},
                                                 &s->text_keyboard,&s->text_buffer,NULL,NULL);
                 if (result!=0) {
                     s->text_status=result>0?"Keyboard confirmed":"Keyboard cancelled";
-                    pso_focus_set(p,2);
+                    pso_focus_set(p,3);
                 }
             }
             inspector(p,"TEXT STATUS");
-            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Value",s->text_storage);
+            pso_key_value(p,(SDL_Rect){1310,392,532,48},"Value",s->text_entry.password?"********":s->text_storage);
             pso_key_value(p,(SDL_Rect){1310,454,532,48},"Input",s->text_entry.active?"SDL text input active":"Navigate to field, then Enter");
             pso_text_wrapped(p,(SDL_Rect){1310,526,532,90},s->text_status,26,3);
             break;

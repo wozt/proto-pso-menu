@@ -52,7 +52,8 @@ void pso_text_ellipsis(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment
 }
 void pso_text_wrapped(Pso *p,SDL_Rect r,const char *text,int line_height,int max_lines){
  if(!p||!text||r.w<=0||max_lines==0)return;
- if(line_height<=0)line_height=TTF_FontHeight(p->font);
+ if(line_height<TTF_FontHeight(p->font))line_height=TTF_FontHeight(p->font);
+ if(r.h>0&&max_lines>r.h/line_height)max_lines=r.h/line_height;
  size_t n=strlen(text);char *line=malloc(n+1);if(!line)return;size_t used=0,pos=0;int line_count=0;
  while(pos<n&&line_count<max_lines){while(pos<n&&(text[pos]==' '||text[pos]=='\t'))++pos;if(pos>=n)break;if(text[pos]=='\n'){pso_text(p,r.x,r.y+line_count++*line_height,"");++pos;continue;}size_t start=pos;while(pos<n&&text[pos]!=' '&&text[pos]!='\t'&&text[pos]!='\n')++pos;size_t word=pos-start;
   if(used&&used+1+word<=n){line[used]=' ';memcpy(line+used+1,text+start,word);line[used+1+word]=0;}else{memcpy(line+used,text+start,word);line[used+word]=0;}int width=0;text_size(p,line,&width,NULL);
@@ -160,40 +161,60 @@ bool pso_text_area(Pso *p,SDL_Rect r,PsoTextArea *area,PsoTextBuffer *b){
  for(int i=0;i<visible&&pos<=b->length;i++){size_t z=line_end(b->data,b->length,pos),n=z-pos;char *linebuf=malloc(n+1);if(!linebuf)break;memcpy(linebuf,b->data+pos,n);linebuf[n]=0;PsoTextBuffer lineb={linebuf,n+1,n,b->cursor<pos?0:b->cursor>z?n:b->cursor-pos,b->anchor<pos?0:b->anchor>z?n:b->anchor-pos,n};PsoTextEntry linee=*e;bool on_line=b->cursor>=pos&&b->cursor<=z;linee.composition.active&=on_line;edit_line(p,(SDL_Rect){r.x+8,r.y+4+i*rh,r.w-28,rh},&linee,&lineb,area->horizontal,e->active&&focus&&on_line);free(linebuf);if(z==b->length)break;pos=z+1;}
  SDL_RenderSetClipRect(p->r,had?&old:NULL);pso_scrollbar(p,(SDL_Rect){r.x+r.w-12,r.y+4,8,r.h-8},area->first_line,visible,lines);return e->active&&focus;
 }
-static const char *const qwerty_keys[] = {"1","2","3","4","5","6","7","8","9","0","q","w","e","r","t","y","u","i","o","p","a","s","d","f","g","h","j","k","l",";","z","x","c","v","b","n","m",",",".","/"};
-static const char *const azerty_keys[] = {"1","2","3","4","5","6","7","8","9","0","a","z","e","r","t","y","u","i","o","p","q","s","d","f","g","h","j","k","l","m","w","x","c","v","b","n",",",";",":","!"};
-static const char *const symbol_keys[] = {"!","@","#","$","%","^","&","*","(",")","[","]","{","}","<",">","/","?","|","\\","+","-","=","_",":",";","'","\"",",",".","é","è","à","ù","ç","ô","ê","€","~","`"};
-static const char *const numeric_keys[] = {"1","2","3","+","-","4","5","6",".","/","7","8","9","*","(","0","00",".",")","="};
-static const char *keyboard_key(const PsoVirtualKeyboard *keyboard,int index)
-{
-    if(index>=40)return index==40?"SHIFT":index==41?"SYM":index==42?"SPACE":index==43?"BACK":index==44?"OK":"CANCEL";
-    if(keyboard->layout==PSO_KEYBOARD_NUMERIC)return index<20?numeric_keys[index]:"";
-    if(keyboard->symbols)return symbol_keys[index];
-    return keyboard->layout==PSO_KEYBOARD_AZERTY?azerty_keys[index]:qwerty_keys[index];
+/* PSO-style keyboard: a 16-unit grid, function strip, editing column,
+ * simultaneous upper/lowercase rows and a separate symbols page. */
+static const char *const alpha_keys[5][14] = {
+ {"1","2","3","4","5","6","7","8","9","0","-","+",".",","},
+ {"A","B","C","D","E","F","G","H","I","J","K","L","M",""},
+ {"N","O","P","Q","R","S","T","U","V","W","X","Y","Z",""},
+ {"a","b","c","d","e","f","g","h","i","j","k","l","m",""},
+ {"n","o","p","q","r","s","t","u","v","w","x","y","z",""}
+};
+static const char *const azerty_keys[5][14] = {
+ {"1","2","3","4","5","6","7","8","9","0","-","+",".",","},
+ {"A","Z","E","R","T","Y","U","I","O","P","Q","S","D",""},
+ {"F","G","H","J","K","L","M","W","X","C","V","B","N",""},
+ {"a","z","e","r","t","y","u","i","o","p","q","s","d",""},
+ {"f","g","h","j","k","l","m","w","x","c","v","b","n",""}
+};
+static const char *const symbols[5][14] = {
+ {"1","2","3","4","5","6","7","8","9","0",".",",","'","\""},
+ {"!","?","\"","#","$","%","&","(",")","*","/","","",""},
+ {"é","è","à","ù","ç","ô","ê","{","}","=","_",";",":",""},
+ {"€","â","î","û","ë","ï","ü","[","]","\\","|","~","^",""},
+ {"","","","","","","","<",">","","@","+","-","`"}
+};
+static const char *const numeric[14]={"1","2","3","4","5","6","7","8","9","0","-","+",".",","};
+typedef enum { K_CHAR,K_ESC,K_OK,K_SPACE,K_BS,K_DEL,K_LEFT,K_RIGHT,K_HOME,K_END,K_ALPHA,K_SYMBOL,K_PREV,K_NEXT,K_INERT } KeyKind;
+typedef struct { SDL_Rect r; const char *label; KeyKind kind; SDL_Color color; } KeyCell;
+static void key_add(KeyCell *a,int *n,SDL_Rect g,int x,int y,int w,const char *label,KeyKind kind,SDL_Color color){
+ int l=g.x+x*g.w/16,rr=g.x+(x+w)*g.w/16,t=g.y+y*g.h/8,b=g.y+(y+1)*g.h/8;
+ a[(*n)++]=(KeyCell){{l,t,rr-l-1,b-t-1},label,kind,color};
 }
-void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard,PsoKeyboardLayout layout)
-{ if(keyboard)*keyboard=(PsoVirtualKeyboard){.layout=layout,.open=true}; }
-static int keyboard_activate(PsoVirtualKeyboard *keyboard,PsoTextBuffer *buffer,PsoTextValidator validator,void *userdata)
-{
-    int key=keyboard->selected;if(key==40){keyboard->uppercase=!keyboard->uppercase;return 0;}
-    if(key==41){keyboard->symbols=!keyboard->symbols;return 0;}
-    if(key==42){pso_text_insert(buffer," ",validator,userdata);return 0;}
-    if(key==43){pso_text_backspace(buffer);return 0;}
-    if(key==44){keyboard->open=false;return 1;}
-    if(key==45){keyboard->open=false;return -1;}
-    const char *text=keyboard_key(keyboard,key);if(!*text)return 0;char letter[2]={text[0],0};
-    if(keyboard->uppercase&&letter[0]>='a'&&letter[0]<='z')letter[0]=(char)(letter[0]-'a'+'A');
-    pso_text_insert(buffer,strlen(text)>1?text:letter,validator,userdata);return 0;
+void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard,PsoKeyboardLayout layout){if(keyboard)*keyboard=(PsoVirtualKeyboard){.layout=layout,.open=true};}
+static int key_apply(PsoVirtualKeyboard *k,KeyCell *c,PsoTextBuffer *b,PsoTextValidator v,void *u){
+ switch(c->kind){case K_CHAR:pso_text_insert(b,c->label,v,u);break;case K_SPACE:pso_text_insert(b," ",v,u);break;case K_BS:pso_text_backspace(b);break;case K_DEL:pso_text_delete(b);break;case K_LEFT:pso_text_move(b,-1,false);break;case K_RIGHT:pso_text_move(b,1,false);break;case K_HOME:pso_text_home(b,false);break;case K_END:pso_text_end(b,false);break;case K_ALPHA:k->symbols=false;break;case K_SYMBOL:k->symbols=true;break;case K_PREV:k->layout=(PsoKeyboardLayout)((k->layout+2)%3);k->symbols=false;break;case K_NEXT:k->layout=(PsoKeyboardLayout)((k->layout+1)%3);k->symbols=false;break;case K_OK:k->open=false;return 1;case K_ESC:k->open=false;return -1;default:break;}return 0;
 }
-int pso_virtual_keyboard(Pso *p,SDL_Rect r,PsoVirtualKeyboard *keyboard,PsoTextBuffer *buffer,PsoTextValidator validator,void *userdata)
-{
-    if(!p||!keyboard||!buffer||!keyboard->open||r.w<200||r.h<120)return 0;
-    if(keyboard->selected<0||keyboard->selected>45)keyboard->selected=0;
-    int id=p->count++;pso_register_focusable(p,id);pso_register_widget(p,id,r);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL|PSO_NAV_VERTICAL);bool focus=p->enabled&&p->focus==id&&p->open<0;
-    if(focus){if(pso_has(p,PSO_LEFT)&&keyboard->selected%10)--keyboard->selected;if(pso_has(p,PSO_RIGHT)&&keyboard->selected%10<9&&keyboard->selected<45)++keyboard->selected;if(pso_has(p,PSO_UP)&&keyboard->selected>=10)keyboard->selected-=10;if(pso_has(p,PSO_DOWN)&&keyboard->selected<40){keyboard->selected+=10;if(keyboard->selected>45)keyboard->selected=45;}p->actions&=~((1u<<PSO_LEFT)|(1u<<PSO_RIGHT)|(1u<<PSO_UP)|(1u<<PSO_DOWN));if(pso_has(p,PSO_BACK)){keyboard->open=false;p->actions&=~(1u<<PSO_BACK);return -1;}}
-    pso_panel(p,r,"VIRTUAL KEYBOARD");int margin=12,columns=10,rows=5;int width=(r.w-2*margin)/columns,height=(r.h-2*margin-40)/rows;int result=0;
-    for(int i=0;i<46;++i){int col=i%columns,row=i/columns;SDL_Rect key={r.x+margin+col*width,r.y+40+margin+row*height,width-4,height-4};bool hover=p->pointer_hover_valid&&hit(p,key,p->pointer_x,p->pointer_y);if(p->enabled&&p->open<0&&hover&&p->pointer_click){keyboard->selected=i;pso_focus_widget(p,id);focus=true;p->pointer_click=false;result=keyboard_activate(keyboard,buffer,validator,userdata);}bool active=focus&&i==keyboard->selected;pso_fill(p,key,active?(SDL_Color){34,107,117,120}:p->theme.track);const char *name=keyboard_key(keyboard,i);char upper[2]={name[0],0};if(keyboard->uppercase&&strlen(name)==1&&upper[0]>='a'&&upper[0]<='z'){upper[0]-='a'-'A';name=upper;}pso_text_ellipsis(p,key,name,PSO_TEXT_CENTER);}
-    if(focus&&pso_has(p,PSO_OK)){p->actions&=~(1u<<PSO_OK);result=keyboard_activate(keyboard,buffer,validator,userdata);}return result;
+static bool key_selectable(const KeyCell *c){return c->kind!=K_INERT;}
+static int key_move(KeyCell *a,int n,int from,int dx,int dy){
+ int x=a[from].r.x+a[from].r.w/2,y=a[from].r.y+a[from].r.h/2,best=from;long score=0x7fffffffL;
+ for(int i=0;i<n;i++){if(!key_selectable(&a[i]))continue;int xx=a[i].r.x+a[i].r.w/2-x,yy=a[i].r.y+a[i].r.h/2-y;int along=dx?xx*dx:yy*dy,across=dx?abs(yy):abs(xx);if(along<=0)continue;long s=(long)along+4L*across;if(s<score){score=s;best=i;}}return best;
+}
+int pso_virtual_keyboard(Pso *p,SDL_Rect r,PsoVirtualKeyboard *k,PsoTextBuffer *b,PsoTextValidator v,void *u){
+ if(!p||!k||!b||!k->open||r.w<200||r.h<120)return 0;
+ int id=p->count++;pso_register_focusable(p,id);pso_register_widget(p,id,r);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL|PSO_NAV_VERTICAL);bool focus=p->enabled&&p->focus==id&&p->open<0;
+ SDL_Rect g={r.x+4,r.y+4,r.w-8,r.h-8};KeyCell a[100];int n=0;
+ SDL_Color blue={23,57,108,205},green={71,89,29,220},purple={71,34,101,220},red={116,43,30,220},cyan={20,80,87,220};
+ /* Keep digit 1 at index zero for existing callers and smoke tests. */
+ for(int y=0;y<5;y++)for(int x=0;x<14;x++){const char *s=k->layout==PSO_KEYBOARD_NUMERIC?(y==0?numeric[x]:""):k->symbols?symbols[y][x]:k->layout==PSO_KEYBOARD_AZERTY?azerty_keys[y][x]:alpha_keys[y][x];key_add(a,&n,g,2+x,2+y,1,s,*s?K_CHAR:K_INERT,blue);}
+ key_add(a,&n,g,0,1,2,"ESC",K_ESC,green);static const char *const f[]={"F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"};for(int i=0;i<12;i++)key_add(a,&n,g,2+i,1,1,f[i],K_INERT,purple);key_add(a,&n,g,14,1,2,"EXIT",K_ESC,green);
+ key_add(a,&n,g,0,2,2,"↑",K_HOME,green);key_add(a,&n,g,0,3,2,"↓",K_END,green);key_add(a,&n,g,0,4,2,"→",K_RIGHT,green);key_add(a,&n,g,0,5,2,"←",K_LEFT,green);key_add(a,&n,g,0,6,2,"DEL",K_DEL,green);key_add(a,&n,g,0,7,2,"BS",K_BS,green);key_add(a,&n,g,2,7,10,"SPACE",K_SPACE,red);key_add(a,&n,g,12,7,4,"OK",K_OK,green);
+ key_add(a,&n,g,0,0,2,"L",K_PREV,cyan);key_add(a,&n,g,2,0,6,"A a",K_ALPHA,k->symbols?cyan:green);key_add(a,&n,g,8,0,6,"* !",K_SYMBOL,k->symbols?green:cyan);key_add(a,&n,g,14,0,2,"R",K_NEXT,cyan);
+ if(k->selected<0||k->selected>=n||!key_selectable(&a[k->selected]))k->selected=0;
+ int result=0;if(focus){if(pso_has(p,PSO_LEFT))k->selected=key_move(a,n,k->selected,-1,0);if(pso_has(p,PSO_RIGHT))k->selected=key_move(a,n,k->selected,1,0);if(pso_has(p,PSO_UP))k->selected=key_move(a,n,k->selected,0,-1);if(pso_has(p,PSO_DOWN))k->selected=key_move(a,n,k->selected,0,1);p->actions&=~((1u<<PSO_LEFT)|(1u<<PSO_RIGHT)|(1u<<PSO_UP)|(1u<<PSO_DOWN));if(pso_has(p,PSO_BACK)){k->open=false;p->actions&=~(1u<<PSO_BACK);return -1;}}
+ pso_fill(p,r,(SDL_Color){45,174,186,230});pso_fill(p,(SDL_Rect){r.x+3,r.y+3,r.w-6,r.h-6},(SDL_Color){3,18,24,245});
+ for(int i=0;i<n;i++){KeyCell *c=&a[i];bool hover=p->enabled&&p->open<0&&p->pointer_hover_valid&&hit(p,c->r,p->pointer_x,p->pointer_y)&&key_selectable(c);if(hover&&p->pointer_click){k->selected=i;pso_focus_widget(p,id);focus=true;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);result=key_apply(k,c,b,v,u);}bool active=(focus&&k->selected==i)||hover;SDL_Color color=active?(SDL_Color){207,96,23,245}:c->color;pso_fill(p,c->r,color);pso_fill(p,(SDL_Rect){c->r.x,c->r.y,c->r.w,1},(SDL_Color){155,213,218,95});pso_key_label(p,c->r,c->label,active?(SDL_Color){22,15,8,255}:p->theme.text);}
+ if(focus&&pso_has(p,PSO_OK)){p->actions&=~(1u<<PSO_OK);result=key_apply(k,&a[k->selected],b,v,u);}return result;
 }
 bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  int id,old=*v;bool click=p->enabled&&p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y)&&p->open<0;
