@@ -82,3 +82,27 @@ bool pso_config_save_path(const char *path, const PsoConfig *config) {
     if (ok && rename(tmp,path) == 0) return true;
     remove(tmp); return false;
 }
+static bool profile_name_valid(const char *name) {
+    if (!name || !*name) return false;
+    for (; *name; ++name) {
+        unsigned char c=(unsigned char)*name;
+        if (!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||
+              c=='-'||c=='_'||c==' ')) return false;
+    }
+    return true;
+}
+bool pso_config_named_path(char *out, size_t out_size, const char *directory,
+                           const char *name) {
+    if (!out || !out_size || !directory || !*directory || !profile_name_valid(name)) return false;
+    size_t n=strlen(directory);
+    int written=snprintf(out,out_size,"%s%s%s.conf",directory,n&&directory[n-1]=='/'?"":"/",name);
+    return written>=0&&(size_t)written<out_size;
+}
+bool pso_config_load_named(const char *directory, const char *name, PsoConfig *out) {
+    char path[4096];
+    return pso_config_named_path(path,sizeof path,directory,name)&&pso_config_load_path(path,out);
+}
+bool pso_config_save_named(const char *directory, const char *name, const PsoConfig *config) {
+    char path[4096];
+    return pso_config_named_path(path,sizeof path,directory,name)&&pso_config_save_path(path,config);
+}

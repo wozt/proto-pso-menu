@@ -74,7 +74,9 @@ completion.
 
 - [x] Sweet Spot factory loading, V1/V2 parse, validation and atomic V2 save
   (`src/config.c`; configuration and frozen-asset tests).
-- [ ] Named presets, import/export, app-specific settings and factory-reset API.
+- [x] Named visual profiles with path-safe names and atomic V2 save/load
+  (`pso_config_*_named`; demo Player 1/2/Guest selector and configuration test).
+- [ ] Import/export formats beyond V2 and app-specific settings.
 - [ ] Exhaustive interactive widget/layout galleries.
 
 ## Overlay, performance and distribution

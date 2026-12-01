@@ -53,6 +53,12 @@ path in priority order. `pso_config_load_path` leaves its output unchanged on
 invalid input and `pso_config_save_path` uses `path.tmp` plus rename. Keep host
 application settings outside `PsoConfig`.
 
+For selectable visual profiles, use `pso_config_save_named(directory, name,
+&config)` and `pso_config_load_named`. Names are constrained to letters,
+digits, spaces, `_` and `-`; the library appends `.conf` and never creates the
+directory. Treat `pso_config_load_factory` as the factory-reset operation for
+visual settings.
+
 For text fields, initialize caller-owned storage with `pso_text_buffer_init`.
 `pso_text_input_event` handles `SDL_TEXTINPUT`, IME composition and standard
 cursor/editing keys without splitting UTF-8 sequences; use the optional numeric

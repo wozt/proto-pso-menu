@@ -50,10 +50,18 @@ static bool user_path(char *path,size_t size,const char *name)
 }
 bool demo_preset(DemoMenu *s,bool save)
 {
-    char v2[4096],v1[4096];if(!user_path(v2,sizeof v2,"retro-preset-v2.conf")||!user_path(v1,sizeof v1,"retro-preset-v1.conf"))return false;
+    static const char *const profiles[]={"Player 1","Player 2","Guest"};
+    char v2[4096],v1[4096];
+    char *directory=SDL_GetPrefPath("wozt","proto-pso-menu");if(!directory)return false;
+    int slot=s->preset_slot;if(slot<0||slot>2)slot=0;
     PsoConfig c;export_config(s,&c);
-    if(save)return pso_config_save_path(v2,&c);
-    if(!pso_config_load_path(v2,&c) && !pso_config_load_path(v1,&c))return false;
+    bool ok=save?pso_config_save_named(directory,profiles[slot],&c):pso_config_load_named(directory,profiles[slot],&c);
+    if(!ok&&!save) {
+        ok=user_path(v2,sizeof v2,"retro-preset-v2.conf")&&user_path(v1,sizeof v1,"retro-preset-v1.conf")&&
+           (pso_config_load_path(v2,&c)||pso_config_load_path(v1,&c));
+    }
+    SDL_free(directory);
+    if(!ok)return false;
     import_config(s,&c);s->fx.power_cycle=false;s->fx.power_start=0;return true;
 }
 bool demo_sweetspot(DemoMenu *s,bool has_gl)

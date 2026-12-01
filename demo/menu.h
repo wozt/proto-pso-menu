@@ -24,7 +24,7 @@ typedef struct {
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;
     int warp_x, warp_y, vignette, corner, gamma, phosphor, compensation, flicker;
-    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks;
+    int gallery_tab, gallery_choice, gallery_level, gallery_clicks, gallery_radio, gallery_icon_clicks, preset_slot;
     const char *profile_status;
     const char *dialog_status;
     const char *preset_status;

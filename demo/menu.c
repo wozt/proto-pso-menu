@@ -506,7 +506,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             RETURN();
             break;
         case FX_PRESETS:
-            STEP("FX resolution divisor",fx.quality,2,8,2);
+            { static const char *const profiles[]={"Player 1","Player 2","Guest"};
+            pso_choice(p,row(&layout),"Profile",profiles,3,&s->preset_slot); }
             if(pso_button(p,row(&layout),"Save full configuration"))s->preset_status=demo_preset(s,true)?"Preset saved":"Save failed";
             if(pso_button(p,row(&layout),"Load full configuration")) {
                 if(demo_preset(s,false)) {

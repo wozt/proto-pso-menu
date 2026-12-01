@@ -2,6 +2,7 @@
 #define PSO_CONFIG_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include "pso_retro_fx.h"
 
 #ifdef __cplusplus
@@ -27,6 +28,13 @@ bool pso_config_load_path(const char *path, PsoConfig *out);
 bool pso_config_load_factory(const char *asset_directory, PsoConfig *out);
 /* Writes V2 through path.tmp and renames it only after close succeeds. */
 bool pso_config_save_path(const char *path, const PsoConfig *config);
+/* A profile name is ASCII letters/digits plus '-', '_' or space. The caller
+ * owns the profile directory; no directory is created by these helpers. */
+bool pso_config_named_path(char *out, size_t out_size, const char *directory,
+                           const char *name);
+bool pso_config_load_named(const char *directory, const char *name, PsoConfig *out);
+bool pso_config_save_named(const char *directory, const char *name,
+                           const PsoConfig *config);
 
 #ifdef __cplusplus
 }
