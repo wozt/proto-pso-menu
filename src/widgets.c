@@ -24,11 +24,31 @@ bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,i
    if(pso_has(p,PSO_DOWN)||pso_has(p,PSO_RIGHT))*v=(*v+1)%n;
    if(pso_has(p,PSO_UP)||pso_has(p,PSO_LEFT))*v=(*v+n-1)%n;
    if(p->wheel){int delta=p->wheel;p->wheel=0;*v=((*v-delta)%n+n)%n;}
-   if(p->pointer_click){if(hit(p,pop,p->pointer_x,p->pointer_y)){int y=p->pointer_y-pop.y-16;if(y>=0&&y/64<n)*v=y/64;}p->pointer_click=false;p->open=-1;}
+   if(p->pointer_click){
+       for(int i=0;i<n;i++){
+           SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};
+           if(hit(p,line,p->pointer_x,p->pointer_y)){*v=i;break;}
+       }
+       p->pointer_click=false;p->open=-1;
+   }
    if(pso_has(p,PSO_OK)||pso_has(p,PSO_BACK)){p->open=-1;p->actions&=~((1u<<PSO_OK)|(1u<<PSO_BACK));}
  }else if(p->open<0){int delta=wheel(p,r);if(delta){p->focus=id;*v=((*v-delta)%n+n)%n;}if(focus&&pso_has(p,PSO_OK)){p->open=id;p->actions&=~(1u<<PSO_OK);}}
  pso_text(p,r.x+r.w/2,r.y+6,items[*v]);pso_text(p,r.x+r.w-44,r.y+6,p->open==id?"-":"+");
- if(p->open==id){pso_panel(p,pop,NULL);for(int i=0;i<n;i++){SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};bool hover=p->pointer_pending&&hit(p,line,p->pointer_x,p->pointer_y);if(hover)pso_fill(p,line,(SDL_Color){34,107,117,65});pso_label(p,pop.x+24,line.y,items[i],(hover||i==*v)?p->theme.selected:p->theme.text);}}
+ if(p->open==id){
+     pso_panel(p,pop,NULL);
+     int hover=-1;
+     for(int i=0;i<n;i++){
+         SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};
+         if(p->pointer_hover_valid&&hit(p,line,p->pointer_x,p->pointer_y))hover=i;
+     }
+     /* Hover is a persistent pointer position, not a one-frame motion event. */
+     for(int i=0;i<n;i++){
+         SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};
+         bool active=i==(hover>=0?hover:*v);
+         if(active){pso_fill(p,line,(SDL_Color){34,107,117,65});pso_fill(p,(SDL_Rect){line.x,line.y+line.h-2,line.w,1},p->theme.inner);}
+         pso_label(p,pop.x+24,line.y,items[i],active?p->theme.selected:p->theme.text);
+     }
+ }
  return old!=*v;
 }
 

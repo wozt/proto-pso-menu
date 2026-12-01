@@ -17,7 +17,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
-    [FRAME]        = {"FRAME GEOMETRY", "Frame", "Adjust radius and gradient at native 1080p.", 4},
+    [FRAME]        = {"FRAME GEOMETRY", "Frame", "Adjust radius and gradient at native resolution.", 4},
     [CRT]          = {"CRT EFFECTS", "CRT", "Original is unchanged. F3 toggles Tunable.", 7},
     [CRT_ADVANCED] = {"CRT ADVANCED", "Advanced", "These controls apply only in Tunable mode.", 6},
     [CRT_BEAM]     = {"BEAM & BLUR", "Beam", "Cross 100%: Dogway warped beam; 0%: flat.", 6},
@@ -69,6 +69,7 @@ static void reset_tuning(DemoMenu *s)
 void demo_menu_init(DemoMenu *s, bool has_gl)
 {
     memset(s, 0, sizeof *s);
+    s->render_height=1080;
     pso_nav_init(&s->nav, MAIN);
     reset_material(s); reset_tuning(s); pso_retro_defaults(&s->fx);
     s->crt = has_gl; s->visible = true; s->run = true;
@@ -477,7 +478,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_separator(p,(SDL_Rect){1306,764,540,4});
         pso_key_value(p,(SDL_Rect){1312,778,528,48},"Renderer",gl?"GLES2":"SDL2");
         pso_key_value(p,(SDL_Rect){1312,840,528,48},"CRT",s->crt?(s->tuned?"Tunable":"Original"):"OFF");
-        pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype","0.9.0 / 1080p");
+        char resolution[32];
+        snprintf(resolution,sizeof resolution,"0.9.0 / %dp",s->render_height);
+        pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype",resolution);
     }
     pso_end(p);
     if (back) pso_nav_pop(p,&s->nav);

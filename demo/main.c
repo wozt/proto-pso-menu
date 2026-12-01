@@ -53,14 +53,47 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s)
     }
 }
 
+typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; const char *font; } DemoArgs;
+static int parse_args(int argc,char **argv,DemoArgs *a)
+{
+    *a=(DemoArgs){.w=1920,.h=1080,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+    bool font_set=false;
+    for(int i=1;i<argc;i++){
+        const char *arg=argv[i],*res=NULL;
+        if(!strcmp(arg,"--help")||!strcmp(arg,"-h"))return 1;
+        if(!strcmp(arg,"--resolution")||!strcmp(arg,"-r")){
+            if(++i>=argc)return -1;
+            res=argv[i];
+        }else if(!strncmp(arg,"--resolution=",13))res=arg+13;
+        else if(!strcmp(arg,"--480p")||!strcmp(arg,"--720p")||!strcmp(arg,"--1080p")||!strcmp(arg,"--1440p"))res=arg+2;
+        else if(!strcmp(arg,"--smoke"))a->smoke=true;
+        else if(!strcmp(arg,"--gl-smoke"))a->gl_smoke=true;
+        else if(!strcmp(arg,"--gl-tuned-smoke"))a->tuned_smoke=true;
+        else if(!strcmp(arg,"--gl-fx-smoke"))a->fx_smoke=true;
+        else if(arg[0]!='-'&&!font_set){a->font=arg;font_set=true;}
+        else return -1;
+        if(res){
+            if(!strcmp(res,"480p")||!strcmp(res,"480")){a->w=854;a->h=480;}
+            else if(!strcmp(res,"720p")||!strcmp(res,"720")){a->w=1280;a->h=720;}
+            else if(!strcmp(res,"1080p")||!strcmp(res,"1080")){a->w=1920;a->h=1080;}
+            else if(!strcmp(res,"1440p")||!strcmp(res,"1440")){a->w=2560;a->h=1440;}
+            else return -1;
+        }
+    }
+    if(a->smoke+a->gl_smoke+a->tuned_smoke+a->fx_smoke>1)return -1;
+    return 0;
+}
 int main(int argc, char **argv)
 {
-    bool smoke=argc>1&&!strcmp(argv[1],"--smoke");
-    bool gl_smoke=argc>1&&!strcmp(argv[1],"--gl-smoke");
-    bool tuned_smoke=argc>1&&!strcmp(argv[1],"--gl-tuned-smoke");
-    bool fx_smoke=argc>1&&!strcmp(argv[1],"--gl-fx-smoke");
-    const char *font=argc>1&&!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke?argv[1]:
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    DemoArgs args;
+    int parsed=parse_args(argc,argv,&args);
+    if(parsed){
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--resolution 480p|720p|1080p|1440p] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
+        return parsed>0?0:2;
+    }
+    bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke;
+    const char *font=args.font;
+    fprintf(stderr,"[Display] Native render target: %dx%d (logical UI 1920x1080)\n",args.w,args.h);
     SDL_Window *w=NULL;
     SDL_Renderer *r=NULL;
     SDL_Surface *surface=NULL;
@@ -77,16 +110,16 @@ int main(int argc, char **argv)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
     w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
-                       1920,1080,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
+                       args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
                        (smoke?0:SDL_WINDOW_OPENGL));
     if (!w) goto cleanup;
     if (smoke) {
         r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);
     } else {
         /* Original path is initialized first, exactly as in 0909. */
-        gl=pso_gles_create(w,PSO_SHADER_PATH,1920,1080);
+        gl=pso_gles_create(w,PSO_SHADER_PATH,args.w,args.h);
         if (!gl) goto cleanup;
-        surface=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
+        surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
         if (surface) r=SDL_CreateSoftwareRenderer(surface);
     }
     if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
@@ -97,6 +130,7 @@ int main(int argc, char **argv)
 
     DemoMenu s;
     demo_menu_init(&s,gl!=NULL);
+    s.render_height=args.h;
     /* Keep --gl-smoke on the original shader; normal startup uses the preset. */
     if (tuned_smoke || fx_smoke) {
         if (!demo_menu_profile(&s,gl,true)) goto cleanup;
@@ -111,7 +145,9 @@ int main(int argc, char **argv)
         while (SDL_PollEvent(&e)) {
             PsoAction a;
             if (e.type==SDL_QUIT) s.run=false;
-            else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F1) {
+            else if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_LEAVE) {
+                pso_pointer(p,-1,-1,false);
+            } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F1) {
                 s.visible=!s.visible;
             } else if (e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F2) {
                 s.crt=gl&&!s.crt;
@@ -128,6 +164,12 @@ int main(int argc, char **argv)
                         PsoGlesTuning tuning=demo_menu_tuning(&s);
                         pso_gles_pointer_tuned(gl,mx,my,&tuning,&x,&y);
                     } else pso_gles_pointer(gl,mx,my,s.crt,&x,&y);
+                    if(x>=0&&y>=0){
+                        float sx,sy; SDL_Rect viewport;
+                        SDL_RenderGetScale(r,&sx,&sy);SDL_RenderGetViewport(r,&viewport);
+                        /* SDL viewport returned in logical units. Keep the 480p rounding offset. */
+                        if(sx>0&&sy>0){x=(int)(x/sx-viewport.x);y=(int)(y/sy-viewport.y);}
+                    }
                 } else {
                     float lx,ly;
                     SDL_RenderWindowToLogical(r,mx,my,&lx,&ly);

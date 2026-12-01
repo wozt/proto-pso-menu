@@ -11,6 +11,7 @@ typedef struct {
     bool crt, tuned, grid, visible, run;
     bool gallery_toggle;
     int pattern, brightness;
+    int render_height; /* runtime only; selected on command line */
     int thickness, gap, contrast, gradient, radius;
     int opacity, red, green, blue;
     int scan, mask, jitter;
