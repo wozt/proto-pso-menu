@@ -4,7 +4,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; int w,h; };
+struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; int w,h;
+ PsoRetroFx fx; GLuint fx_fbo,fx_tex[5],fx_blur,fx_history,fx_final;
+ int fx_w,fx_h,fx_div,fx_ping,fx_jitter_sign; bool fx_history_valid,fx_failed;
+ uint32_t fx_last,fx_rng,fx_next_jitter,fx_jitter_until;
+};
+static void retro_release(PsoGles *g);
 static const char *copy_src =
 "#if defined(VERTEX)\nattribute vec4 VertexCoord; attribute vec4 TexCoord; varying mediump vec2 vTexCoord; void main(){gl_Position=VertexCoord;vTexCoord=TexCoord.xy;}\n"
 "#else\nprecision mediump float; uniform sampler2D Texture; varying mediump vec2 vTexCoord; void main(){gl_FragColor=texture2D(Texture,vTexCoord);}\n#endif\n";
@@ -26,7 +31,7 @@ static GLuint stage(const char *src, GLenum type){
 }
 static GLuint program(const char *src){GLuint v=stage(src,GL_VERTEX_SHADER),f=stage(src,GL_FRAGMENT_SHADER),p=0;if(v&&f){p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){char log[2048]={0};glGetProgramInfoLog(p,sizeof log,NULL,log);fprintf(stderr,"GLSL link: %s\n",log);glDeleteProgram(p);p=0;}}if(v)glDeleteShader(v);if(f)glDeleteShader(f);return p;}
 static void view(PsoGles *g,int *x,int *y,int *w,int *h){int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);*w=dw;*h=(int)((double)dw*g->h/g->w);if(*h>dh){*h=dh;*w=(int)((double)dh*g->w/g->h);}*x=(dw-*w)/2;*y=(dh-*h)/2;}
-void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
+void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->fx_fbo||g->fx_final||g->fx_blur||g->fx_history)retro_release(g);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
 PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
  char *src=read_source(path);if(!src){fprintf(stderr,"Cannot read shader: %s\n",path);goto fail;}g->shader=program(src);free(src);g->copy=program(copy_src);if(!g->shader||!g->copy)goto fail;
@@ -40,6 +45,7 @@ PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
 }
 static void f1(GLuint p,const char *n,float v){glUniform1f(glGetUniformLocation(p,n),v);}
 static void f2(GLuint p,const char *n,float x,float y){glUniform2f(glGetUniformLocation(p,n),x,y);}
+#include "retro_fx.inc.c"
 static float bounded(float v,float lo,float hi,float fallback){
  return !isfinite(v)?fallback:v<lo?lo:v>hi?hi:v;
 }
@@ -71,7 +77,7 @@ static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,float scan,float 
   f1(p,"CrossFrequency",q.cross_frequency);f1(p,"CrossSoftness",q.cross_softness);
  }
  static const GLfloat identity[]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};glUniformMatrix4fv(glGetUniformLocation(p,"MVPMatrix"),1,GL_FALSE,identity);glUniform1i(glGetUniformLocation(p,"FrameDirection"),1);glUniform1i(glGetUniformLocation(p,"FrameCount"),SDL_GetTicks()/16);
- glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=glGetAttribLocation(p,"VertexCoord"),b=glGetAttribLocation(p,"TexCoord");if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}SDL_GL_SwapWindow(g->window);return true;
+ glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=glGetAttribLocation(p,"VertexCoord"),b=glGetAttribLocation(p,"TexCoord");if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}if(tuning){if(!retro_process(g,x,y,w,h))return false;}else{g->fx_history_valid=false;g->fx_next_jitter=0;}SDL_GL_SwapWindow(g->window);return true;
 }
 void pso_gles_pointer(PsoGles *g,int x,int y,bool enabled,int *lx,int *ly){int dw,dh,ww,wh,vx,vy,vw,vh;SDL_GetWindowSize(g->window,&ww,&wh);SDL_GL_GetDrawableSize(g->window,&dw,&dh);view(g,&vx,&vy,&vw,&vh);if(!ww||!wh||!vw||!vh){*lx=*ly=-1;return;}float u=(x*(float)dw/ww-vx)/vw,v=(y*(float)dh/wh-(dh-vy-vh))/vh;if(enabled){float a=2*u-1,b=2*v-1;u=(a*(1+b*b*.0276f)+1)*.5f;v=(b*(1+a*a*.0414f)+1)*.5f;}*lx=(int)(u*g->w);*ly=(int)(v*g->h);}
 

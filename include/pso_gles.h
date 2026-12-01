@@ -2,7 +2,10 @@
 #define PSO_GLES_H
 #include <SDL.h>
 #include <stdbool.h>
+#include "pso_retro_fx.h"
 typedef struct PsoGles PsoGles;
+void pso_gles_retro_settings(PsoGles *g,const PsoRetroFx *settings);
+bool pso_gles_retro_ready(const PsoGles *g);
 /* Owns GLES resources, not the SDL window. Surface is RGBA32, tightly packed. */
 PsoGles *pso_gles_create(SDL_Window *window, const char *shader_path, int w, int h);
 void pso_gles_destroy(PsoGles *g);

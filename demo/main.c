@@ -58,7 +58,8 @@ int main(int argc, char **argv)
     bool smoke=argc>1&&!strcmp(argv[1],"--smoke");
     bool gl_smoke=argc>1&&!strcmp(argv[1],"--gl-smoke");
     bool tuned_smoke=argc>1&&!strcmp(argv[1],"--gl-tuned-smoke");
-    const char *font=argc>1&&!smoke&&!gl_smoke&&!tuned_smoke?argv[1]:
+    bool fx_smoke=argc>1&&!strcmp(argv[1],"--gl-fx-smoke");
+    const char *font=argc>1&&!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke?argv[1]:
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
     SDL_Window *w=NULL;
     SDL_Renderer *r=NULL;
@@ -97,12 +98,13 @@ int main(int argc, char **argv)
     DemoMenu s;
     demo_menu_init(&s,gl!=NULL);
     /* Keep --gl-smoke on the original shader; normal startup uses the preset. */
-    if (tuned_smoke) {
+    if (tuned_smoke || fx_smoke) {
         if (!demo_menu_profile(&s,gl,true)) goto cleanup;
     } else if (gl && !gl_smoke) {
         /* If tuning fails, demo_menu_profile preserves the original shader. */
         demo_menu_profile(&s,gl,true);
     }
+    if(fx_smoke){s.fx.bloom=30;s.fx.persistence=40;s.fx.halation=20;s.fx.noise=10;s.fx.rgb=20;s.fx.glow=10;s.fx.sync=10;s.fx.ghost=10;s.fx.bleed=10;s.fx.flicker=2;s.fx.ambient=10;s.fx.reflection=10;s.fx.mask=10;s.fx.interlace=10;s.fx.roll=10;s.fx.breathing=10;s.fx.dropout=10;}
     int frames=0;
     while (s.run) {
         SDL_Event e;
@@ -137,7 +139,9 @@ int main(int argc, char **argv)
         draw_pattern(r,&s);
         demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
         SDL_RenderPresent(r);
+        if(s.fx.power_cycle&&(uint32_t)(SDL_GetTicks()-s.fx.power_start)>=2200)s.fx.power_cycle=false;
         if (gl) {
+            pso_gles_retro_settings(gl,&s.fx);
             bool ok;
             if (s.visible&&s.crt&&s.tuned) {
                 PsoGlesTuning tuning=demo_menu_tuning(&s);
@@ -146,10 +150,10 @@ int main(int argc, char **argv)
                 /* Original GLSL and copy path: same uniforms as 0909. */
                 ok=pso_gles_present(gl,surface,s.visible&&s.crt,s.scan/10.f,s.mask/100.f);
             }
-            if (!ok) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
+            if (!ok || (fx_smoke&&!pso_gles_retro_ready(gl))) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
         }
         if (smoke && ++frames>=demo_menu_smoke_count()) s.run=false;
-        else if ((gl_smoke||tuned_smoke)&&++frames>=3) s.run=false;
+        else if ((gl_smoke||tuned_smoke||fx_smoke)&&++frames>=3) s.run=false;
         SDL_Delay(8);
     }
     status=0;

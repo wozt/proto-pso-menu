@@ -6,6 +6,7 @@
 
 typedef struct {
     PsoNav nav;
+    PsoRetroFx fx;
     PsoList list;
     bool crt, tuned, grid, visible, run;
     bool gallery_toggle;
@@ -18,8 +19,10 @@ typedef struct {
     int gallery_tab, gallery_choice, gallery_level, gallery_clicks;
     const char *profile_status;
     const char *dialog_status;
+    const char *preset_status;
 } DemoMenu;
 
+bool demo_preset(DemoMenu *s,bool save);
 void demo_menu_init(DemoMenu *s, bool has_gl);
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds);
 bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned);

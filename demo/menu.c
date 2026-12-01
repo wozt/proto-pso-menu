@@ -6,7 +6,8 @@
 typedef enum {
     MAIN, DISPLAY, APPEARANCE, MATERIAL, COLORS, FRAME,
     CRT, CRT_ADVANCED, CRT_BEAM, CRT_GEOMETRY, CRT_COLOR, ANALOG,
-    GALLERY, BASIC, LISTS, INDICATORS, DIALOG, QUIT, PAGE_COUNT
+    GALLERY, BASIC, LISTS, INDICATORS, DIALOG, QUIT,
+    FX_ROOT, FX_LIGHT, FX_BLOOM, FX_HISTORY, FX_SIGNAL, FX_NOISE, FX_GLOW, FX_SYNC, FX_JITTER, FX_COLOR, FX_GLASS, FX_MASK, FX_INSTABILITY, FX_ROLL, FX_POWER, FX_PRESETS, PAGE_COUNT
 } Page;
 
 typedef struct { const char *title, *crumb, *help; int rows; } PageInfo;
@@ -18,7 +19,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
     [FRAME]        = {"FRAME GEOMETRY", "Frame", "Adjust radius and gradient at native 1080p.", 4},
     [CRT]          = {"CRT EFFECTS", "CRT", "Original is unchanged. F3 toggles Tunable.", 7},
-    [CRT_ADVANCED] = {"CRT ADVANCED", "Advanced", "These controls apply only in Tunable mode.", 5},
+    [CRT_ADVANCED] = {"CRT ADVANCED", "Advanced", "These controls apply only in Tunable mode.", 6},
     [CRT_BEAM]     = {"BEAM & BLUR", "Beam", "Cross 100%: Dogway warped beam; 0%: flat.", 6},
     [CRT_GEOMETRY] = {"CRT GEOMETRY", "Geometry", "Tunable mode only. Zero warp is flat.", 5},
     [CRT_COLOR]    = {"CRT COLOR", "Color", "D93 0% removes the fixed phosphor matrix.", 4},
@@ -28,7 +29,23 @@ static const PageInfo pages[PAGE_COUNT] = {
     [LISTS]        = {"LISTS & TABS", "Lists", "Left/right selects; up/down changes focus.", 7},
     [INDICATORS]   = {"INDICATORS", "Indicators", "Change a value to preview the gauges.", 3},
     [DIALOG]       = {"DIALOG", "Dialog", "A modal owns the focus until dismissed.", 0},
-    [QUIT]         = {"QUIT", "Quit", "Cancel returns to the previous menu.", 0}
+    [QUIT]         = {"QUIT", "Quit", "Cancel returns to the previous menu.", 0},
+    [FX_ROOT] = {"RETRO FX", "Retro FX", "Optional passes; zero intensity preserves Sweet Spot.", 7},
+    [FX_LIGHT] = {"LIGHT & PHOSPHOR", "Light", "Light diffusion and phosphor history.", 3},
+    [FX_BLOOM] = {"BLOOM & HALATION", "Bloom", "Threshold isolates highlights. Zero disables the pass.", 5},
+    [FX_HISTORY] = {"PHOSPHOR HISTORY", "History", "Temporal decay in a separate reduced-size texture.", 5},
+    [FX_SIGNAL] = {"ANALOG SIGNAL", "Signal", "Signal noise, scan bands and jitter.", 5},
+    [FX_NOISE] = {"STATIC NOISE", "Noise", "Animated monochrome grain.", 4},
+    [FX_GLOW] = {"GLOWING LINE", "Glow line", "Slow luminous sweep.", 4},
+    [FX_SYNC] = {"HORIZONTAL SYNC", "Sync", "Occasional horizontal band displacement.", 4},
+    [FX_JITTER] = {"SIGNAL JITTER", "Jitter", "Additional signal displacement, not panel jitter.", 7},
+    [FX_COLOR] = {"COLOR & OPTICS", "Optics", "RGB offsets and chroma bleeding.", 5},
+    [FX_GLASS] = {"GLASS & RASTER", "Glass", "Optional screen optics and extra mask.", 5},
+    [FX_MASK] = {"PHOSPHOR MASK", "Mask", "0 mono / 1 RGB / 2 slot / 3 lines.", 4},
+    [FX_INSTABILITY] = {"SIGNAL INSTABILITY", "Instability", "Keep distortions low for a readable UI.", 7},
+    [FX_ROLL] = {"VERTICAL ROLL", "Roll", "Vertical signal displacement.", 3},
+    [FX_POWER] = {"POWER ANIMATION", "Power", "Preview a short off / on cycle.", 2},
+    [FX_PRESETS] = {"PRESETS & QUALITY", "Presets", "Save or load a custom CRT preset; defaults are safe.", 6},
 };
 
 static void reset_material(DemoMenu *s)
@@ -53,12 +70,13 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
 {
     memset(s, 0, sizeof *s);
     pso_nav_init(&s->nav, MAIN);
-    reset_material(s); reset_tuning(s);
+    reset_material(s); reset_tuning(s); pso_retro_defaults(&s->fx);
     s->crt = has_gl; s->visible = true; s->run = true;
     s->pattern = 1; s->brightness = 70;
     s->gallery_level = 60;
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
+    s->preset_status = "No preset action";
 }
 
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s)
@@ -229,7 +247,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Beam & blur",CRT_BEAM);
             OPEN("Geometry",CRT_GEOMETRY);
             OPEN("Color",CRT_COLOR);
-            if (pso_button(p,row(&layout),"Reset tuning")) reset_tuning(s);
+            OPEN("Cool Retro FX",FX_ROOT);
+            if (pso_button(p,row(&layout),"Reset tuning")) {reset_tuning(s);pso_retro_defaults(&s->fx);}
             RETURN();
             break;
         case CRT_BEAM:
@@ -303,6 +322,114 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_bar(p,(SDL_Rect){1410,462,430,26},1-s->gallery_level/100.f,(SDL_Color){227,221,81,255});
             pso_badge(p,(SDL_Rect){1310,520,532,56},s->gallery_level>20?"READY":"LOW",(SDL_Color){120,230,150,255});
             break;
+        case FX_ROOT:
+            OPEN("Light & phosphor",FX_LIGHT);
+            OPEN("Analog signal",FX_SIGNAL);
+            OPEN("Color & optics",FX_COLOR);
+            OPEN("Glass & raster",FX_GLASS);
+            OPEN("Signal instability",FX_INSTABILITY);
+            OPEN("Presets & quality",FX_PRESETS);
+            RETURN();
+            break;
+        case FX_LIGHT:
+            OPEN("Bloom & halation",FX_BLOOM);
+            OPEN("Persistence & ghost",FX_HISTORY);
+            RETURN();
+            break;
+        case FX_BLOOM:
+            STEP("Bloom %",fx.bloom,0,100,5);
+            STEP("Bloom radius px",fx.bloom_radius,1,32,1);
+            STEP("Bloom threshold %",fx.bloom_threshold,0,100,5);
+            STEP("Halation %",fx.halation,0,100,5);
+            RETURN();
+            break;
+        case FX_HISTORY:
+            STEP("Persistence %",fx.persistence,0,100,5);
+            STEP("Decay ms",fx.decay_ms,50,2000,50);
+            STEP("Ghosting %",fx.ghost,0,100,5);
+            STEP("Ghost offset px",fx.ghost_px,1,40,1);
+            RETURN();
+            break;
+        case FX_SIGNAL:
+            OPEN("Static noise",FX_NOISE);
+            OPEN("Glowing line",FX_GLOW);
+            OPEN("Horizontal sync",FX_SYNC);
+            OPEN("Jitter & flicker",FX_JITTER);
+            RETURN();
+            break;
+        case FX_NOISE:
+            STEP("Noise %",fx.noise,0,100,1);
+            STEP("Grain size px",fx.grain,1,8,1);
+            STEP("Noise rate Hz",fx.noise_rate,1,60,1);
+            RETURN();
+            break;
+        case FX_GLOW:
+            STEP("Glowing line %",fx.glow,0,100,1);
+            STEP("Line speed x10",fx.glow_speed,1,40,1);
+            STEP("Line width %",fx.glow_width,1,30,1);
+            RETURN();
+            break;
+        case FX_SYNC:
+            STEP("H-sync %",fx.sync,0,100,1);
+            STEP("H-sync rate x10",fx.sync_rate,1,50,1);
+            STEP("H-sync shift px",fx.sync_px,1,30,1);
+            RETURN();
+            break;
+        case FX_JITTER:
+            STEP("Signal jitter %",fx.jitter,0,100,1);
+            STEP("Jitter amplitude px",fx.jitter_px,1,12,1);
+            STEP("Jitter duration ms",fx.jitter_ms,10,200,10);
+            STEP("Jitter interval sec",fx.jitter_rate,2,30,1);
+            STEP("Random flicker %",fx.flicker,0,10,1);
+            STEP("Flicker rate Hz",fx.flicker_rate,1,30,1);
+            RETURN();
+            break;
+        case FX_COLOR:
+            STEP("RGB shift %",fx.rgb,0,100,5);
+            STEP("RGB X px",fx.rgb_x,0,12,1);
+            STEP("RGB Y px",fx.rgb_y,0,12,1);
+            STEP("Chroma bleed %",fx.bleed,0,100,5);
+            RETURN();
+            break;
+        case FX_GLASS:
+            STEP("Ambient light %",fx.ambient,0,100,5);
+            STEP("Glass reflection %",fx.reflection,0,100,5);
+            STEP("Reflection size %",fx.reflection_size,5,100,5);
+            OPEN("Extra phosphor mask",FX_MASK);
+            RETURN();
+            break;
+        case FX_MASK:
+            STEP("Extra mask %",fx.mask,0,100,5);
+            STEP("Mask type 0-3",fx.mask_type,0,3,1);
+            STEP("Mask pitch px",fx.mask_pitch,2,12,1);
+            RETURN();
+            break;
+        case FX_INSTABILITY:
+            STEP("Interlace %",fx.interlace,0,100,5);
+            STEP("Beam breathing %",fx.breathing,0,100,5);
+            STEP("Dropout %",fx.dropout,0,100,1);
+            STEP("Dropout rate x10",fx.dropout_rate,1,50,1);
+            OPEN("Vertical roll",FX_ROLL);
+            OPEN("Power animation",FX_POWER);
+            RETURN();
+            break;
+        case FX_ROLL:
+            STEP("Vertical roll %",fx.roll,0,100,5);
+            STEP("Roll speed x10",fx.roll_speed,1,40,1);
+            RETURN();
+            break;
+        case FX_POWER:
+            if(pso_button(p,row(&layout),"Preview power cycle")){s->fx.power_start=SDL_GetTicks();s->fx.power_cycle=true;}
+            RETURN();
+            break;
+        case FX_PRESETS:
+            STEP("FX resolution divisor",fx.quality,2,8,2);
+            if(pso_button(p,row(&layout),"Save custom preset"))s->preset_status=demo_preset(s,true)?"Preset saved":"Save failed";
+            if(pso_button(p,row(&layout),"Load custom preset"))s->preset_status=demo_preset(s,false)?"Preset loaded":"Load failed";
+            if(pso_button(p,row(&layout),"Reset extra effects"))pso_retro_defaults(&s->fx);
+            if(pso_button(p,row(&layout),"Restore Sweet Spot")){reset_tuning(s);pso_retro_defaults(&s->fx);s->crt=gl!=NULL;demo_menu_profile(s,gl,true);s->preset_status="Sweet Spot restored";}
+            RETURN();
+            break;
         default: break;
         }
 #undef OPEN
@@ -317,6 +444,12 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             else if(page==ANALOG)
                 pso_text(p,1310,516,"Jitter works in all modes");
             else pso_text(p,1310,516,"F2: CRT   F3: profile");
+        }
+        if(page>=FX_ROOT){
+            inspector(p,"RETRO FX STATUS");
+            pso_text(p,1310,392,s->crt&&s->tuned?"Tunable active":"Requires Tunable CRT");
+            pso_text(p,1310,454,pso_retro_active(&s->fx)?"Extra FX enabled":"Sweet Spot bypass");
+            pso_text(p,1310,516,page==FX_PRESETS?s->preset_status:"F2: CRT   F3: profile");
         }
         if (page != MAIN && pso_back(p)) back=true;
     } else {
@@ -338,7 +471,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_separator(p,(SDL_Rect){1306,764,540,4});
         pso_key_value(p,(SDL_Rect){1312,778,528,48},"Renderer",gl?"GLES2":"SDL2");
         pso_key_value(p,(SDL_Rect){1312,840,528,48},"CRT",s->crt?(s->tuned?"Tunable":"Original"):"OFF");
-        pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype","0.8.1 / 1080p");
+        pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype","0.9.0 / 1080p");
     }
     pso_end(p);
     if (back) pso_nav_pop(p,&s->nav);

@@ -1,4 +1,4 @@
-project('proto-pso-menu','c',version:'0.8.1',default_options:['c_std=c11','warning_level=2'])
+project('proto-pso-menu','c',version:'0.9.0',default_options:['c_std=c11','warning_level=2'])
 sdl=dependency('sdl2')
 ttf=dependency('SDL2_ttf')
 m=meson.get_compiler('c').find_library('m',required:false)
@@ -7,9 +7,9 @@ lib=static_library('psomenu',['src/core.c','src/render.c','src/widgets.c','src/a
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m])
 install_headers('include/psomenu.h','include/pso_crt.h')
 gles=dependency('glesv2')
-gleslib=static_library('pso-gles','src/gles.c',include_directories:inc,dependencies:[sdl,gles],install:true)
-install_headers('include/pso_gles.h')
-demo=executable('pso-demo',['demo/main.c','demo/menu.c'],link_with:gleslib,dependencies:[pso_dep,gles],c_args:['-DPSO_SHADER_PATH="'+join_paths(meson.current_source_dir(),'shaders','zfast_crt_geo.glsl')+'"','-DPSO_TUNED_SHADER_PATH="'+join_paths(meson.current_source_dir(),'shaders','zfast_crt_geo_tuned.glsl')+'"'])
+gleslib=static_library('pso-gles',['src/gles.c','src/retro_settings.c'],include_directories:inc,dependencies:[sdl,gles],install:true)
+install_headers('include/pso_gles.h','include/pso_retro_fx.h')
+demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],c_args:['-DPSO_SHADER_PATH="'+join_paths(meson.current_source_dir(),'shaders','zfast_crt_geo.glsl')+'"','-DPSO_TUNED_SHADER_PATH="'+join_paths(meson.current_source_dir(),'shaders','zfast_crt_geo_tuned.glsl')+'"'])
 test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 
 crt_test=executable('crt-test','tests/crt.c',dependencies:pso_dep)
@@ -17,3 +17,6 @@ test('crt-postfx',crt_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=softw
 
 layout_test=executable('layout-test','tests/layout.c',dependencies:pso_dep)
 test('layout-material',layout_test)
+
+retro_test=executable('retro-settings-test',['tests/retro_settings.c','src/retro_settings.c'],include_directories:inc)
+test('retro-settings',retro_test)
