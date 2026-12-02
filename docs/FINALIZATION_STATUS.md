@@ -52,6 +52,9 @@ work and commands that were actually run; it is not a release claim.
   60 FPS software fallback. Target-selection regression coverage is included.
 - [x] GPL-3.0-only licence applied to original code and bundled demo icon;
   retained GPL-2.0-or-later shader notices remain unchanged.
+- [x] Runtime UI Scale API: 50–200% normalized public context scale, crisp
+  per-scale text caches, inverse pointer/wheel transforms and scaled clipping.
+  The demo stores its 10% scale preference independently from V1–V10 profiles.
 - [ ] Manual release-candidate validation on a real PC GPU and owner review.
 
 ### Build commands actually run
@@ -90,7 +93,7 @@ On 2026-12-02 after the RC1 metadata and final widget changes:
 The ARM64 configurations are compilation-only. They do not validate a GPU,
 runtime performance or the CHiQ hardware.
 
-## 0967 — implementation handoff (not yet validated)
+## 0967–0969 — implementation handoff (validation continues)
 
 The patch adds a modal terminal, clipped cell rendering, stable capture/focus
 regressions, wider FPS diagnostics and local benchmark entry points. Run

@@ -22,7 +22,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 7},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 8},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -99,7 +99,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
     s->cyber=pso_cyber_defaults();
-    demo_sweetspot(s,has_gl); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->frame_pacing_status="60 FPS software limiter";
+    demo_sweetspot(s,has_gl); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->ui_scale=100;s->frame_pacing_status="60 FPS software limiter";
     s->gallery_level = 60;
     s->gallery_extended_open=true;
     s->gallery_range_low=25;s->gallery_range_high=75;
@@ -314,6 +314,7 @@ static bool demo_terminal_popup(DemoMenu *s, Pso *p)
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
 {
     if (!s->visible) return;
+    pso_set_ui_scale(p, s->ui_scale / 100.f);
     PsoTheme theme;
     pso_get_theme(p, &theme);
     theme.fill = (SDL_Color){(Uint8)s->red, (Uint8)s->green, (Uint8)s->blue,
@@ -372,6 +373,13 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             int frame_limit=s->frame_limit;
             pso_choice(p,row(&layout),"Frame rate limit",limits,5,&s->frame_limit);
             if(frame_limit!=s->frame_limit)s->frame_limit_dirty=true;
+            int ui_scale=s->ui_scale;
+            pso_slider(p,row(&layout),"UI Scale %",&s->ui_scale,50,200);
+            /* Keyboard, remote and wheel use a predictable ten-percent step. */
+            s->ui_scale=((s->ui_scale+5)/10)*10;
+            if(s->ui_scale<50)s->ui_scale=50;
+            if(s->ui_scale>200)s->ui_scale=200;
+            if(ui_scale!=s->ui_scale)s->ui_scale_dirty=true;
             pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
             OPEN("Remote bindings",INPUT_BINDINGS);
             RETURN();

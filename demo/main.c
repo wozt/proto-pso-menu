@@ -235,8 +235,35 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 }
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
-typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; int benchmark_frames,benchmark_scene; bool benchmark_vsync; } DemoArgs;
+typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; int benchmark_frames,benchmark_scene,ui_scale; bool benchmark_vsync; } DemoArgs;
 typedef struct { Uint64 samples[120],last_update; int count,next; } DemoFrameMeter;
+
+/* Keep this before text/terminal routing: zoom shortcuts are application
+ * commands, never shell input. SDLK_EQUALS covers layouts where '+' requires
+ * Shift, while keypad symbols cover both SDL keyboard mappings. */
+static bool demo_ui_scale_shortcut(DemoMenu *menu,const SDL_Event *event)
+{
+    if(!menu||!event)return false;
+    int next=menu->ui_scale;
+    if(event->type==SDL_KEYDOWN&&!event->key.repeat&&(event->key.keysym.mod&KMOD_CTRL)){
+        SDL_Keycode key=event->key.keysym.sym;
+        SDL_Scancode code=event->key.keysym.scancode;
+        if(key==SDLK_PLUS||key==SDLK_EQUALS||key==SDLK_KP_PLUS||code==SDL_SCANCODE_KP_PLUS)next+=10;
+        else if(key==SDLK_MINUS||key==SDLK_KP_MINUS||code==SDL_SCANCODE_KP_MINUS)next-=10;
+        else if(key==SDLK_0||key==SDLK_KP_0||code==SDL_SCANCODE_KP_0)next=100;
+        else return false;
+    }else if(event->type==SDL_MOUSEWHEEL&&(SDL_GetModState()&KMOD_CTRL)){
+        int steps=event->wheel.y;
+        if(event->wheel.direction==SDL_MOUSEWHEEL_FLIPPED)steps=-steps;
+        if(!steps)return true;
+        next+=steps>0?10:-10;
+    }else return false;
+    if(next<50)next=50;
+    if(next>200)next=200;
+    next=((next+5)/10)*10;
+    if(next!=menu->ui_scale){menu->ui_scale=next;menu->ui_scale_dirty=true;menu->fps_dirty=true;}
+    return true;
+}
 
 /* Keep this display-only preference out of V1–V10 SDK profiles. */
 static void demo_fps_preference(DemoMenu *menu,bool save)
@@ -245,9 +272,9 @@ static void demo_fps_preference(DemoMenu *menu,bool save)
     char *base=SDL_GetPrefPath("wozt","proto-pso-menu");if(!base)return;
     char path[4096];int n=SDL_snprintf(path,sizeof path,"%spso-demo-preferences-v1",base);SDL_free(base);
     if(n<0||(size_t)n>=sizeof path)return;
-    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\n",menu->show_fps?1:0,menu->frame_limit);fclose(file);return;}
+    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\nui_scale=%d\n",menu->show_fps?1:0,menu->frame_limit,menu->ui_scale);fclose(file);return;}
     FILE *file=fopen(path,"r");if(!file)return;char header[64],line[64];
-    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}}
+    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}}
     fclose(file);
 }
 static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,Uint64 now,Uint64 frequency)
@@ -304,6 +331,11 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         }else if(!strncmp(arg,"--resolution=",13))res=arg+13;
         else if(!strcmp(arg,"--480p")||!strcmp(arg,"--720p")||!strcmp(arg,"--1080p")||!strcmp(arg,"--1440p"))res=arg+2;
         else if(!strcmp(arg,"--smoke"))a->smoke=true;
+        else if(!strcmp(arg,"--ui-scale")){
+            if(++i>=argc)return -1;
+            char *end=NULL;long n=strtol(argv[i],&end,10);if(!end||*end||n<50||n>200||n%10)return -1;
+            a->ui_scale=(int)n;
+        }
         else if(!strcmp(arg,"--gl-smoke"))a->gl_smoke=true;
         else if(!strcmp(arg,"--gl-tuned-smoke"))a->tuned_smoke=true;
         else if(!strcmp(arg,"--gl-fx-smoke"))a->fx_smoke=true;
@@ -354,7 +386,7 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-scene ui-cyber|ui|cyber] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--ui-scale 50..200] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-scene ui-cyber|ui|cyber] [font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
     bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke,capture=args.cyber_capture!=NULL;
@@ -410,7 +442,7 @@ int main(int argc, char **argv)
     for (int i=0;i<SDL_NumJoysticks()&&!pad;++i)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
-    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;if(!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke&&!capture&&!args.benchmark_frames)demo_fps_preference(&s,false);
+    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;if(!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke&&!capture&&!args.benchmark_frames)demo_fps_preference(&s,false);if(args.ui_scale)s.ui_scale=args.ui_scale;
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
@@ -493,6 +525,9 @@ int main(int argc, char **argv)
         while (SDL_PollEvent(&e)) {
             if(args.benchmark_frames){if(e.type==SDL_QUIT)s.run=false;continue;}
             if (e.type==SDL_QUIT) s.run=false;
+            else if(s.visible&&demo_ui_scale_shortcut(&s,&e)) {
+                /* Consumed before virtual keyboard and PTY routing. */
+            }
             else if(s.visible&&s.binding_capture&&e.type==SDL_KEYDOWN&&!e.key.repeat){
                 SDL_Keycode key=e.key.keysym.sym;
                 if(key==SDLK_F4)s.binding_status="Capture cancelled";
@@ -594,6 +629,7 @@ int main(int argc, char **argv)
             continue;
         }
         if(s.frame_limit_dirty){demo_apply_frame_limit(&s,r,gl);s.frame_limit_dirty=false;s.fps_dirty=true;}
+        if(s.ui_scale_dirty){s.ui_scale_dirty=false;s.fps_dirty=true;}
         if(s.fps_dirty){demo_fps_preference(&s,true);s.fps_dirty=false;}
         if (smoke && ++frames>=demo_menu_smoke_count()) s.run=false;
         else if ((gl_smoke||tuned_smoke||fx_smoke)&&++frames>=3) s.run=false;

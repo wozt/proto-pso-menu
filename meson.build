@@ -38,6 +38,7 @@ demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_wi
 gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,install:true)
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
+ui_scale_example=executable('pso-ui-scale-example','examples/ui_scale.c',dependencies:pso_dep)
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
 cyber_example=executable('pso-cyber-background-example','examples/cyber_background.c',dependencies:pso_dep)
 gles_example=executable('pso-gles-example','examples/gles_presenter.c',link_with:gleslib,dependencies:[pso_dep,gles])
@@ -61,8 +62,12 @@ test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER
 foreach resolution : ['480p','720p','1440p']
   test('demo-smoke-'+resolution,demo,args:['--smoke','--resolution',resolution],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 endforeach
+test('demo-smoke-ui-scale-200',demo,args:['--smoke','--ui-scale','200'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
+test('demo-smoke-ui-scale-50',demo,args:['--smoke','--ui-scale','50'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
+test('demo-smoke-ui-scale-150',demo,args:['--smoke','--ui-scale','150'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 example_env=['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']
 test('minimal-integration-example',minimal_example,env:example_env)
+test('ui-scale-integration-example',ui_scale_example,env:example_env)
 test('legacy-overlay-example',legacy_example,env:example_env)
 test('cyber-background-example',cyber_example,env:example_env)
 
@@ -77,6 +82,9 @@ test('input-adapter',input_test)
 
 widgets_test=executable('widgets-test','tests/widgets.c',dependencies:pso_dep)
 test('basic-widgets',widgets_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+
+ui_scale_test=executable('ui-scale-test','tests/ui_scale.c',dependencies:pso_dep)
+test('ui-scale',ui_scale_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 
 demo_pacing_test=executable('demo-pacing-test','tests/demo_pacing.c')
 test('demo-frame-pacing',demo_pacing_test)

@@ -39,6 +39,11 @@ typedef struct {
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
 void pso_destroy(Pso *p);
+/* Scales only the UI drawn through this context.  Geometry, hit testing and
+ * text caches are updated together; host-owned scene pixels are untouched.
+ * Invalid values are normalized and the supported range is 50–200 percent. */
+void pso_set_ui_scale(Pso *p, float scale);
+float pso_get_ui_scale(const Pso *p);
 void pso_theme(Pso *p, PsoTheme theme);
 void pso_crt(Pso *p, PsoCrt crt);
 /* Coordinates use host renderer logical space. No clear/present/event polling. */

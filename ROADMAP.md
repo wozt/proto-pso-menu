@@ -31,7 +31,12 @@ completion.
   (`PsoScrollView`; gallery demo and widget regression test).
 - [x] Minimum/preferred/maximum constrained V/H allocation with grow weights
   (`pso_box_child_constrained`; layout test and Layout gallery).
-- [ ] Arbitrary logical-canvas gallery reflow remains open; the demo uses a 1920x1080 design canvas scaled to the selected output.
+- [x] Runtime global UI Scale API (50–200%) with crisp resized font cache,
+  inverse pointer/wheel transforms and scaled clipping (`pso_set_ui_scale`;
+  regression and integration-example tests). The demo persists a 10% UI-scale
+  control separately from visual profiles.
+- [ ] Per-page semantic reflow for arbitrary host-authored canvases remains a
+  host layout policy; the demo retains its 1920x1080 reference composition.
 
 ## Input and focus
 

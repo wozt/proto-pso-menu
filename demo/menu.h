@@ -62,7 +62,8 @@ typedef struct {
     double fps_display, frame_ms_display;
     /* 0/1/2 = 30/60/120, 3 = unlimited, 4 = VSync. Demo-only preference. */
     int frame_limit;
-    bool frame_limit_dirty, vsync_active;
+    int ui_scale;
+    bool frame_limit_dirty, ui_scale_dirty, vsync_active;
     const char *frame_pacing_status;
     bool gallery_toggle, gallery_extended_open;
     int pattern, brightness;

@@ -17,5 +17,7 @@ sources are compatible with GPLv3. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 Manual PC confirmation should also switch each Frame rate limit mode, verify
 that the top-right counter reports measured rather than target FPS, and confirm
 that the VSync fallback message is understandable on unsupported renderers.
+It should also verify UI Scale at 50%, 100%, 150% and 200%, including Ctrl+
+wheel, pointer hit targets, a nested modal and the terminal popup.
 
 The CHiQ TV remains outside this software release gate.

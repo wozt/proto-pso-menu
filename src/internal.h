@@ -4,6 +4,7 @@
 #include <SDL_ttf.h>
 struct Pso {
  SDL_Renderer *r; TTF_Font *font; PsoTheme theme; PsoCrt crt; bool ttf_owned;
+ char *font_path; int font_size, canvas_w, canvas_h; float ui_scale, ui_offset_x, ui_offset_y;
  PsoPanelMaterial material; bool material_set;
  PsoFrameMaterial frame_material; bool frame_material_set;
  double time, next_glitch, glitch_until; unsigned rng; int glitch_dx; int dx, focus, count, previous_count, open, pointer_capture, scope_start; unsigned actions; PsoInputSource action_sources[6]; int pointer_x,pointer_y; bool pointer_pending,pointer_click,pointer_down,pointer_hover_valid,enabled,input_clip_enabled,focus_restore_pending; SDL_Rect input_clip, rects[128], previous_rects[128]; PsoWidgetId next_widget_id, focused_id, pointer_capture_id, ids[128], previous_ids[128]; PsoFocusScope *scope; bool focusable[128],previous_focusable[128]; unsigned nav_axes[128],previous_nav_axes[128]; int wheel, wheel_x, wheel_y;
@@ -13,6 +14,14 @@ struct Pso {
  struct { bool pending; SDL_Rect rect; const char *const *items; SDL_Texture *const *images; int count, selected; } popup;
  struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;
 };
+/* Internal logical-to-UI mapping.  Widgets retain unscaled logical bounds so
+ * focus navigation and callers' layouts do not drift when the scale changes. */
+SDL_Rect pso_ui_rect(const Pso *p, SDL_Rect rect);
+void pso_ui_point(const Pso *p, int x, int y, int *out_x, int *out_y);
+void pso_ui_inverse_point(const Pso *p, int x, int y, int *out_x, int *out_y);
+int pso_ui_font_height(const Pso *p);
+int pso_ui_font_line_skip(const Pso *p);
+void pso_ui_text_size(const Pso *p, const char *text, int *w, int *h);
 void pso_color(Pso *p, SDL_Color c);
 void pso_fill(Pso *p, SDL_Rect r, SDL_Color c);
 void pso_key_label(Pso *p,SDL_Rect r,const char *s,SDL_Color c);

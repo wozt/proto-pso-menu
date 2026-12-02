@@ -60,7 +60,7 @@ bool pso_filtered_list_event(PsoFilteredList *s,const SDL_Event *event){
 }
 static bool filtered_list_impl(Pso *p,SDL_Rect r,const char *const *items,SDL_Texture *const *images,int count,PsoFilteredList *s,int *selected){
     if(!p||!s||!s->initialized||!selected||count<0||count>PSO_FILTER_CAPACITY||(!items&&count)||r.w<200||r.h<220)return false;
-    int rh=TTF_FontHeight(p->font)+12;if(rh<40)rh=40;
+    int rh=pso_ui_font_height(p)+12;if(rh<40)rh=40;
     if(r.h<rh+150)return false;
     if(s->keyboard.active){int result=pso_virtual_keyboard_session(p,r,&s->keyboard);if(result)s->entry.active=false;return false;}
     pso_search_entry(p,(SDL_Rect){r.x,r.y,r.w,rh},&s->entry,&s->buffer);

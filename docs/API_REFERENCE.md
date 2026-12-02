@@ -25,6 +25,25 @@ scene and presents. No public drawing API polls events or presents frames.
 Textures supplied to image/icon widgets remain host-owned. `PsoImageCache`
 provides optional decoding/caching but never changes that ownership boundary.
 
+## Global UI scale
+
+`pso_set_ui_scale(ui, scale)` changes the context scale at runtime, without a
+window or renderer recreation. `pso_get_ui_scale` returns its normalized value.
+The supported inclusive range is `0.5f` through `2.0f`; NaN and infinity are
+normalized to `1.0f`. The context rebuilds its text cache at the matching font
+size, maps panels/widgets/clipping around the host logical-canvas centre, and
+inverts pointer and wheel coordinates before hit testing. Host scene rendering,
+Cyber Background rendering and CRT/GLES passes are not affected.
+
+Use normal host logical coordinates with `pso_pointer`, `pso_pointer_button`
+and `pso_wheel`; do not pre-scale them. Hosts with dense layouts should combine
+the scale API with their existing `PsoLayout`/`PsoScrollView` policy so the
+desired content remains reachable at larger scales. See `examples/ui_scale.c`
+for a minimal live-scale host.
+When scale exceeds 100%, directional focus automatically reveals the focused
+widget within the logical canvas; hosts may still provide semantic page reflow
+or a scroll view for broader layout changes.
+
 ## Input and editable fields
 
 Route SDL text/key events to an active `PsoTextEntry` or `PsoTextArea` before
@@ -54,6 +73,8 @@ Unlimited or VSync. Numeric modes use a post-presentation SDL performance
 counter budget without accumulated catch-up debt. Unlimited requests VSync off;
 VSync requests the backend swap interval and visibly reports a 60 FPS software
 fallback when it cannot be enabled.
+It also persists a 50–200% UI Scale independently of V1–V10 profiles; Ctrl+/
+Ctrl-/ and Ctrl+wheel are consumed before text fields and the terminal.
 
 ## Backends and installation
 

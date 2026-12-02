@@ -376,6 +376,7 @@ void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal)
     SDL_Rect old_clip, clip = bounds;
     SDL_RenderGetClipRect(ui->r, &old_clip);
     clip.x += ui->dx;
+    clip = pso_ui_rect(ui, clip);
     if (had_clip && !SDL_IntersectRect(&old_clip, &clip, &clip)) return;
     if (SDL_RenderSetClipRect(ui->r, &clip) != 0) return;
     if (ui->enabled && ui->wheel && pso_input_contains(ui, bounds, ui->wheel_x, ui->wheel_y)) {

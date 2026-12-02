@@ -8,6 +8,8 @@ the renderer. Every call must use the renderer thread.
 #include <psomenu.h>
 
 Pso *ui = pso_create(renderer, font_path, 18);
+/* May be changed between frames; valid range is 0.5f..2.0f. */
+pso_set_ui_scale(ui, 1.25f);
 PsoInput input;
 pso_input_init(&input, NULL);
 
@@ -53,7 +55,12 @@ submitted through `pso_pointer_button`; it restores the SDL clip and pointer
 clip before drawing its scrollbar. `PsoScroll` remains available for hosts that
 only need clamped geometry. All rectangles remain in the host logical coordinate
 space. The host should perform high-DPI/letterbox coordinate conversion before
-submitting input.
+submitting input. UI Scale is then handled by the `Pso` context itself: pass
+the resulting ordinary logical coordinates to `pso_pointer`,
+`pso_pointer_button` and `pso_wheel` without applying the scale a second time.
+`pso_set_ui_scale` rescales widgets/text/clips around the logical canvas centre
+and recreates its cached font textures at the new size. It intentionally does
+not scale a host scene, Cyber Background or CRT pass.
 
 For persisted visual settings, load the bundled factory preset with
 `pso_config_load_factory(asset_dir, &config)`, then try a user V10 path and

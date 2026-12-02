@@ -17,6 +17,9 @@
   benchmark methodology to include presentation and frame distribution data.
 - Added configurable demo frame pacing (30/60/120, Unlimited and VSync) with
   explicit VSync fallback and regression coverage.
+- Added the public 50–200% runtime UI Scale API, crisp per-scale text caches,
+  inverse pointer/wheel mapping and scaled clip handling. The demo persists a
+  ten-percent Display control and global Ctrl+/Ctrl-/Ctrl+wheel shortcuts.
 
 ## 0.9.0
 

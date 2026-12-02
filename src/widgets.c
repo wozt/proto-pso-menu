@@ -41,11 +41,11 @@ bool pso_collapsible(Pso *p,SDL_Rect r,const char *label,bool *expanded){
 bool pso_icon_button(Pso *p,SDL_Rect r,const char *icon,const char *tooltip){
  bool clicked=pso_button(p,r,icon);if(tooltip&&p&&p->pointer_hover_valid&&hit(p,r,p->pointer_x,p->pointer_y))pso_tooltip(p,(SDL_Rect){r.x,r.y+r.h+8,r.w>220?r.w:220,54},tooltip);return clicked;
 }
-void pso_image(Pso *p,SDL_Rect r,SDL_Texture *texture){if(!p||!texture||r.w<=0||r.h<=0)return;r.x+=p->dx;SDL_RenderCopy(p->r,texture,NULL,&r);}
-static void text_size(Pso *p,const char *text,int *w,int *h){if(w)*w=0;if(h)*h=0;if(p&&text)TTF_SizeUTF8(p->font,text,w,h);}
+void pso_image(Pso *p,SDL_Rect r,SDL_Texture *texture){if(!p||!texture||r.w<=0||r.h<=0)return;r.x+=p->dx;r=pso_ui_rect(p,r);SDL_RenderCopy(p->r,texture,NULL,&r);}
+static void text_size(Pso *p,const char *text,int *w,int *h){pso_ui_text_size(p,text,w,h);}
 static bool bounded_clip(Pso *p,SDL_Rect r,SDL_Rect *old,SDL_bool *had){
  *had=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,old);
- r.x+=p->dx;if(r.w<=0||r.h<=0)return false;
+ r.x+=p->dx;r=pso_ui_rect(p,r);if(r.w<=0||r.h<=0)return false;
  if(*had){SDL_Rect intersection;if(!SDL_IntersectRect(old,&r,&intersection))return false;r=intersection;}
  return SDL_RenderSetClipRect(p->r,&r)==0;
 }
@@ -54,7 +54,7 @@ void pso_text_aligned(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment)
  SDL_Rect old;SDL_bool had;if(!bounded_clip(p,r,&old,&had))return;
  int w=0;text_size(p,text,&w,NULL);int x=r.x;
  if(alignment==PSO_TEXT_CENTER)x+=(r.w-w)/2;else if(alignment==PSO_TEXT_RIGHT)x+=r.w-w;
- pso_text(p,x,r.y+(r.h-TTF_FontHeight(p->font))/2,text);
+ pso_text(p,x,r.y+(r.h-pso_ui_font_height(p))/2,text);
  SDL_RenderSetClipRect(p->r,had?&old:NULL);
 }
 void pso_text_ellipsis(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment){
@@ -67,7 +67,7 @@ void pso_text_ellipsis(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment
 }
 void pso_text_wrapped(Pso *p,SDL_Rect r,const char *text,int line_height,int max_lines){
  if(!p||!text||r.w<=0||r.h<=0||max_lines==0)return;
- int font_height=TTF_FontHeight(p->font),skip=TTF_FontLineSkip(p->font);
+ int font_height=pso_ui_font_height(p),skip=pso_ui_font_line_skip(p);
  if(line_height<font_height)line_height=font_height;
  if(line_height<skip)line_height=skip;
  if(line_height<=0||r.h<font_height)return;
@@ -111,8 +111,8 @@ bool pso_scroll_view_begin(Pso *p,PsoScrollView *view,SDL_Rect viewport,int cont
  }
  view->first_widget=p->count;view->previous_offset=view->scroll.offset;
  view->content=pso_scroll_content_rect(viewport,&view->scroll,false);if(content)*content=view->content;
- view->had_clip=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,&view->old_clip);SDL_Rect clip={viewport.x+p->dx,viewport.y,viewport.w,viewport.h};if(view->had_clip&&!SDL_IntersectRect(&view->old_clip,&clip,&clip))clip=(SDL_Rect){0,0,0,0};SDL_RenderSetClipRect(p->r,&clip);
- view->had_input_clip=p->input_clip_enabled;view->old_input_clip=p->input_clip;if(view->had_input_clip&&!SDL_IntersectRect(&view->old_input_clip,&clip,&clip))clip=(SDL_Rect){0,0,0,0};p->input_clip_enabled=true;p->input_clip=clip;view->active=true;return true;
+ view->had_clip=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,&view->old_clip);SDL_Rect draw_clip={viewport.x+p->dx,viewport.y,viewport.w,viewport.h};draw_clip=pso_ui_rect(p,draw_clip);if(view->had_clip&&!SDL_IntersectRect(&view->old_clip,&draw_clip,&draw_clip))draw_clip=(SDL_Rect){0,0,0,0};SDL_RenderSetClipRect(p->r,&draw_clip);
+ view->had_input_clip=p->input_clip_enabled;view->old_input_clip=p->input_clip;SDL_Rect input_clip=viewport;if(view->had_input_clip&&!SDL_IntersectRect(&view->old_input_clip,&input_clip,&input_clip))input_clip=(SDL_Rect){0,0,0,0};p->input_clip_enabled=true;p->input_clip=input_clip;view->active=true;return true;
 }
 void pso_scroll_view_end(Pso *p,PsoScrollView *view){
  if(!p||!view||!view->active)return;
@@ -137,23 +137,23 @@ PsoKeyboardLayout pso_text_entry_keyboard_layout(const PsoTextEntry *entry,PsoTe
 }
 static size_t next_character(const char *text,size_t n,size_t i){if(i<n)++i;while(i<n&&((unsigned char)text[i]&0xc0)==0x80)++i;return i;}
 static int prefix_width(Pso *p,const char *text,size_t end)
-{ char *prefix=malloc(end+1);if(!prefix)return 0;memcpy(prefix,text,end);prefix[end]=0;int width=0;TTF_SizeUTF8(p->font,prefix,&width,NULL);free(prefix);return width; }
+{ char *prefix=malloc(end+1);if(!prefix)return 0;memcpy(prefix,text,end);prefix[end]=0;int width=0;pso_ui_text_size(p,prefix,&width,NULL);free(prefix);return width; }
 static int entry_width(Pso *p,const PsoTextEntry *entry,const char *text,size_t end)
-{ if(!entry->password)return prefix_width(p,text,end);int n=0,w=0;TTF_SizeUTF8(p->font,"*",&w,NULL);for(size_t i=0;i<end;i=next_character(text,end,i))++n;return n*w; }
+{ if(!entry->password)return prefix_width(p,text,end);int n=0,w=0;pso_ui_text_size(p,"*",&w,NULL);for(size_t i=0;i<end;i=next_character(text,end,i))++n;return n*w; }
 static char *entry_text(const PsoTextEntry *entry,const PsoTextBuffer *buffer)
 {
     if(!entry->password){char *copy=malloc(buffer->length+1);if(copy)memcpy(copy,buffer->data,buffer->length+1);return copy;}
     char *copy=malloc(buffer->length+1);if(!copy)return NULL;size_t used=0;for(size_t i=0;i<buffer->length;i=next_character(buffer->data,buffer->length,i))copy[used++]='*';copy[used]=0;return copy;
 }
 static size_t offset_at(Pso *p,const PsoTextEntry *entry,const char *data,size_t length,int x){int prev=0;for(size_t i=0;i<length;){size_t next=next_character(data,length,i);int width=entry_width(p,entry,data,next);if(x<(prev+width)/2)return i;prev=width;i=next;}return length;}
-static void text_clip(Pso *p,SDL_Rect r,SDL_Rect *old,SDL_bool *had){*had=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,old);r.x+=p->dx;if(*had&&!SDL_IntersectRect(old,&r,&r))r=(SDL_Rect){0,0,0,0};SDL_RenderSetClipRect(p->r,&r);}
+static void text_clip(Pso *p,SDL_Rect r,SDL_Rect *old,SDL_bool *had){*had=SDL_RenderIsClipEnabled(p->r);SDL_RenderGetClipRect(p->r,old);r.x+=p->dx;r=pso_ui_rect(p,r);if(*had&&!SDL_IntersectRect(old,&r,&r))r=(SDL_Rect){0,0,0,0};SDL_RenderSetClipRect(p->r,&r);}
 static void edit_line(Pso *p,SDL_Rect field,PsoTextEntry *entry,PsoTextBuffer *buffer,int offset,bool cursor){
     char *shown=entry_text(entry,buffer);if(!shown)return;int a=entry_width(p,entry,buffer->data,buffer->anchor),b=entry_width(p,entry,buffer->data,buffer->cursor);
     SDL_Rect old;SDL_bool had;text_clip(p,field,&old,&had);
     if(entry->active&&a!=b)pso_fill(p,(SDL_Rect){field.x+(a<b?a:b)-offset,field.y,abs(a-b),field.h},p->theme.inner);
-    int y=field.y+(field.h-TTF_FontHeight(p->font))/2;
+    int y=field.y+(field.h-pso_ui_font_height(p))/2;
     pso_label(p,field.x-offset,y,shown,p->theme.text);
-    if(entry->active&&entry->composition.active&&!entry->password){int w=0;TTF_SizeUTF8(p->font,entry->composition.text,&w,NULL);pso_fill(p,(SDL_Rect){field.x+b-offset,field.y,w,field.h},p->theme.track);pso_label(p,field.x+b-offset,y,entry->composition.text,p->theme.edge);pso_fill(p,(SDL_Rect){field.x+b-offset,field.y+field.h-2,w,2},p->theme.edge);}
+    if(entry->active&&entry->composition.active&&!entry->password){int w=0;pso_ui_text_size(p,entry->composition.text,&w,NULL);pso_fill(p,(SDL_Rect){field.x+b-offset,field.y,w,field.h},p->theme.track);pso_label(p,field.x+b-offset,y,entry->composition.text,p->theme.edge);pso_fill(p,(SDL_Rect){field.x+b-offset,field.y+field.h-2,w,2},p->theme.edge);}
     if(cursor&&fmod(p->time,1.0)<.65)pso_fill(p,(SDL_Rect){field.x+b-offset,field.y+2,2,field.h-4},p->theme.selected);
     SDL_RenderSetClipRect(p->r,had?&old:NULL);free(shown);
 }
@@ -188,7 +188,7 @@ bool pso_text_area_event(PsoTextArea *area,PsoTextBuffer *b,const SDL_Event *eve
 bool pso_text_area(Pso *p,SDL_Rect r,PsoTextArea *area,PsoTextBuffer *b){
  if(!p||!area||!b||!b->data||r.w<80||r.h<48)return false;
  PsoTextEntry *e=&area->entry;int id=p->count++;pso_register_focusable(p,id);pso_register_widget(p,id,r);bool focus=p->enabled&&p->focus==id;
- int rh=TTF_FontHeight(p->font)+6;if(rh<12)rh=12;int visible=(r.h-8)/rh;if(visible<1)return false;int lines=1,cursor_line=0;for(size_t i=0;i<b->length;i++)if(b->data[i]=='\n'){++lines;if(i<b->cursor)++cursor_line;}
+ int rh=pso_ui_font_height(p)+6;if(rh<12)rh=12;int visible=(r.h-8)/rh;if(visible<1)return false;int lines=1,cursor_line=0;for(size_t i=0;i<b->length;i++)if(b->data[i]=='\n'){++lines;if(i<b->cursor)++cursor_line;}
  bool click=p->enabled&&p->open<0&&p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y);if(click){pso_focus_widget(p,id);focus=true;e->active=true;p->pointer_click=false;if(p->pointer_down)p->pointer_capture=id;}
  if(e->active&&!focus)e->active=false;
  if(focus&&p->open<0&&pso_has(p,PSO_OK)){if(pso_action_source(p,PSO_OK)==PSO_SOURCE_CONTROLLER||pso_action_source(p,PSO_OK)==PSO_SOURCE_REMOTE){e->active=false;e->virtual_requested=true;}else e->active=!e->active;p->actions&=~(1u<<PSO_OK);}if(focus&&e->active&&pso_has(p,PSO_BACK)){e->active=false;p->actions&=~(1u<<PSO_BACK);}
@@ -400,7 +400,7 @@ void pso_draw_deferred(Pso *p){
 void pso_separator(Pso *p,SDL_Rect r){pso_fill(p,(SDL_Rect){r.x,r.y,r.w,1},p->theme.inner);pso_fill(p,(SDL_Rect){r.x,r.y+1,r.w,1},p->theme.track);}
 void pso_key_value(Pso *p,SDL_Rect r,const char *key,const char *value){
  if(!p||!key||!value||r.w<=0||r.h<=0)return;
- int kw=0,vw=0;TTF_SizeUTF8(p->font,key,&kw,NULL);TTF_SizeUTF8(p->font,value,&vw,NULL);
+ int kw=0,vw=0;pso_ui_text_size(p,key,&kw,NULL);pso_ui_text_size(p,value,&vw,NULL);
  if(kw+vw+16<=r.w){pso_text(p,r.x,r.y,key);pso_text(p,r.x+r.w-vw,r.y,value);return;}
  int split=kw+16;if(split>r.w/2)split=r.w/2;
  if(split<16)split=16;
@@ -410,8 +410,8 @@ void pso_key_value(Pso *p,SDL_Rect r,const char *key,const char *value){
 }
 bool pso_stepper(Pso *p,SDL_Rect r,const char *label,int *value,int lo,int hi,int step){
  int id,old=*value;bool click=p->enabled&&p->pointer_click&&p->open<0&&hit(p,r,p->pointer_x,p->pointer_y);bool focus=pso_row(p,r,label,&id);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);if(lo>hi||step<=0)return false;
- long long v=*value;int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);v+=(long long)delta*step;}if(click){char oldbuf[64];int width=0;snprintf(oldbuf,sizeof oldbuf,"< %d >",*value);TTF_SizeUTF8(p->font,oldbuf,&width,NULL);int start=r.x+r.w-width-16+p->dx;if(p->pointer_x>=start)v+=p->pointer_x<start+width/2?-step:step;p->actions&=~(1u<<PSO_OK);}if(focus&&p->open<0){if(pso_has(p,PSO_LEFT))v-=step;if(pso_has(p,PSO_RIGHT))v+=step;}
- *value=v<lo?lo:v>hi?hi:(int)v;char buf[64];snprintf(buf,sizeof buf,"< %d >",*value);int w=0;TTF_SizeUTF8(p->font,buf,&w,NULL);pso_text(p,r.x+r.w-w-16,r.y+6,buf);return old!=*value;
+ long long v=*value;int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);v+=(long long)delta*step;}if(click){char oldbuf[64];int width=0;snprintf(oldbuf,sizeof oldbuf,"< %d >",*value);pso_ui_text_size(p,oldbuf,&width,NULL);int start=r.x+r.w-width-16+p->dx;if(p->pointer_x>=start)v+=p->pointer_x<start+width/2?-step:step;p->actions&=~(1u<<PSO_OK);}if(focus&&p->open<0){if(pso_has(p,PSO_LEFT))v-=step;if(pso_has(p,PSO_RIGHT))v+=step;}
+ *value=v<lo?lo:v>hi?hi:(int)v;char buf[64];snprintf(buf,sizeof buf,"< %d >",*value);int w=0;pso_ui_text_size(p,buf,&w,NULL);pso_text(p,r.x+r.w-w-16,r.y+6,buf);return old!=*value;
 }
 bool pso_spinner(Pso *p,SDL_Rect r,const char *label,int *value,int lo,int hi,int step){
  if(!p||!value||lo>hi||step<=0||r.h<28)return false;

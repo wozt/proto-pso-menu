@@ -72,8 +72,8 @@ and [the audit](docs/AUDIT.md).
 
 ## External examples
 
-Meson builds five small standalone consumers alongside the demo:
-`pso-minimal-example`, `pso-legacy-overlay-example`,
+Meson builds six small standalone consumers alongside the demo:
+`pso-minimal-example`, `pso-ui-scale-example`, `pso-legacy-overlay-example`,
 `pso-cyber-background-example`, `pso-gles-example`, and
 `pso-gles-overlay-example`. See `docs/GLES_OVERLAY.md` for host-owned,
 transparent GLES UI composition.
@@ -100,6 +100,10 @@ by default. Under Display, **Frame rate limit** selects 30/60/120 FPS,
 Unlimited or VSync (60 FPS software fallback if VSync cannot be installed).
 The default is 60 FPS. These demo-only preferences are stored separately from
 V1–V10 SDK profiles and are omitted from Cyber captures.
+The adjacent **UI Scale** slider covers 50–200% in ten-percent increments.
+`Ctrl`+`+`, `Ctrl`+`-`, `Ctrl`+mouse wheel and `Ctrl`+`0` adjust/reset it on
+every demo page, including modals and the terminal. It is stored with the
+other demo-only preferences, never in a visual profile.
 `pso-benchmark` creates a hidden window and includes `SDL_RenderPresent` in
 each sample. Its `--vsync on|off` and `--repetitions` options report CPU
 submission, presentation, mean/median/P95/P99 frame time and measured FPS.
