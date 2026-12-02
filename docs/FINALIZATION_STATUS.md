@@ -20,5 +20,23 @@ work and commands that were actually run; it is not a release claim.
 
 - [ ] GLES transparent overlay composition and pixel tests.
 - [ ] UI/terminal/input finalisation audit.
-- [ ] Optional-feature and ARM64 build matrix (CI expanded; Legacy ARM64 compile and native feature-off tests passed; GLES2 ARM64 pending).
+- [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
+  ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
 - [ ] Documentation, examples, release-candidate metadata and licence audit.
+
+### Build commands actually run
+
+```sh
+meson setup build-legacy-0957 -Dgles=disabled -Dpng=disabled -Dterminal=disabled
+meson compile -C build-legacy-0957
+meson test -C build-legacy-0957 --print-errorlogs
+meson setup build-arm64-0957 --cross-file cross/aarch64-linux-gnu.ini \
+  -Dgles=disabled -Dpng=disabled -Dterminal=disabled
+meson compile -C build-arm64-0957
+meson setup build-arm64-gles-0957 --cross-file cross/aarch64-linux-gnu.ini \
+  -Dgles=enabled -Dpng=disabled -Dterminal=disabled
+meson compile -C build-arm64-gles-0957
+```
+
+The ARM64 configurations are compilation-only. They do not validate a GPU,
+runtime performance or the CHiQ hardware.
