@@ -7,9 +7,18 @@ extern "C" {
 /* Caller-owned selection. Tables accept row-major cells; only visible rows draw. */
 bool pso_table(Pso *p, SDL_Rect r, const char *const *headers, int columns,
                const char *const *cells, int rows, PsoList *state);
+/* Optional row icons. The original table API remains visually unchanged. */
+bool pso_table_icons(Pso *p, SDL_Rect r, const char *const *headers, int columns,
+                     const char *const *cells, SDL_Texture *const *images,
+                     int rows, PsoList *state);
 /* Expanded state is caller-owned; nodes are in preorder with depth >= 0. */
 typedef struct { const char *label; int depth; bool branch; bool expanded; } PsoTreeNode;
 bool pso_tree(Pso *p, SDL_Rect r, PsoTreeNode *nodes, int count, PsoList *state);
+bool pso_tree_icons(Pso *p, SDL_Rect r, PsoTreeNode *nodes,
+                    SDL_Texture *const *images, int count, PsoList *state);
+bool pso_list_icons(Pso *p, SDL_Rect r, const char *const *items,
+                    SDL_Texture *const *images, int count, int visible,
+                    PsoList *state);
 bool pso_icon_grid(Pso *p, SDL_Rect r, const char *const *labels,
                    SDL_Texture *const *images, int count, int columns, PsoList *state);
 void pso_log_view(Pso *p, SDL_Rect r, const char *const *lines, int count, PsoScrollView *scroll);
@@ -49,14 +58,23 @@ bool pso_filtered_list_event(PsoFilteredList *state,const SDL_Event *event);
 /* Returns true only on activation; does not change committed selection while filtering.
  * Up/down changes widget focus, left/right changes list highlight, OK commits. */
 bool pso_filtered_list(Pso *p,SDL_Rect r,const char *const *items,int count,PsoFilteredList *state,int *selected);
-typedef struct { PsoFilteredList filter; PsoModal modal; bool open; } PsoSearchCombo;
+bool pso_filtered_icon_list(Pso *p,SDL_Rect r,const char *const *items,
+                            SDL_Texture *const *images,int count,
+                            PsoFilteredList *state,int *selected);
+typedef struct { PsoFilteredList filter; PsoModal modal; SDL_Texture *const *images; bool open; } PsoSearchCombo;
 void pso_search_combo_init(PsoSearchCombo *state);
 /* Draw trigger during ordinary UI. If open at frame start, call pso_modal_begin
  * before background widgets, pso_modal_foreground before popup, then
  * pso_search_combo_popup and pso_modal_end (close when result != 0). */
 bool pso_search_combo_button(Pso *p,SDL_Rect r,const char *label,const char *const *items,int count,PsoSearchCombo *state,int selected);
+bool pso_search_combo_icon_button(Pso *p,SDL_Rect r,const char *label,
+                                  const char *const *items,SDL_Texture *const *images,
+                                  int count,PsoSearchCombo *state,int selected);
 /* Returns 1 on commit, -1 on cancel, 0 while open. */
 int pso_search_combo_popup(Pso *p,SDL_Rect r,const char *const *items,int count,PsoSearchCombo *state,int *selected);
+/* Optional image variant of pso_choice.  Images are caller-owned and may be NULL. */
+bool pso_choice_icons(Pso *p,SDL_Rect r,const char *label,const char *const *items,
+                      SDL_Texture *const *images,int count,int *selected);
 
 /* Toast strings are copied; caller owns queue. */
 #define PSO_TOAST_CAPACITY 4

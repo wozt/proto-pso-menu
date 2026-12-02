@@ -23,6 +23,9 @@ work and commands that were actually run; it is not a release claim.
 - [x] UI/terminal/input finalisation: nested modal capture and focus
   restoration, bounded PTY scrollback, persistent controller remapping and
   field-aware transactional virtual-keyboard sessions are covered by tests.
+- [x] Optional image variants for list, table, tree, dropdown, searchable
+  combo and filtered list reuse caller-owned cached SDL textures; non-icon
+  APIs retain their rendering and behavior.
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
 - [x] GitHub Actions revalidated on `f287fbb`: native-full, Legacy, Mesa GLES,

@@ -90,6 +90,15 @@ built-in number validator. Hosts
 with custom remotes can use `pso_action_from(..., PSO_SOURCE_REMOTE)` for the
 same behavior.
 
+### Optional icons in data widgets
+
+`pso_extra.h` provides icon-capable variants for lists, tables, trees,
+dropdowns, filtered lists and searchable ComboBoxes. Each accepts an optional
+caller-owned array of `SDL_Texture *`, indexed exactly like its items or rows.
+Pass `NULL` to preserve the non-icon rendering. The library neither loads nor
+owns these textures: use `PsoImageCache` or the host's existing image cache,
+then release the textures only after the widgets are no longer drawn.
+
 ### Optional PTY terminal
 
 On Linux, configure with `-Dterminal=enabled` to build the libvterm-backed

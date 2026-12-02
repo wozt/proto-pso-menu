@@ -57,7 +57,7 @@ void pso_filtered_list_init(PsoFilteredList *s){
 bool pso_filtered_list_event(PsoFilteredList *s,const SDL_Event *event){
     return s&&s->initialized&&!s->keyboard.active&&pso_text_entry_event(&s->entry,&s->buffer,event,NULL,NULL);
 }
-bool pso_filtered_list(Pso *p,SDL_Rect r,const char *const *items,int count,PsoFilteredList *s,int *selected){
+static bool filtered_list_impl(Pso *p,SDL_Rect r,const char *const *items,SDL_Texture *const *images,int count,PsoFilteredList *s,int *selected){
     if(!p||!s||!s->initialized||!selected||count<0||count>PSO_FILTER_CAPACITY||(!items&&count)||r.w<200||r.h<220)return false;
     int rh=TTF_FontHeight(p->font)+12;if(rh<40)rh=40;
     if(r.h<rh+150)return false;
@@ -81,26 +81,34 @@ bool pso_filtered_list(Pso *p,SDL_Rect r,const char *const *items,int count,PsoF
     for(int i=0;i<n;i++){labels[i]=items[indices[i]];if(indices[i]==wanted)found=i;}
     s->list.selected=found>=0?found:0;
     int visible=(list.h-56)/rh;if(visible<1)visible=1;if(visible>n)visible=n;
-    bool activated=pso_list(p,list,labels,n,visible,&s->list);
+    SDL_Texture *filtered_images[PSO_FILTER_CAPACITY];
+    if(images)for(int i=0;i<n;i++)filtered_images[i]=images[indices[i]];
+    bool activated=images?pso_list_icons(p,list,labels,filtered_images,n,visible,&s->list):pso_list(p,list,labels,n,visible,&s->list);
     s->highlighted=indices[s->list.selected];
     if(activated){*selected=s->highlighted;return true;}return false;
 }
+bool pso_filtered_list(Pso *p,SDL_Rect r,const char *const *items,int count,PsoFilteredList *s,int *selected){return filtered_list_impl(p,r,items,NULL,count,s,selected);}
+bool pso_filtered_icon_list(Pso *p,SDL_Rect r,const char *const *items,SDL_Texture *const *images,int count,PsoFilteredList *s,int *selected){return filtered_list_impl(p,r,items,images,count,s,selected);}
 void pso_search_combo_init(PsoSearchCombo *s){if(s){memset(s,0,sizeof *s);pso_filtered_list_init(&s->filter);}}
-bool pso_search_combo_button(Pso *p,SDL_Rect r,const char *label,const char *const *items,int count,PsoSearchCombo *s,int selected){
+static bool search_combo_button_impl(Pso *p,SDL_Rect r,const char *label,const char *const *items,SDL_Texture *const *images,int count,PsoSearchCombo *s,int selected){
     if(!p||!s||!s->filter.initialized||r.w<240||r.h<28)return false;
     int id;bool focus=pso_row(p,r,"",&id);
     int half=r.w/2;
     pso_text_ellipsis(p,(SDL_Rect){r.x+28,r.y,half-32,r.h},label?label:"",PSO_TEXT_LEFT);
-    pso_text_ellipsis(p,(SDL_Rect){r.x+half,r.y,r.w-half-38,r.h},items&&selected>=0&&selected<count&&items[selected]?items[selected]:"Select...",PSO_TEXT_LEFT);
+    int icon=images&&selected>=0&&selected<count&&images[selected]?24:0;
+    if(icon)pso_image(p,(SDL_Rect){r.x+half,r.y+(r.h-icon)/2,icon,icon},images[selected]);
+    pso_text_ellipsis(p,(SDL_Rect){r.x+half+icon,r.y,r.w-half-38-icon,r.h},items&&selected>=0&&selected<count&&items[selected]?items[selected]:"Select...",PSO_TEXT_LEFT);
     pso_text_aligned(p,(SDL_Rect){r.x+r.w-36,r.y,32,r.h},"+",PSO_TEXT_CENTER);
     if(!s->open&&focus&&p->open<0&&pso_has(p,PSO_OK)){
-        p->actions&=~(1u<<PSO_OK);pso_filtered_list_init(&s->filter);s->filter.highlighted=selected;s->filter.entry.active=true;s->open=true;return true;
+        p->actions&=~(1u<<PSO_OK);pso_filtered_list_init(&s->filter);s->filter.highlighted=selected;s->filter.entry.active=true;s->images=images;s->open=true;return true;
     }return false;
 }
+bool pso_search_combo_button(Pso *p,SDL_Rect r,const char *label,const char *const *items,int count,PsoSearchCombo *s,int selected){return search_combo_button_impl(p,r,label,items,NULL,count,s,selected);}
+bool pso_search_combo_icon_button(Pso *p,SDL_Rect r,const char *label,const char *const *items,SDL_Texture *const *images,int count,PsoSearchCombo *s,int selected){return search_combo_button_impl(p,r,label,items,images,count,s,selected);}
 int pso_search_combo_popup(Pso *p,SDL_Rect r,const char *const *items,int count,PsoSearchCombo *s,int *selected){
     if(!p||!s||!s->open||!selected||r.w<300||r.h<360)return 0;
     pso_panel_light(p,r,"SELECT ITEM");
-    if(pso_filtered_list(p,(SDL_Rect){r.x+24,r.y+84,r.w-48,r.h-158},items,count,&s->filter,selected)){
+    if(filtered_list_impl(p,(SDL_Rect){r.x+24,r.y+84,r.w-48,r.h-158},items,s->images,count,&s->filter,selected)){
         s->open=false;s->filter.entry.active=false;return 1;
     }
     if(pso_button(p,(SDL_Rect){r.x+24,r.y+r.h-60,r.w-48,48},"Cancel")||pso_back(p)){

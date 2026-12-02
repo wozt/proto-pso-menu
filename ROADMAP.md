@@ -82,7 +82,9 @@ completion.
 
 ## Advanced widgets and dialogs
 
-- [x] Table/data grid, tree, icon/thumbnail grids, log viewer.
+- [x] Table/data grid, tree, list, dropdown, searchable combo and filtered-list
+  variants with optional caller-owned SDL texture icons; original APIs remain
+  visually and source compatible when no icons are supplied.
 - [x] RGB/HSV/alpha color picker, hex entry and color dialogs.
 - [x] Graphs, histogram, gauge and VU meter.
 - [x] Information/warning/error/input/progress dialogs, context menu, toasts.

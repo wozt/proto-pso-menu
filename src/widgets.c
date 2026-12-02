@@ -355,7 +355,7 @@ bool pso_range_slider(Pso *p,SDL_Rect r,const char *s,PsoRangeSlider *slider,int
  pso_fill(p,(SDL_Rect){low_x-6,r.y+16,12,24},slider->active_handle? p->theme.edge:p->theme.selected);pso_fill(p,(SDL_Rect){high_x-6,r.y+16,12,24},slider->active_handle? p->theme.selected:p->theme.edge);
  return old_low!=*low||old_high!=*high;
 }
-bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,int *v){
+static bool choice_impl(Pso *p,SDL_Rect r,const char *s,const char *const *items,SDL_Texture *const *images,int n,int *v){
  int id;bool focus=pso_row(p,r,s,&id);if(n<=0||!items)return false;int old=*v;if(*v<0||*v>=n)*v=0;
  SDL_Rect pop={r.x+r.w+16,r.y,440,64*n+32};
  int lw=0,lh=0;SDL_RenderGetLogicalSize(p->r,&lw,&lh);if(lw<=0||lh<=0)SDL_GetRendererOutputSize(p->r,&lw,&lh);
@@ -376,16 +376,18 @@ bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,i
    }
    if(pso_has(p,PSO_OK)||pso_has(p,PSO_BACK)){p->open=-1;p->actions&=~((1u<<PSO_OK)|(1u<<PSO_BACK));}
  }else if(p->open<0){int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);*v=((*v-delta)%n+n)%n;}if(focus&&pso_has(p,PSO_OK)){p->open=id;p->actions&=~(1u<<PSO_OK);}}
- pso_text(p,r.x+r.w/2,r.y+6,items[*v]);pso_text(p,r.x+r.w-44,r.y+6,p->open==id?"-":"+");
- if(p->open==id){p->popup.pending=true;p->popup.rect=pop;p->popup.items=items;p->popup.count=n;p->popup.selected=*v;}
+ int icon=images&&images[*v]?24:0;if(icon)pso_image(p,(SDL_Rect){r.x+r.w/2,r.y+(r.h-icon)/2,icon,icon},images[*v]);pso_text(p,r.x+r.w/2+icon,r.y+6,items[*v]);pso_text(p,r.x+r.w-44,r.y+6,p->open==id?"-":"+");
+ if(p->open==id){p->popup.pending=true;p->popup.rect=pop;p->popup.items=items;p->popup.images=images;p->popup.count=n;p->popup.selected=*v;}
  return old!=*v;
 }
+bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,int *v){return choice_impl(p,r,s,items,NULL,n,v);}
+bool pso_choice_icons(Pso *p,SDL_Rect r,const char *s,const char *const *items,SDL_Texture *const *images,int n,int *v){return choice_impl(p,r,s,items,images,n,v);}
 
 void pso_draw_deferred(Pso *p){
  if(!p||!p->popup.pending||!p->popup.items||p->popup.count<=0)return;
  SDL_Rect pop=p->popup.rect;pso_panel(p,pop,NULL);int hover=-1;
  for(int i=0;i<p->popup.count;i++){SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};if(p->pointer_hover_valid&&hit(p,line,p->pointer_x,p->pointer_y))hover=i;}
- for(int i=0;i<p->popup.count;i++){SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};bool active=i==(hover>=0?hover:p->popup.selected);if(active){pso_fill(p,line,(SDL_Color){34,107,117,65});pso_fill(p,(SDL_Rect){line.x,line.y+line.h-2,line.w,1},p->theme.inner);}pso_label(p,pop.x+24,line.y,p->popup.items[i],active?p->theme.selected:p->theme.text);}
+ for(int i=0;i<p->popup.count;i++){SDL_Rect line={pop.x+12,pop.y+16+i*64,pop.w-24,64};bool active=i==(hover>=0?hover:p->popup.selected);if(active){pso_fill(p,line,(SDL_Color){34,107,117,65});pso_fill(p,(SDL_Rect){line.x,line.y+line.h-2,line.w,1},p->theme.inner);}int icon=p->popup.images&&p->popup.images[i]?32:0;if(icon)pso_image(p,(SDL_Rect){line.x+12,line.y+(line.h-icon)/2,icon,icon},p->popup.images[i]);pso_label(p,line.x+12+icon,line.y,p->popup.items[i],active?p->theme.selected:p->theme.text);}
 }
 
 void pso_separator(Pso *p,SDL_Rect r){pso_fill(p,(SDL_Rect){r.x,r.y,r.w,1},p->theme.inner);pso_fill(p,(SDL_Rect){r.x,r.y+1,r.w,1},p->theme.track);}

@@ -10,7 +10,7 @@ struct Pso {
  struct { PsoModal *owner; unsigned actions; int wheel; bool click, down, pending, hover; bool foreground, restore; int saved_focus; PsoWidgetId saved_id; } modal;
  bool focus_navigated;
  SDL_Color old_color; SDL_BlendMode old_blend;
- struct { bool pending; SDL_Rect rect; const char *const *items; int count, selected; } popup;
+ struct { bool pending; SDL_Rect rect; const char *const *items; SDL_Texture *const *images; int count, selected; } popup;
  struct { char *key; SDL_Texture *texture; int w,h; } cache[128]; unsigned next;
 };
 void pso_color(Pso *p, SDL_Color c);

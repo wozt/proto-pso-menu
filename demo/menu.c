@@ -629,11 +629,12 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             }
             break;
         case EXTRA_FILTERS: {
+            SDL_Texture *textures[FILTER_ITEMS];for(int i=0;i<FILTER_ITEMS;i++)textures[i]=s->png_image?s->png_image:s->gallery_image;
             pso_next_widget_id(p,pso_widget_id_from_string("Search combo"));
-            if(pso_search_combo_button(p,row(&layout),"Resolution",filter_items,FILTER_ITEMS,&s->combo,s->combo_selected))s->filtered.entry.active=false;
+            if(pso_search_combo_icon_button(p,row(&layout),"Resolution",filter_items,textures,FILTER_ITEMS,&s->combo,s->combo_selected))s->filtered.entry.active=false;
             RETURN();
             pso_panel(p,(SDL_Rect){800,288,460,568},"FILTERED LIST");
-            pso_filtered_list(p,(SDL_Rect){818,376,424,462},filter_items,FILTER_ITEMS,&s->filtered,&s->filter_selected);
+            pso_filtered_icon_list(p,(SDL_Rect){818,376,424,462},filter_items,textures,FILTER_ITEMS,&s->filtered,&s->filter_selected);
             inspector(p,"SELECTION");
             pso_text(p,1310,390,"Combo:");
             pso_text_ellipsis(p,(SDL_Rect){1310,438,532,48},s->combo_selected>=0?filter_items[s->combo_selected]:"None",PSO_TEXT_LEFT);
@@ -683,11 +684,12 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             static const char *const cells[]={"01","Display","Ready","02","CRT","Ready","03","Network","Offline","04","Audio","Ready","05","Input","Ready","06","Storage","Ready","07","System","Online","08","Diagnostics","Idle","09","Video","Ready","10","Camera","Idle"};
             static const char *const icons[]={"Video","Audio","System","Input","Network","Storage","Tools","Help"};
             static const char *const logs[]={"[INFO] UI context ready","[INFO] Software renderer initialized","[INFO] Preset loaded","[INFO] Input adapter ready","[INFO] Display mode selected","[DEBUG] Layout measured","[DEBUG] Text cache ready","[INFO] Controller polling","[INFO] Widgets registered","[INFO] Main loop running","[DEBUG] Frame submitted","[INFO] No pending errors","[INFO] End of sample log"};
-            pso_choice(p,row(&layout),"View",modes,5,&s->data_page);RETURN();
+            SDL_Texture *data_images[10];for(int i=0;i<10;i++)data_images[i]=s->png_image?s->png_image:s->gallery_image;
+            pso_choice_icons(p,row(&layout),"View",modes,data_images,5,&s->data_page);RETURN();
             SDL_Rect area={800,320,460,520};pso_panel(p,area,NULL);area=(SDL_Rect){814,340,432,482};
-            if(s->data_page==0)pso_table(p,area,headers,3,cells,10,&s->data_table);
-            if(s->data_page==1)pso_tree(p,area,s->tree_nodes,7,&s->data_tree);
-            if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=s->gallery_image;pso_icon_grid(p,area,icons,textures,8,pso_responsive_columns(area.w,180,8,4),&s->data_grid);}
+            if(s->data_page==0)pso_table_icons(p,area,headers,3,cells,data_images,10,&s->data_table);
+            if(s->data_page==1)pso_tree_icons(p,area,s->tree_nodes,data_images,7,&s->data_tree);
+            if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=data_images[i];pso_icon_grid(p,area,icons,textures,8,pso_responsive_columns(area.w,180,8,4),&s->data_grid);}
             if(s->data_page==3)pso_log_view(p,area,logs,13,&s->log_scroll);
             if(s->data_page==4){static const char *const sections[]={"Display","Audio","System"};pso_accordion(p,(SDL_Rect){area.x,area.y,area.w,174},sections,3,&s->accordion);if(s->accordion>=0)pso_text_wrapped(p,(SDL_Rect){area.x+16,area.y+190,area.w-32,180},sections[s->accordion],30,4);}
             inspector(p,"DATA PREVIEW");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Select rows with left/right and Enter. Mouse and wheel also work. Tree branches expand on activation.",26,5);

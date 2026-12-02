@@ -25,24 +25,28 @@ static bool list_input(Pso *p,SDL_Rect r,PsoList *s,int count,int visible,int co
  keep_visible(s,count,visible);if(cols>1){int first_row=s->first/cols,selected_row=s->selected/cols,visible_rows=visible/cols;if(selected_row>=first_row+visible_rows)first_row=selected_row-visible_rows+1;s->first=first_row*cols;}return activate;
 }
 static void line(Pso *p,int x,int y,int x2,int y2,SDL_Color c){pso_color(p,c);SDL_RenderDrawLine(p->r,x+p->dx,y,x2+p->dx,y2);}
-static void cell(Pso *p,SDL_Rect r,const char *label,bool selected){if(selected)pso_fill(p,r,p->theme.inner);pso_text_ellipsis(p,(SDL_Rect){r.x+8,r.y,r.w-16,r.h},label?label:"",PSO_TEXT_LEFT);}
-bool pso_table(Pso *p,SDL_Rect r,const char *const *headers,int columns,const char *const *cells,int rows,PsoList *s){
+static void cell(Pso *p,SDL_Rect r,const char *label,SDL_Texture *image,bool selected){if(selected)pso_fill(p,r,p->theme.inner);int icon=image?(r.h<28?r.h-8:20):0;if(icon>0)pso_image(p,(SDL_Rect){r.x+8,r.y+(r.h-icon)/2,icon,icon},image);pso_text_ellipsis(p,(SDL_Rect){r.x+8+icon,r.y,r.w-16-icon,r.h},label?label:"",PSO_TEXT_LEFT);}
+static bool table_impl(Pso *p,SDL_Rect r,const char *const *headers,int columns,const char *const *cells,SDL_Texture *const *images,int rows,PsoList *s){
  if(!p||!headers||!cells||!s||columns<1||columns>32||rows<1||r.w/columns<30||r.h<80)return false;
  int rh=TTF_FontHeight(p->font)+12;if(rh<24)rh=24;int visible=(r.h-rh)/rh;if(visible<1)return false;if(visible>rows)visible=rows;
  bool activate=list_input(p,r,s,rows,visible,1,rh,rh);pso_panel(p,r,NULL);
- for(int c=0;c<columns;c++){int x=r.x+c*r.w/columns,w=(c+1)*r.w/columns-c*r.w/columns;cell(p,(SDL_Rect){x,r.y,w,rh},headers[c],true);for(int i=0;i<visible;i++){int j=s->first+i;cell(p,(SDL_Rect){x,r.y+(i+1)*rh,w,rh},cells[(size_t)j*columns+c],j==s->selected);}}
+ for(int c=0;c<columns;c++){int x=r.x+c*r.w/columns,w=(c+1)*r.w/columns-c*r.w/columns;cell(p,(SDL_Rect){x,r.y,w,rh},headers[c],NULL,true);for(int i=0;i<visible;i++){int j=s->first+i;cell(p,(SDL_Rect){x,r.y+(i+1)*rh,w,rh},cells[(size_t)j*columns+c],c==0&&images?images[j]:NULL,j==s->selected);}}
  return activate;
 }
-bool pso_tree(Pso *p,SDL_Rect r,PsoTreeNode *nodes,int count,PsoList *s){
+bool pso_table(Pso *p,SDL_Rect r,const char *const *headers,int columns,const char *const *cells,int rows,PsoList *s){return table_impl(p,r,headers,columns,cells,NULL,rows,s);}
+bool pso_table_icons(Pso *p,SDL_Rect r,const char *const *headers,int columns,const char *const *cells,SDL_Texture *const *images,int rows,PsoList *s){return table_impl(p,r,headers,columns,cells,images,rows,s);}
+static bool tree_impl(Pso *p,SDL_Rect r,PsoTreeNode *nodes,SDL_Texture *const *images,int count,PsoList *s){
  if(!p||!nodes||!s||count<1||count>4096||r.h<80||r.w<120)return false;
  int *indices=malloc((size_t)count*sizeof *indices);if(!indices)return false;int n=0,hidden=-1;
  for(int i=0;i<count;i++){int d=nodes[i].depth;if(hidden>=0&&d>hidden)continue;hidden=-1;indices[n++]=i;if(nodes[i].branch&&!nodes[i].expanded)hidden=d;}
  int rh=TTF_FontHeight(p->font)+12;if(rh<24)rh=24;int visible=r.h/rh;if(visible>n)visible=n;if(visible<1){free(indices);return false;}
  bool activate=list_input(p,r,s,n,visible,1,rh,0);pso_panel(p,r,NULL);
- for(int i=0;i<visible;i++){int j=s->first+i;PsoTreeNode *node=&nodes[indices[j]];int indent=clampi(node->depth,0,12)*18;SDL_Rect row={r.x,r.y+i*rh,r.w,rh};if(j==s->selected)pso_fill(p,row,p->theme.inner);char prefix[4]="  ";if(node->branch)strcpy(prefix,node->expanded?"- ":"+ ");pso_text(p,row.x+8+indent,row.y+4,prefix);pso_text_ellipsis(p,(SDL_Rect){row.x+36+indent,row.y,row.w-44-indent,rh},node->label,PSO_TEXT_LEFT);}
+ for(int i=0;i<visible;i++){int j=s->first+i;PsoTreeNode *node=&nodes[indices[j]];int indent=clampi(node->depth,0,12)*18;SDL_Rect row={r.x,r.y+i*rh,r.w,rh};if(j==s->selected)pso_fill(p,row,p->theme.inner);char prefix[4]="  ";if(node->branch)strcpy(prefix,node->expanded?"- ":"+ ");pso_text(p,row.x+8+indent,row.y+4,prefix);int icon=images&&images[indices[j]]?(rh-8<20?rh-8:20):0;if(icon>0)pso_image(p,(SDL_Rect){row.x+32+indent,row.y+(rh-icon)/2,icon,icon},images[indices[j]]);pso_text_ellipsis(p,(SDL_Rect){row.x+36+indent+icon,row.y,row.w-44-indent-icon,rh},node->label,PSO_TEXT_LEFT);}
  if(activate&&nodes[indices[s->selected]].branch)nodes[indices[s->selected]].expanded=!nodes[indices[s->selected]].expanded;
  free(indices);return activate;
 }
+bool pso_tree(Pso *p,SDL_Rect r,PsoTreeNode *nodes,int count,PsoList *s){return tree_impl(p,r,nodes,NULL,count,s);}
+bool pso_tree_icons(Pso *p,SDL_Rect r,PsoTreeNode *nodes,SDL_Texture *const *images,int count,PsoList *s){return tree_impl(p,r,nodes,images,count,s);}
 bool pso_icon_grid(Pso *p,SDL_Rect r,const char *const *labels,SDL_Texture *const *images,int count,int columns,PsoList *s){
  if(!p||!labels||!s||count<1||columns<1||columns>16||r.w/columns<48||r.h<80)return false;int cw=r.w/columns,rh=cw;if(rh>r.h)rh=r.h;int rows=r.h/rh,visible=rows*columns;
  bool activate=list_input(p,r,s,count,visible,columns,rh,0);pso_panel(p,r,NULL);
