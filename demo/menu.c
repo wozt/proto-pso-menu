@@ -593,6 +593,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                     if(pso_button(p,row(&layout),"Stop shell"))pso_terminal_stop(s->terminal);
                     if(pso_button(p,row(&layout),"Open virtual keyboard"))
                         pso_virtual_keyboard_session_begin(p,&s->terminal_session,&s->terminal_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+                    if(pso_button(p,row(&layout),"Scrollback up"))pso_terminal_scrollback_scroll(s->terminal,4);
+                    if(pso_button(p,row(&layout),"Scrollback down"))pso_terminal_scrollback_scroll(s->terminal,-4);
                     pso_panel(p,(SDL_Rect){800,560,344,268},"REMOTE KEYS");
 #define TERMINAL_KEY(x, y, w, label, key) do { if(pso_button(p,(SDL_Rect){(x),(y),(w),40},(label)))pso_terminal_special(s->terminal,(key)); } while(0)
                     TERMINAL_KEY(814,600,96,"Ctrl+C",PSO_TERMINAL_CTRL_C);

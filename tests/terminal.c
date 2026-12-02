@@ -24,6 +24,14 @@ int main(void)
     char screen[1024];
     assert(pso_terminal_text(terminal, screen, sizeof screen) > 0);
     assert(strstr(screen, "pso-terminal-ready"));
+    const char *scroll_command = "for n in $(seq 1 24); do echo pso-scrollback-$n; done\r";
+    assert(pso_terminal_write(terminal, scroll_command, strlen(scroll_command)));
+    for (int i = 0; i < 30; ++i) { pso_terminal_poll(terminal);SDL_Delay(10); }
+    assert(pso_terminal_scrollback_lines(terminal) > 0);
+    pso_terminal_scrollback_scroll(terminal, 4);
+    assert(pso_terminal_scrollback_offset(terminal) > 0);
+    pso_terminal_scrollback_scroll(terminal, -1000);
+    assert(pso_terminal_scrollback_offset(terminal) == 0);
     assert(pso_terminal_write(terminal, "sleep 10\r", 9));
     pso_terminal_poll(terminal);SDL_Delay(10);
     assert(pso_terminal_special(terminal, PSO_TERMINAL_CTRL_C));

@@ -85,7 +85,8 @@ completion.
 - [x] Information/warning/error/input/progress dialogs, context menu, toasts.
 - [x] File browser, file picker and directory picker.
 - [x] Optional libvterm-backed Linux PTY terminal with explicit shell launch,
-  nonblocking I/O, resize, cleanup and lifecycle regression test.
+  nonblocking I/O, resize, bounded scrollback, cleanup and lifecycle regression
+  test.
 
 ## Configuration and gallery
 

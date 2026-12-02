@@ -100,7 +100,10 @@ input source for controller and remote users; confirmed text is written to the
 PTY followed by Enter. `pso_terminal_special` maps controller-facing controls
 to Ctrl+C, Ctrl+D, Tab, Escape, Backspace, Enter and cursor-arrow sequences.
 `pso_terminal_text` copies the visible emulated screen for diagnostics or
-headless verification; it does not expose process memory or scrollback.
+headless verification. `pso_terminal_scrollback_lines` reports retained lines;
+use `pso_terminal_scrollback_scroll` with a positive delta to inspect older
+output and a negative delta to return toward the live screen. The draw routine
+renders that retained history while scrolled, without exposing process memory.
 
 ### Cyber Background
 
