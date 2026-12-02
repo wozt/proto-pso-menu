@@ -4,6 +4,15 @@ PSO Menu is a lightweight C11 SDL2/SDL2_ttf immediate-mode UI library inspired
 by Phantasy Star Online Blue Burst. The host owns the window, renderer, event
 loop, scene and final present; the library draws UI into the host renderer.
 
+## License
+
+Original project code and the bundled demo icon are licensed under
+[GPL-3.0-only](LICENSE). The existing Dogway/SoltanGris shader files retain
+their GPL-2.0-or-later notices and are distributable under GPLv3. System
+dependencies are not bundled. No original PSO asset is distributed; a host may
+optionally supply one through `PSO_GLYPH_ATLAS`. See
+[third-party notices](THIRD_PARTY_NOTICES.md).
+
 The canonical factory appearance is [Sweet Spot](SWEETSPOT.md), loaded from
 `presets/sweetspot.conf`. The existing Dogway and Cool Retro FX implementation
 is intentionally preserved; this release adds library foundations rather than
@@ -94,3 +103,5 @@ V1–V10 SDK profiles and are omitted from Cyber captures.
 `pso-benchmark` creates a hidden window and includes `SDL_RenderPresent` in
 each sample. Its `--vsync on|off` and `--repetitions` options report CPU
 submission, presentation, mean/median/P95/P99 frame time and measured FPS.
+See [BENCHMARKS.md](BENCHMARKS.md) for recorded results, renderer identity and
+reproduction commands.

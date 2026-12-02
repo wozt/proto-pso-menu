@@ -1,0 +1,60 @@
+# Benchmark results
+
+## Scope and environment
+
+Presented-frame results below were collected from commit `4ba48e9` on
+2026-12-02. Host: Debian GNU/Linux 13, AMD Ryzen 7 5700G (16 logical CPUs),
+78 GiB RAM, SDL 2.32.4 and Mesa 25.0.7. The accelerated Xvfb renderer reports
+`Mesa llvmpipe (LLVM 19.1.7, 256 bits)`: it is a CPU rasterizer, **not** the
+owner PC's Radeon RX 6600. No hardware RX 6600 context was available here.
+
+Each result has a 30-frame warm-up, then 30 frames × 2 repetitions at 480p,
+720p, 1080p and 1440p. `pso-benchmark` creates a hidden window and calls
+`SDL_RenderPresent` per sample. CPU submission and presentation are measured
+separately with `SDL_GetPerformanceCounter`; SDL exposes no portable GPU timer,
+so GPU time is `not measured`.
+
+## Presented results
+
+| Mode | Resolution | CPU ms | Present ms | Mean ms | Median / P95 / P99 ms | FPS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Software Cyber, VSync off | 480p | 0.430 | 4.003 | 4.433 | 4.404 / 4.592 / 4.799 | 225.60 |
+| Software Cyber, VSync off | 720p | 0.498 | 8.866 | 9.364 | 9.334 / 9.642 / 9.684 | 106.79 |
+| Software Cyber, VSync off | 1080p | 0.566 | 18.879 | 19.446 | 19.268 / 20.182 / 20.955 | 51.43 |
+| Software Cyber, VSync off | 1440p | 1.065 | 32.677 | 33.741 | 33.711 / 34.407 / 34.672 | 29.64 |
+| Software UI + Legacy CRT, VSync off | 1080p | 0.782 | 20.419 | 21.201 | 21.190 / 21.680 / 21.753 | 47.17 |
+| llvmpipe UI, VSync off | 1080p | 0.912 | 7.474 | 8.385 | 8.310 / 9.216 / 9.447 | 119.25 |
+| llvmpipe UI + Legacy CRT, VSync on | 1080p | 0.944 | 14.789 | 15.733 | 16.092 / 16.521 / 16.731 | 63.56 |
+
+Cyber's draw/cache counters in every measured row were 1,956 draw calls,
+652 glyph draws, 366,500 cached bytes and one geometry build after warm-up.
+
+## Historical submission-only results
+
+The pre-0960 figures in `docs/PATCH_0957.md` used a software surface without
+`SDL_RenderPresent`. They remain useful only for CPU submission comparisons;
+they are not displayed FPS and must not be compared directly with this table.
+
+## GLES and overlay
+
+Original GLES2, Tunable, Retro FX and transparent-overlay paths pass their
+Mesa smoke/pixel regressions. They are not assigned GPU performance figures in
+this report because the available accelerated context is llvmpipe. Run these
+commands on the owner PC after confirming the RX 6600 renderer:
+
+```sh
+glxinfo -B
+xvfb-run -a ./build/pso-gles-overlay-example --smoke
+./build/pso-demo --backend gles --resolution 1080p
+```
+
+For SDL paths, reproduce with:
+
+```sh
+SDL_VIDEODRIVER=dummy ./build/pso-benchmark --frames 240 --repetitions 3 --backend software --mode cyber --crt off --vsync off
+xvfb-run -a ./build/pso-benchmark --frames 240 --repetitions 3 --backend accelerated --mode ui --crt legacy --vsync on
+```
+
+Use the demo's **Frame rate limit → Unlimited** for interactive maximum-rate
+checks. Do not compare different renderers, VSync settings or GPU drivers as
+optimisation gains.

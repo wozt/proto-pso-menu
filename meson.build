@@ -1,4 +1,4 @@
-project('proto-pso-menu','c',version:'1.0.0-rc1',default_options:['c_std=c11','warning_level=2'])
+project('proto-pso-menu','c',version:'1.0.0-rc1',license:'GPL-3.0-only',default_options:['c_std=c11','warning_level=2'])
 gles_option=get_option('gles')
 sdl=dependency('sdl2')
 ttf=dependency('SDL2_ttf')

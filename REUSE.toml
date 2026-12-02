@@ -1,0 +1,15 @@
+version = 1
+
+[[annotations]]
+path = ["src/**", "include/**", "demo/**", "examples/**", "tests/**", "tools/**", "meson.build", "meson_options.txt", "cross/**", "presets/**", "docs/**", "README.md", "ROADMAP.md", "CHANGELOG.md", "BENCHMARKS.md"]
+SPDX-FileCopyrightText = "2026 wozt"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "assets/pso-demo-icon.png"
+SPDX-FileCopyrightText = "2026 wozt"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "shaders/**"
+SPDX-License-Identifier = "GPL-2.0-or-later"

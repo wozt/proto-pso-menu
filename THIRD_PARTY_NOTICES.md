@@ -1,4 +1,9 @@
-# Third-party notices and release gate
+# Third-party notices
+
+Original project code and `assets/pso-demo-icon.png` are GPL-3.0-only; see
+`LICENSE` and `REUSE.toml`. This licence choice is compatible with inclusion of
+the shader sources below because their notice permits GPL-2.0-or-later, hence
+GPLv3. This is a source-distribution compatibility statement, not legal advice.
 
 The original and tunable `zfast_crt_geo` shader sources retain their embedded
 copyright notices for Greg Hogan (SoltanGris42) and Jose Linares (Dogway), and
@@ -11,8 +16,3 @@ of the copies they package.
 The project does not install or redistribute a verified original PSO glyph
 atlas. `PSO_GLYPH_ATLAS` is an optional host-local path. The demonstration
 fallback glyph source is not represented as an original game asset.
-
-There is currently no project-wide distribution license in this repository.
-That decision, including the relationship between the library and the GPL
-shader assets, is a mandatory release gate for 1.0. This document records the
-status; it is not legal advice.

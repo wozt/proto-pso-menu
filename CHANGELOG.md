@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc1 — release candidate preparation
 
+- Licensed original project code and the bundled demo icon under GPL-3.0-only;
+  retained third-party GPL-2.0-or-later shader notices unchanged.
+
 - Added transparent GLES2 UI-only CRT composition with pixel-preservation
   regression coverage and a standalone host example.
 - Added nested modal input capture with parent focus restoration.
