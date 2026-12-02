@@ -50,7 +50,9 @@ work and commands that were actually run; it is not a release claim.
 - [x] Demo-only frame pacing persists 30/60/120, Unlimited or VSync settings.
   It has no cumulative timing debt; unavailable VSync reports and uses a
   60 FPS software fallback. Target-selection regression coverage is included.
-- [ ] Project-wide licence decision and manual release-candidate validation.
+- [x] GPL-3.0-only licence applied to original code and bundled demo icon;
+  retained GPL-2.0-or-later shader notices remain unchanged.
+- [ ] Manual release-candidate validation on a real PC GPU and owner review.
 
 ### Build commands actually run
 

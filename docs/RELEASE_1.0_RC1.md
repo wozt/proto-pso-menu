@@ -5,13 +5,14 @@ use ABI major 1. This is not a published distribution release.
 
 Before tagging or publishing, the project owner must:
 
-1. Select and add a project-wide licence compatible with preserved third-party
-   notices, including the GPL-2.0-or-later shader sources.
-2. Confirm that no original PSO atlas is included without verifiable permission.
-3. Run the PC manual checklist in `FINALIZATION_STATUS.md` and inspect the
+1. Confirm that no original PSO atlas is included without verifiable permission.
+2. Run the PC manual checklist in `FINALIZATION_STATUS.md` and inspect the
    packaged install on the intended distribution targets.
-4. Review the GitHub Actions workflow for the candidate revision and attach
+3. Review the GitHub Actions workflow for the candidate revision and attach
    the produced artifacts to a release only after the preceding decisions.
+
+The original project is now GPL-3.0-only; retained GPL-2.0-or-later shader
+sources are compatible with GPLv3. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 Manual PC confirmation should also switch each Frame rate limit mode, verify
 that the top-right counter reports measured rather than target FPS, and confirm
