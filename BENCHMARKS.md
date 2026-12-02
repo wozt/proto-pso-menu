@@ -29,6 +29,24 @@ so GPU time is `not measured`.
 Cyber's draw/cache counters in every measured row were 1,956 draw calls,
 652 glyph draws, 366,500 cached bytes and one geometry build after warm-up.
 
+## 0969 UI Scale smoke benchmark
+
+The following single-run Software UI measurements were collected on 2026-12-02
+from commit `6fbceaf`, at 1080p with 60 measured frames after the built-in
+30-frame warm-up, VSync off, no CRT and the same local reference glyph atlas.
+They are full demo-loop timings, not an isolated GPU measurement.
+
+| UI Scale | CPU ms | Present ms | Mean ms | Median / P95 / P99 ms | FPS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 50% | 1.185 | 4.509 | 5.694 | 5.518 / 7.219 / 7.285 | 175.61 |
+| 100% | 1.813 | 9.043 | 10.856 | 10.804 / 11.403 / 11.519 | 92.11 |
+| 150% | 2.689 | 9.395 | 12.084 | 12.038 / 12.563 / 12.774 | 82.76 |
+| 200% | 3.393 | 12.011 | 15.404 | 15.334 / 15.910 / 16.321 | 64.92 |
+
+The new runner accepts `--ui-scale 50|100|150|200` for a reproducible full
+matrix. Its accelerated and overlay rows are marked not applicable to UI Scale
+unless their host draws this UI context.
+
 ## Historical submission-only results
 
 The pre-0960 figures in `docs/PATCH_0957.md` used a software surface without
@@ -69,6 +87,7 @@ Run it from the real graphical session, not Xvfb, when measuring the RX 6600.
 ```sh
 meson compile -C build
 python3 tools/benchmark_pc.py --build-dir build --resolution 1080p --frames 120 --repetitions 3
+python3 tools/benchmark_pc.py --build-dir build --resolution 1080p --ui-scale 200 --frames 120 --repetitions 3
 python3 tools/benchmark_pc.py --build-dir build --resolution all --vsync both --frames 120 --repetitions 3
 ```
 
