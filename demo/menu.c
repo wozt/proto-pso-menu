@@ -318,10 +318,12 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             static const char *const actions[]={"Up","Down","Left","Right","Accept","Back"};
             pso_choice(p,row(&layout),"Action",actions,6,&s->binding_action);
             if(pso_button(p,row(&layout),s->binding_capture?"Press a key (F4 cancels)":"Capture key")&&s->input_adapter)s->binding_capture=true;
-            if(pso_button(p,row(&layout),"Reset bindings")&&s->input_adapter){pso_input_init(s->input_adapter,NULL);s->binding_capture=false;s->binding_status="Defaults restored";}
+            if(pso_button(p,row(&layout),s->binding_capture_controller?"Press a controller button":"Capture controller")&&s->input_adapter)s->binding_capture_controller=true;
+            if(pso_button(p,row(&layout),"Reset bindings")&&s->input_adapter){pso_input_init(s->input_adapter,NULL);s->binding_capture=s->binding_capture_controller=false;s->binding_status="Defaults restored";}
             RETURN();inspector(p,"CURRENT BINDING");
             if(s->input_adapter)pso_key_value(p,(SDL_Rect){1310,392,532,48},actions[s->binding_action],SDL_GetKeyName(pso_input_binding(&s->input_adapter->bindings,(PsoAction)s->binding_action)));
-            pso_text_ellipsis(p,(SDL_Rect){1310,454,532,48},s->binding_status?s->binding_status:"Session only",PSO_TEXT_LEFT);
+            if(s->input_adapter)pso_key_value(p,(SDL_Rect){1310,454,532,48},"Controller",SDL_GameControllerGetStringForButton(pso_input_controller_binding(&s->input_adapter->bindings,(PsoAction)s->binding_action)));
+            pso_text_ellipsis(p,(SDL_Rect){1310,516,532,48},s->binding_status?s->binding_status:"Use pso_input_bindings_save for persistence",PSO_TEXT_LEFT);
             break;
         }
         case APPEARANCE:

@@ -26,8 +26,10 @@ pso_end(ui);
 wheel and touch. Its bindings, repeat timing and stick threshold are configurable.
 Persist keyboard/remote-style bindings with `pso_input_bindings_save` and
 `pso_input_bindings_load`; both reject duplicate/invalid keys and saving uses a
-temporary file plus rename. SDL's conventional controller A/B/D-pad mapping is
-kept separate from that portable key-binding file.
+temporary file plus rename. The same V2 file persists six remappable SDL
+controller buttons; V1 keyboard-only files remain readable and receive the
+standard D-pad/A/B defaults. Use `pso_input_rebind_controller` and
+`pso_input_controller_binding` for the controller half.
 `pso_input_handle_event` reports controller add/remove so the host can safely
 open or close its controller. Hosts can still call `pso_action`, `pso_pointer`
 and `pso_wheel` directly for custom remotes.

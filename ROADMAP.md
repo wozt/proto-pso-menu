@@ -46,7 +46,9 @@ completion.
 - [x] Nested foreground modal capture with topmost-only input and exact focus
   restoration to each parent (`PsoModal`; advanced-widget regression test).
 - [ ] Clipped capture beyond standard scroll-view widgets.
-- [ ] Interactive remote binding editor and dynamic visibility tests.
+- [x] Keyboard/remote and controller-button remapping APIs, V2 atomic
+  persistence, V1 migration and demo capture controls (`PsoInput`; input test).
+- [ ] Dynamic visibility tests.
 
 ## Basic widgets
 

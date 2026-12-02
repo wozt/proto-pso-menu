@@ -12,21 +12,30 @@ static int action_for_key(const PsoInputBindings *b, SDL_Keycode key) {
     return -1;
 }
 void pso_input_defaults(PsoInputBindings *out) {
-    if (out) *out=(PsoInputBindings){SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT,SDLK_RETURN,SDLK_ESCAPE,350,80,12000};
+    if (out) *out=(PsoInputBindings){.up=SDLK_UP,.down=SDLK_DOWN,.left=SDLK_LEFT,.right=SDLK_RIGHT,.accept=SDLK_RETURN,.back=SDLK_ESCAPE,.controller={SDL_CONTROLLER_BUTTON_DPAD_UP,SDL_CONTROLLER_BUTTON_DPAD_DOWN,SDL_CONTROLLER_BUTTON_DPAD_LEFT,SDL_CONTROLLER_BUTTON_DPAD_RIGHT,SDL_CONTROLLER_BUTTON_A,SDL_CONTROLLER_BUTTON_B},.repeat_delay_ms=350,.repeat_interval_ms=80,.axis_threshold=12000};
+}
+static bool controller_bindings_valid(const PsoInputBindings *b){
+ if(!b)return false;
+ for(int i=0;i<6;i++){if(b->controller[i]>=SDL_CONTROLLER_BUTTON_MAX)return false;for(int j=i+1;j<6;j++)if(b->controller[i]==b->controller[j])return false;}
+ return true;
 }
 static bool bindings_valid(const PsoInputBindings *b){
     if(!b||b->up==SDLK_UNKNOWN||b->down==SDLK_UNKNOWN||b->left==SDLK_UNKNOWN||b->right==SDLK_UNKNOWN||b->accept==SDLK_UNKNOWN||b->back==SDLK_UNKNOWN)return false;
     SDL_Keycode keys[]={b->up,b->down,b->left,b->right,b->accept,b->back};
     for(size_t i=0;i<sizeof keys/sizeof keys[0];i++)for(size_t j=i+1;j<sizeof keys/sizeof keys[0];j++)if(keys[i]==keys[j])return false;
-    return b->repeat_delay_ms>0&&b->repeat_interval_ms>0&&b->axis_threshold>0;
+    return controller_bindings_valid(b)&&b->repeat_delay_ms>0&&b->repeat_interval_ms>0&&b->axis_threshold>0;
 }
 bool pso_input_bindings_load(const char *path,PsoInputBindings *out){
     if(!path||!out)return false;
     FILE *f=fopen(path,"r");
     if(!f)return false;
     char header[32]={0};PsoInputBindings b={0};
-    bool ok=fgets(header,sizeof header,f)&&!strcmp(header,"PSO_INPUT_BINDINGS_V1\n")&&
-        fscanf(f,"%d %d %d %d %d %d %u %u %hd",&b.up,&b.down,&b.left,&b.right,&b.accept,&b.back,&b.repeat_delay_ms,&b.repeat_interval_ms,&b.axis_threshold)==9&&fgetc(f)=='\n'&&fgetc(f)==EOF&&bindings_valid(&b);
+    bool v1=fgets(header,sizeof header,f)&&!strcmp(header,"PSO_INPUT_BINDINGS_V1\n");
+    bool v2=!v1&&!strcmp(header,"PSO_INPUT_BINDINGS_V2\n");
+    bool ok=(v1||v2)&&fscanf(f,"%d %d %d %d %d %d %u %u %hd",&b.up,&b.down,&b.left,&b.right,&b.accept,&b.back,&b.repeat_delay_ms,&b.repeat_interval_ms,&b.axis_threshold)==9;
+    if(ok&&v1){PsoInputBindings defaults; pso_input_defaults(&defaults);memcpy(b.controller,defaults.controller,sizeof b.controller);}
+    if(ok&&v2)ok=fscanf(f," %hhu %hhu %hhu %hhu %hhu %hhu",&b.controller[0],&b.controller[1],&b.controller[2],&b.controller[3],&b.controller[4],&b.controller[5])==6;
+    ok=ok&&fgetc(f)=='\n'&&fgetc(f)==EOF&&bindings_valid(&b);
     if(fclose(f)!=0)ok=false;
     if(ok)*out=b;
     return ok;
@@ -35,7 +44,7 @@ bool pso_input_bindings_save(const char *path,const PsoInputBindings *b){
     if(!path||!bindings_valid(b)||strlen(path)>4088)return false;
     char tmp[4096];snprintf(tmp,sizeof tmp,"%s.tmp",path);FILE *f=fopen(tmp,"w");
     if(!f)return false;
-    bool ok=fprintf(f,"PSO_INPUT_BINDINGS_V1\n%d %d %d %d %d %d %u %u %hd\n",b->up,b->down,b->left,b->right,b->accept,b->back,b->repeat_delay_ms,b->repeat_interval_ms,b->axis_threshold)>0;
+    bool ok=fprintf(f,"PSO_INPUT_BINDINGS_V2\n%d %d %d %d %d %d %u %u %hd %u %u %u %u %u %u\n",b->up,b->down,b->left,b->right,b->accept,b->back,b->repeat_delay_ms,b->repeat_interval_ms,b->axis_threshold,b->controller[0],b->controller[1],b->controller[2],b->controller[3],b->controller[4],b->controller[5])>0;
     if(fclose(f)!=0)ok=false;
     if(ok&&rename(tmp,path)==0)return true;
     remove(tmp);
@@ -44,10 +53,12 @@ bool pso_input_bindings_save(const char *path,const PsoInputBindings *b){
 void pso_input_init(PsoInput *input, const PsoInputBindings *bindings) {
     if (!input) return;
     memset(input,0,sizeof *input);
-    if (bindings) input->bindings=*bindings; else pso_input_defaults(&input->bindings);
+    if (bindings) {input->bindings=*bindings;if(!controller_bindings_valid(&input->bindings)){PsoInputBindings defaults;pso_input_defaults(&defaults);memcpy(input->bindings.controller,defaults.controller,sizeof defaults.controller);}} else pso_input_defaults(&input->bindings);
 }
-static int controller_action(Uint8 button) {
-    switch(button) { case SDL_CONTROLLER_BUTTON_DPAD_UP:return PSO_UP; case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return PSO_DOWN; case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return PSO_LEFT; case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return PSO_RIGHT; case SDL_CONTROLLER_BUTTON_A:return PSO_OK; case SDL_CONTROLLER_BUTTON_B:return PSO_BACK; default:return -1; }
+static int controller_action(const PsoInputBindings *bindings,Uint8 button) {
+    if(!bindings)return -1;
+    for(int action=0;action<6;action++)if(bindings->controller[action]==button)return action;
+    return -1;
 }
 static void set_held(PsoInput *input,Uint32 *source,int action,bool down)
 {
@@ -72,7 +83,7 @@ PsoInputEvent pso_input_handle_event(PsoInput *input, const SDL_Event *e, int x,
     if(!input||!e) return false;
     int action=-1; bool down=false;
     if(e->type==SDL_KEYDOWN||e->type==SDL_KEYUP) { action=action_for_key(&input->bindings,e->key.keysym.sym); down=e->type==SDL_KEYDOWN;if(action>=0)set_held(input,&input->keyboard_held,action,down); }
-    else if(e->type==SDL_CONTROLLERBUTTONDOWN||e->type==SDL_CONTROLLERBUTTONUP) { action=controller_action(e->cbutton.button); down=e->type==SDL_CONTROLLERBUTTONDOWN;if(action>=0)set_held(input,&input->controller_button_held,action,down); }
+    else if(e->type==SDL_CONTROLLERBUTTONDOWN||e->type==SDL_CONTROLLERBUTTONUP) { action=controller_action(&input->bindings,e->cbutton.button); down=e->type==SDL_CONTROLLERBUTTONDOWN;if(action>=0)set_held(input,&input->controller_button_held,action,down); }
     else if(e->type==SDL_CONTROLLERAXISMOTION){controller_axis(input,&e->caxis);return PSO_INPUT_HANDLED;}
     else if(e->type==SDL_CONTROLLERDEVICEADDED)return PSO_INPUT_CONTROLLER_ADDED;
     else if(e->type==SDL_CONTROLLERDEVICEREMOVED){input->controller_button_held=0;input->controller_axis_held=0;input->held=input->keyboard_held;return PSO_INPUT_CONTROLLER_REMOVED;}
@@ -99,8 +110,13 @@ static SDL_Keycode *binding_slot(PsoInputBindings *b,PsoAction a){
  switch(a){case PSO_UP:return &b->up;case PSO_DOWN:return &b->down;case PSO_LEFT:return &b->left;case PSO_RIGHT:return &b->right;case PSO_OK:return &b->accept;case PSO_BACK:return &b->back;default:return NULL;}
 }
 SDL_Keycode pso_input_binding(const PsoInputBindings *b,PsoAction a){if(!b)return SDLK_UNKNOWN;PsoInputBindings copy=*b;SDL_Keycode *slot=binding_slot(&copy,a);return slot?*slot:SDLK_UNKNOWN;}
+SDL_GameControllerButton pso_input_controller_binding(const PsoInputBindings *b,PsoAction a){return !b||a<PSO_UP||a>PSO_BACK?SDL_CONTROLLER_BUTTON_INVALID:(SDL_GameControllerButton)b->controller[a];}
 bool pso_input_rebind(PsoInput *input,PsoAction action,SDL_Keycode key){
  if(!input||key==SDLK_UNKNOWN)return false;
  PsoInputBindings b=input->bindings;SDL_Keycode *slot=binding_slot(&b,action);if(!slot)return false;
  int old=action_for_key(&b,key);if(old>=0&&old!=(int)action)return false;*slot=key;pso_input_init(input,&b);return true;
+}
+bool pso_input_rebind_controller(PsoInput *input,PsoAction action,SDL_GameControllerButton button){
+ if(!input||action<PSO_UP||action>PSO_BACK||button<0||button>=SDL_CONTROLLER_BUTTON_MAX)return false;
+ PsoInputBindings b=input->bindings;for(int i=0;i<6;i++)if(i!=(int)action&&b.controller[i]==button)return false;b.controller[action]=(Uint8)button;pso_input_init(input,&b);return true;
 }

@@ -11,6 +11,7 @@ extern "C" {
 
 typedef struct {
     SDL_Keycode up, down, left, right, accept, back;
+    Uint8 controller[6];
     Uint32 repeat_delay_ms, repeat_interval_ms;
     Sint16 axis_threshold;
 } PsoInputBindings;
@@ -30,13 +31,15 @@ typedef struct {
 } PsoInput;
 
 void pso_input_defaults(PsoInputBindings *out);
-/* Validated, atomic persistence for keyboard/remote-style key bindings.
- * Controller buttons retain SDL's standard A/B/D-pad mapping. */
+/* Validated, atomic persistence for keyboard/remote-style and controller
+ * bindings. V1 keyboard-only files load with standard controller defaults. */
 bool pso_input_bindings_load(const char *path,PsoInputBindings *out);
 bool pso_input_bindings_save(const char *path,const PsoInputBindings *bindings);
 SDL_Keycode pso_input_binding(const PsoInputBindings *bindings,PsoAction action);
+SDL_GameControllerButton pso_input_controller_binding(const PsoInputBindings *bindings,PsoAction action);
 /* Reject duplicate/unknown keys; clears held state on successful remap. */
 bool pso_input_rebind(PsoInput *input,PsoAction action,SDL_Keycode key);
+bool pso_input_rebind_controller(PsoInput *input,PsoAction action,SDL_GameControllerButton button);
 void pso_input_init(PsoInput *input, const PsoInputBindings *bindings);
 /* Like pso_input_event, but retains controller hotplug information for hosts
  * that own SDL_GameController open/close operations. */

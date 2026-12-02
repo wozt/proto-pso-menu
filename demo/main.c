@@ -406,6 +406,10 @@ int main(int argc, char **argv)
                 else s.binding_status=pso_input_rebind(&input,(PsoAction)s.binding_action,key)?"Binding updated":"Key already assigned or invalid";
                 s.binding_capture=false;PsoInputBindings bindings=input.bindings;pso_input_init(&input,&bindings);
             }
+            else if(s.visible&&s.binding_capture_controller&&e.type==SDL_CONTROLLERBUTTONDOWN){
+                s.binding_status=pso_input_rebind_controller(&input,(PsoAction)s.binding_action,(SDL_GameControllerButton)e.cbutton.button)?"Controller binding updated":"Button already assigned or invalid";
+                s.binding_capture_controller=false;
+            }
             else if (s.visible && demo_menu_text_event(&s,&e)) {
                 /* Text fields consume committed text, IME composition and
                  * conventional editing keys before they reach navigation. */
