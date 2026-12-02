@@ -1,0 +1,34 @@
+#include "pso_cyber.h"
+#include <SDL_ttf.h>
+#include <assert.h>
+
+int main(void){
+    assert(SDL_Init(SDL_INIT_VIDEO)==0);
+    assert(TTF_Init()==0);
+    SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
+    assert(surface);
+    SDL_Renderer *renderer=SDL_CreateSoftwareRenderer(surface);
+    assert(renderer);
+    SDL_RenderSetLogicalSize(renderer,1920,1080);
+    PsoCyber *cyber=pso_cyber_create(renderer,"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+    assert(cyber);
+    PsoCyberSettings settings=pso_cyber_defaults();
+    pso_cyber_configure(cyber,&settings);
+    assert(pso_cyber_render(cyber,0.0));
+    PsoCyberStats first={0},second={0};
+    pso_cyber_stats(cyber,&first);
+    assert(first.geometry_rebuilds==1&&first.glyphs>0&&first.grid_points>0&&first.cache_bytes>0);
+    settings.grid_intensity=20;
+    pso_cyber_configure(cyber,&settings);
+    assert(pso_cyber_render(cyber,.1));
+    pso_cyber_stats(cyber,&second);
+    assert(second.geometry_rebuilds==first.geometry_rebuilds);
+    settings.curvature=-140;
+    pso_cyber_configure(cyber,&settings);
+    assert(pso_cyber_render(cyber,.2));
+    pso_cyber_stats(cyber,&second);
+    assert(second.geometry_rebuilds==first.geometry_rebuilds+1);
+    pso_cyber_destroy(cyber);
+    SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);TTF_Quit();SDL_Quit();
+    return 0;
+}

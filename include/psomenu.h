@@ -187,4 +187,5 @@ int pso_confirm(Pso *p, SDL_Rect r, const char *title, const char *message);
 #include "pso_extra.h"
 #include "pso_image.h"
 #include "pso_terminal.h"
+#include "pso_cyber.h"
 #endif

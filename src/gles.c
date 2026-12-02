@@ -4,11 +4,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; int w,h; bool rendered;
+typedef struct {
+ GLuint program; GLint texture,output_size,texture_size,input_size,mvp,scan,mask,frame_direction,frame_count,vertex,texcoord;
+ GLint warp_x,warp_y,vignette,corner,gamma,sharpness,phosphor,compensation,flicker,time,virtual_lines,cross_strength,cross_frequency,cross_softness;
+} PsoGlesLocations;
+struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,tex,vbo,tuned; PsoGlesLocations shader_locations,copy_locations,tuned_locations; int w,h; bool rendered;
  PsoRetroFx fx; GLuint fx_fbo,fx_tex[5],fx_blur,fx_history,fx_final;
  int fx_w,fx_h,fx_div,fx_ping,fx_jitter_sign; bool fx_history_valid,fx_failed;
  uint32_t fx_last,fx_rng,fx_next_jitter,fx_jitter_until;
 };
+static PsoGlesLocations locations(GLuint program){
+ PsoGlesLocations l={.program=program};
+ if(!program)return l;
+ l.texture=glGetUniformLocation(program,"Texture");l.output_size=glGetUniformLocation(program,"OutputSize");l.texture_size=glGetUniformLocation(program,"TextureSize");l.input_size=glGetUniformLocation(program,"InputSize");l.mvp=glGetUniformLocation(program,"MVPMatrix");l.scan=glGetUniformLocation(program,"SCANLINE_WEIGHT");l.mask=glGetUniformLocation(program,"MASK_DARK");l.frame_direction=glGetUniformLocation(program,"FrameDirection");l.frame_count=glGetUniformLocation(program,"FrameCount");l.vertex=glGetAttribLocation(program,"VertexCoord");l.texcoord=glGetAttribLocation(program,"TexCoord");
+ l.warp_x=glGetUniformLocation(program,"WarpX");l.warp_y=glGetUniformLocation(program,"WarpY");l.vignette=glGetUniformLocation(program,"Vignette");l.corner=glGetUniformLocation(program,"Corner");l.gamma=glGetUniformLocation(program,"Gamma");l.sharpness=glGetUniformLocation(program,"Sharpness");l.phosphor=glGetUniformLocation(program,"Phosphor");l.compensation=glGetUniformLocation(program,"Compensation");l.flicker=glGetUniformLocation(program,"Flicker");l.time=glGetUniformLocation(program,"Time");l.virtual_lines=glGetUniformLocation(program,"VirtualLines");l.cross_strength=glGetUniformLocation(program,"CrossStrength");l.cross_frequency=glGetUniformLocation(program,"CrossFrequency");l.cross_softness=glGetUniformLocation(program,"CrossSoftness");return l;
+}
 static void retro_release(PsoGles *g);
 static void copy_string(char *out,size_t size,const GLubyte *value){if(!out||!size)return;if(!value){out[0]=0;return;}snprintf(out,size,"%s",(const char *)value);}
 bool pso_gles_diagnostics(PsoGles *g,PsoGlesDiagnostics *out){
@@ -44,7 +54,8 @@ void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->
 PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
  char *src=read_source(path);if(!src){fprintf(stderr,"Cannot read shader: %s\n",path);goto fail;}g->shader=program(src);free(src);g->copy=program(copy_src);if(!g->shader||!g->copy)goto fail;
- if(glGetUniformLocation(g->shader,"MVPMatrix")<0||glGetUniformLocation(g->shader,"SCANLINE_WEIGHT")<0||glGetUniformLocation(g->shader,"MASK_DARK")<0){fprintf(stderr,"Dogway shader missing required uniforms\n");goto fail;}
+ g->shader_locations=locations(g->shader);g->copy_locations=locations(g->copy);
+ if(g->shader_locations.mvp<0||g->shader_locations.scan<0||g->shader_locations.mask<0){fprintf(stderr,"Dogway shader missing required uniforms\n");goto fail;}
  fprintf(stderr,"[CRT] Compiled and linked: %s\n",path);
  static const GLfloat verts[]={-1,1,0,0,-1,-1,0,1,1,1,1,0,1,-1,1,1};
  glGenBuffers(1,&g->vbo);glBindBuffer(GL_ARRAY_BUFFER,g->vbo);glBufferData(GL_ARRAY_BUFFER,sizeof verts,verts,GL_STATIC_DRAW);
@@ -52,6 +63,10 @@ PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  SDL_GL_SetSwapInterval(1);fprintf(stderr,"GLES CRT active: %s\n",(const char*)glGetString(GL_VERSION));return g;
  fail:pso_gles_destroy(g);return NULL;
 }
+static void loc_f1(GLint location,float v){if(location>=0)glUniform1f(location,v);}
+static void loc_f2(GLint location,float x,float y){if(location>=0)glUniform2f(location,x,y);}
+/* Retro FX owns several optional programs; retain its name-based helpers until
+ * those program interfaces are consolidated. The main presenter is cached. */
 static void f1(GLuint p,const char *n,float v){glUniform1f(glGetUniformLocation(p,n),v);}
 static void f2(GLuint p,const char *n,float x,float y){glUniform2f(glGetUniformLocation(p,n),x,y);}
 #include "retro_fx.inc.c"
@@ -67,7 +82,7 @@ static PsoGlesTuning normalized(PsoGlesTuning q){
  q.cross_strength=bounded(q.cross_strength,0,1,1);q.cross_frequency=bounded(q.cross_frequency,.25f,2,1);
  q.cross_softness=bounded(q.cross_softness,0,1,0);return q;
 }
-static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,float scan,float mask,const PsoGlesTuning *tuning){
+static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,const PsoGlesLocations *l,float scan,float mask,const PsoGlesTuning *tuning){
  if(!g||!s||s->w!=g->w||s->h!=g->h||s->pitch!=g->w*4||s->format->format!=SDL_PIXELFORMAT_RGBA32)return false;
  if(SDL_GL_MakeCurrent(g->window,g->ctx))return false;
  int x,y,w,h;view(g,&x,&y,&w,&h);if(w<=0||h<=0)return true;
@@ -76,24 +91,24 @@ static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,float scan,float 
  if(SDL_MUSTLOCK(s)&&SDL_LockSurface(s))return false;
  glTexSubImage2D(GL_TEXTURE_2D,0,0,0,g->w,g->h,GL_RGBA,GL_UNSIGNED_BYTE,s->pixels);
  if(SDL_MUSTLOCK(s))SDL_UnlockSurface(s);
- glUseProgram(p);glUniform1i(glGetUniformLocation(p,"Texture"),0);
- f2(p,"OutputSize",w,h);f2(p,"TextureSize",g->w,g->h);f2(p,"InputSize",g->w,g->h);f1(p,"SCANLINE_WEIGHT",scan);f1(p,"MASK_DARK",mask);
+ glUseProgram(p);if(l->texture>=0)glUniform1i(l->texture,0);
+ loc_f2(l->output_size,w,h);loc_f2(l->texture_size,g->w,g->h);loc_f2(l->input_size,g->w,g->h);loc_f1(l->scan,scan);loc_f1(l->mask,mask);
  /* The original/copy path passes NULL and executes no additional GL calls. */
  if(tuning){
   PsoGlesTuning q=normalized(*tuning);
-  f1(p,"WarpX",q.warp_x);f1(p,"WarpY",q.warp_y);f1(p,"Vignette",q.vignette);f1(p,"Corner",q.corner);
-  f1(p,"Gamma",q.gamma);f1(p,"Sharpness",q.sharpness);f1(p,"Phosphor",q.phosphor);
-  f1(p,"Compensation",q.compensation);f1(p,"Flicker",q.flicker);f1(p,"Time",SDL_GetTicks()/1000.f);
-  f1(p,"VirtualLines",q.virtual_lines);f1(p,"CrossStrength",q.cross_strength);
-  f1(p,"CrossFrequency",q.cross_frequency);f1(p,"CrossSoftness",q.cross_softness);
+  loc_f1(l->warp_x,q.warp_x);loc_f1(l->warp_y,q.warp_y);loc_f1(l->vignette,q.vignette);loc_f1(l->corner,q.corner);
+  loc_f1(l->gamma,q.gamma);loc_f1(l->sharpness,q.sharpness);loc_f1(l->phosphor,q.phosphor);
+  loc_f1(l->compensation,q.compensation);loc_f1(l->flicker,q.flicker);loc_f1(l->time,SDL_GetTicks()/1000.f);
+  loc_f1(l->virtual_lines,q.virtual_lines);loc_f1(l->cross_strength,q.cross_strength);
+  loc_f1(l->cross_frequency,q.cross_frequency);loc_f1(l->cross_softness,q.cross_softness);
  }
- static const GLfloat identity[]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};glUniformMatrix4fv(glGetUniformLocation(p,"MVPMatrix"),1,GL_FALSE,identity);glUniform1i(glGetUniformLocation(p,"FrameDirection"),1);glUniform1i(glGetUniformLocation(p,"FrameCount"),SDL_GetTicks()/16);
- glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=glGetAttribLocation(p,"VertexCoord"),b=glGetAttribLocation(p,"TexCoord");if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}if(tuning){if(!retro_process(g,x,y,w,h))return false;}else{g->fx_history_valid=false;g->fx_next_jitter=0;}g->rendered=true;SDL_GL_SwapWindow(g->window);return true;
+ static const GLfloat identity[]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};if(l->mvp>=0)glUniformMatrix4fv(l->mvp,1,GL_FALSE,identity);if(l->frame_direction>=0)glUniform1i(l->frame_direction,1);if(l->frame_count>=0)glUniform1i(l->frame_count,SDL_GetTicks()/16);
+ glBindBuffer(GL_ARRAY_BUFFER,g->vbo);GLint a=l->vertex,b=l->texcoord;if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}if(tuning){if(!retro_process(g,x,y,w,h))return false;}else{g->fx_history_valid=false;g->fx_next_jitter=0;}g->rendered=true;SDL_GL_SwapWindow(g->window);return true;
 }
 void pso_gles_pointer(PsoGles *g,int x,int y,bool enabled,int *lx,int *ly){int dw,dh,ww,wh,vx,vy,vw,vh;SDL_GetWindowSize(g->window,&ww,&wh);SDL_GL_GetDrawableSize(g->window,&dw,&dh);view(g,&vx,&vy,&vw,&vh);if(!ww||!wh||!vw||!vh){*lx=*ly=-1;return;}float u=(x*(float)dw/ww-vx)/vw,v=(y*(float)dh/wh-(dh-vy-vh))/vh;if(enabled){float a=2*u-1,b=2*v-1;u=(a*(1+b*b*.0276f)+1)*.5f;v=(b*(1+a*a*.0414f)+1)*.5f;}*lx=(int)(u*g->w);*ly=(int)(v*g->h);}
 
 bool pso_gles_present(PsoGles *g,SDL_Surface *s,bool enabled,float scan,float mask){
- return g&&present_program(g,s,enabled?g->shader:g->copy,scan,mask,NULL);
+ return g&&present_program(g,s,enabled?g->shader:g->copy,enabled?&g->shader_locations:&g->copy_locations,scan,mask,NULL);
 }
 bool pso_gles_load_tuned(PsoGles *g,const char *path){
  if(!g||!path)return false;
@@ -102,17 +117,14 @@ bool pso_gles_load_tuned(PsoGles *g,const char *path){
  char *src=read_source(path);
  if(!src){fprintf(stderr,"[CRT] Cannot read optional shader: %s\n",path);return false;}
  GLuint p=program(src);free(src);if(!p)return false;
- static const char *const required[]={"Texture","TextureSize","InputSize","OutputSize","MVPMatrix",
- "SCANLINE_WEIGHT","MASK_DARK","WarpX","WarpY","Vignette","Corner","Gamma","Sharpness","Phosphor",
- "Compensation","Flicker","Time","VirtualLines","CrossStrength","CrossFrequency","CrossSoftness"};
- for(size_t i=0;i<sizeof required/sizeof required[0];++i){
-  if(glGetUniformLocation(p,required[i])<0){fprintf(stderr,"[CRT] Optional shader missing %s\n",required[i]);glDeleteProgram(p);return false;}
- }
- if(glGetAttribLocation(p,"VertexCoord")<0||glGetAttribLocation(p,"TexCoord")<0){glDeleteProgram(p);return false;}
+ PsoGlesLocations l=locations(p);
+ GLint required[]={l.texture,l.texture_size,l.input_size,l.output_size,l.mvp,l.scan,l.mask,l.warp_x,l.warp_y,l.vignette,l.corner,l.gamma,l.sharpness,l.phosphor,l.compensation,l.flicker,l.time,l.virtual_lines,l.cross_strength,l.cross_frequency,l.cross_softness,l.vertex,l.texcoord};
+ for(size_t i=0;i<sizeof required/sizeof required[0];++i)if(required[i]<0){fprintf(stderr,"[CRT] Optional shader missing required interface\n");glDeleteProgram(p);return false;}
+ g->tuned_locations=l;
  g->tuned=p;fprintf(stderr,"[CRT] Optional tuned profile compiled: %s\n",path);return true;
 }
 bool pso_gles_present_tuned(PsoGles *g,SDL_Surface *s,float scan,float mask,const PsoGlesTuning *tuning){
- return g&&g->tuned&&tuning&&present_program(g,s,g->tuned,bounded(scan,0,15,7),bounded(mask,0,1,0),tuning);
+ return g&&g->tuned&&tuning&&present_program(g,s,g->tuned,&g->tuned_locations,bounded(scan,0,15,7),bounded(mask,0,1,0),tuning);
 }
 void pso_gles_pointer_tuned(PsoGles *g,int x,int y,const PsoGlesTuning *tuning,int *lx,int *ly){
  if(!lx||!ly)return;

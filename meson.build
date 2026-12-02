@@ -22,9 +22,9 @@ if host_machine.system() == 'linux' and vterm.found()
   terminal_deps += [vterm,util]
   terminal_args += '-DPSO_HAVE_TERMINAL=1'
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'0.9.0',soversion:'0')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'0.9.0',soversion:'0')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
-install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h')
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
 gles_sources=['src/retro_settings.c']
@@ -36,6 +36,7 @@ endif
 gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'0.9.0',soversion:'0')
 demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
+benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,install:true)
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
 gles_example=executable('pso-gles-example','examples/gles_presenter.c',link_with:gleslib,dependencies:[pso_dep,gles])
@@ -77,6 +78,8 @@ config_test=executable('config-test','tests/config.c',dependencies:pso_dep)
 test('configuration',config_test,args:[join_paths(meson.current_source_dir(),'presets','sweetspot.conf')])
 cyber_test=executable('cyber-test','tests/cyber.c',dependencies:[m])
 test('cyber-cell-timing',cyber_test)
+cyber_component_test=executable('cyber-component-test','tests/cyber_component.c',dependencies:pso_dep)
+test('cyber-component-cache',cyber_component_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 if terminal_sources[0] == 'src/terminal.c'
   terminal_test=executable('terminal-test','tests/terminal.c',dependencies:pso_dep)
   test('pty-terminal',terminal_test)

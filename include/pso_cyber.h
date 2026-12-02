@@ -1,0 +1,52 @@
+#ifndef PSO_CYBER_H
+#define PSO_CYBER_H
+
+#include <SDL.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include "pso_config.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct PsoCyber PsoCyber;
+
+/* Geometry is authored in the SDK's 1920x1080 logical coordinate space. The
+ * host may use SDL logical-size scaling; changing that size invalidates the
+ * projection cache before the next render. */
+typedef struct {
+    unsigned geometry_rebuilds;
+    unsigned glyphs;
+    unsigned grid_points;
+    unsigned last_draw_calls;
+    unsigned last_glyph_draws;
+    size_t cache_bytes;
+} PsoCyberStats;
+
+/* The renderer remains host-owned. `fallback_font` is used only when neither
+ * PSO_GLYPH_FONT nor a valid PSO_GLYPH_ATLAS is available. */
+PsoCyber *pso_cyber_create(SDL_Renderer *renderer, const char *fallback_font);
+void pso_cyber_destroy(PsoCyber *cyber);
+void pso_cyber_configure(PsoCyber *cyber, const PsoCyberSettings *settings);
+const PsoCyberSettings *pso_cyber_settings(const PsoCyber *cyber);
+
+/* A reference atlas is a non-redistributed 192x192 BMP arranged as 36 32px
+ * cells. A font may provide a larger fallback character set. Both calls
+ * replace the current glyph resources only after successful loading. */
+bool pso_cyber_load_atlas(PsoCyber *cyber, const char *path);
+bool pso_cyber_load_font(PsoCyber *cyber, const char *path);
+
+/* Copies up to eight UTF-8 messages (95 bytes each). Passing NULL or zero
+ * restores the built-in hidden messages. */
+bool pso_cyber_set_messages(PsoCyber *cyber, const char *const *messages, size_t count);
+
+/* Clears and renders only the Cyber Background. Geometry is cached; on normal
+ * frames the glyph cycle changes only selection and alpha. */
+bool pso_cyber_render(PsoCyber *cyber, double seconds);
+void pso_cyber_stats(const PsoCyber *cyber, PsoCyberStats *out);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

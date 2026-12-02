@@ -5,8 +5,10 @@
 #include <math.h>
 #include <SDL_ttf.h>
 #include "cyber_math.h"
+#include "pso_cyber.h"
 
 /* 0948: reference cyber background; independent of foreground and CRT. */
+#if 0 /* Moved to the public PsoCyber component in src/cyber.c (0957). */
 typedef struct {
     SDL_Texture *glyphs[36];
     int width[36],height[36];
@@ -190,7 +192,8 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
     SDL_SetRenderDrawBlendMode(r,blend);
 }
 
-static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,const CyberGlyphs *g,double seconds)
+#endif
+static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,double seconds)
 {
     SDL_SetRenderDrawColor(r,5,14,23,255);
     if (s->pattern==2) SDL_SetRenderDrawColor(r,0,0,0,255);
@@ -207,7 +210,7 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,const CyberGlyphs *g
             SDL_RenderFillRect(r,&b);
         }
     }
-    if(s->pattern==3)draw_cyber(r,s,g,seconds);
+    if(s->pattern==3){pso_cyber_configure(cyber,&s->cyber);pso_cyber_render(cyber,seconds);}
     if (s->grid) {
         SDL_SetRenderDrawColor(r,55,90,100,255);
         for (int x=0;x<1920;x+=64) SDL_RenderDrawLine(r,x,0,x,1080);
@@ -289,7 +292,7 @@ int main(int argc, char **argv)
     Pso *p=NULL;
     SDL_Texture *gallery_image=NULL;
     PsoImageCache *images=NULL;
-    CyberGlyphs cyber={0};
+    PsoCyber *cyber=NULL;
     SDL_GameController *pad=NULL;
     DemoMenu s={0};
     bool menu_ready=false;
@@ -333,7 +336,8 @@ int main(int argc, char **argv)
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
-    cyber_init(&cyber,r,font);
+    cyber=pso_cyber_create(r,font);
+    if(!cyber)goto cleanup;
     demo_menu_set_gallery_image(&s,gallery_image);
     images=pso_image_cache_create(r,16);
     char image_path[4096];const char *custom_image=SDL_getenv("PSO_DEMO_PNG");
@@ -455,7 +459,7 @@ int main(int argc, char **argv)
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
         /* Comparison captures must use an identical glyph phase. */
-        draw_pattern(r,&s,&cyber,capture?0.0:SDL_GetTicks()/1000.0);
+        draw_pattern(r,&s,cyber,capture?0.0:SDL_GetTicks()/1000.0);
         if(capture){
             SDL_Surface *shot=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
             if(!shot||SDL_RenderReadPixels(r,NULL,SDL_PIXELFORMAT_RGBA32,shot->pixels,shot->pitch)<0||SDL_SaveBMP(shot,args.cyber_capture)<0){if(shot)SDL_FreeSurface(shot);goto cleanup;}
@@ -492,7 +496,7 @@ cleanup:
     if (pad) SDL_GameControllerClose(pad);
     if (menu_ready) demo_menu_shutdown(&s);
     if (p) pso_destroy(p);
-    cyber_destroy(&cyber);
+    pso_cyber_destroy(cyber);
     pso_image_cache_destroy(images);
     SDL_DestroyTexture(gallery_image);
     pso_post_destroy(legacy_fx);
