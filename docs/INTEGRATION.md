@@ -82,7 +82,11 @@ focused text entries and text areas then request a virtual keyboard while
 physical keyboard activation retains direct text editing. Consume the request
 with `pso_text_entry_take_virtual_request`, begin a caller-owned
 `PsoVirtualKeyboardSession` with the appropriate layout and validator, and
-draw that session instead of the underlying controls until it closes. Hosts
+draw that session instead of the underlying controls until it closes. Use
+`pso_virtual_keyboard_session_begin_entry` for a `PsoTextEntry`: it retains
+password masking state and keeps the keyboard draft private until confirmation.
+`pso_text_entry_keyboard_layout` selects the compact numeric keypad for the
+built-in number validator. Hosts
 with custom remotes can use `pso_action_from(..., PSO_SOURCE_REMOTE)` for the
 same behavior.
 

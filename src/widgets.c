@@ -125,6 +125,11 @@ bool pso_text_entry_event(PsoTextEntry *entry,PsoTextBuffer *buffer,const SDL_Ev
     return false;
 }
 bool pso_text_entry_take_virtual_request(PsoTextEntry *entry){if(!entry||!entry->virtual_requested)return false;entry->virtual_requested=false;return true;}
+PsoKeyboardLayout pso_text_entry_keyboard_layout(const PsoTextEntry *entry,PsoTextValidator validator)
+{
+    (void)entry;
+    return validator==pso_text_validate_number?PSO_KEYBOARD_NUMERIC:PSO_KEYBOARD_QWERTY;
+}
 static size_t next_character(const char *text,size_t n,size_t i){if(i<n)++i;while(i<n&&((unsigned char)text[i]&0xc0)==0x80)++i;return i;}
 static int prefix_width(Pso *p,const char *text,size_t end)
 { char *prefix=malloc(end+1);if(!prefix)return 0;memcpy(prefix,text,end);prefix[end]=0;int width=0;TTF_SizeUTF8(p->font,prefix,&width,NULL);free(prefix);return width; }
@@ -302,6 +307,10 @@ bool pso_virtual_keyboard_session_begin(Pso *p,PsoVirtualKeyboardSession *s,PsoT
  memcpy(copy,target->data,target->length+1);PsoTextBuffer draft;
  if(!pso_text_buffer_init(&draft,copy,target->capacity,target->maximum)){free(copy);return false;}
  pso_virtual_keyboard_session_dispose(s);s->storage=copy;s->draft=draft;s->target=target;s->validator=validator;s->userdata=userdata;s->return_focus=p?pso_focus_index(p):0;s->return_id=p&&p->focus>=0&&p->focus<p->count?p->ids[p->focus]:p?p->focused_id:0;s->active=true;pso_virtual_keyboard_init(&s->keyboard,layout);if(p){pso_focus_set(p,0);p->focused_id=s->return_id;p->focus_restore_pending=s->return_id!=0;}return true;
+}
+bool pso_virtual_keyboard_session_begin_entry(Pso *p,PsoVirtualKeyboardSession *s,const PsoTextEntry *entry,PsoTextBuffer *target,PsoKeyboardLayout layout,PsoTextValidator validator,void *userdata){
+ if(!entry||!pso_virtual_keyboard_session_begin(p,s,target,layout,validator,userdata))return false;
+ s->password=entry->password;return true;
 }
 int pso_virtual_keyboard_session(Pso *p,SDL_Rect r,PsoVirtualKeyboardSession *s){
  if(!p||!s||!s->active||!s->target)return 0;

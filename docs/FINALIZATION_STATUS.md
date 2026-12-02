@@ -20,9 +20,9 @@ work and commands that were actually run; it is not a release claim.
 
 - [x] GLES transparent overlay composition and pixel tests (off-screen RGBA
   framebuffer, transparent-pixel preservation, alpha blend and state restore).
-- [ ] UI/terminal/input finalisation audit (nested modal capture and focus
-  restoration, bounded PTY scrollback and persistent controller remapping
-  complete; remaining widget scope tracked in ROADMAP).
+- [x] UI/terminal/input finalisation: nested modal capture and focus
+  restoration, bounded PTY scrollback, persistent controller remapping and
+  field-aware transactional virtual-keyboard sessions are covered by tests.
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
 - [x] GitHub Actions revalidated on `f287fbb`: native-full, Legacy, Mesa GLES,

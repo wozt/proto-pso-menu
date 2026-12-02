@@ -490,11 +490,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 }
             }else{
                 pso_text_entry(p,row(&layout),s->text_entry.password?"Password":"Name",&s->text_entry,&s->text_buffer);
-                if(pso_text_entry_take_virtual_request(&s->text_entry))pso_virtual_keyboard_session_begin(p,&s->text_session,&s->text_buffer,(PsoKeyboardLayout)s->keyboard_layout,NULL,NULL);
+                if(pso_text_entry_take_virtual_request(&s->text_entry))pso_virtual_keyboard_session_begin_entry(p,&s->text_session,&s->text_entry,&s->text_buffer,(PsoKeyboardLayout)s->keyboard_layout,NULL,NULL);
                 pso_choice(p,row(&layout),"Keyboard layout",layouts,3,&s->keyboard_layout);
                 pso_checkbox(p,row(&layout),"Password masking",&s->text_entry.password);
                 if(pso_button(p,row(&layout),"Open virtual keyboard")){
-                    pso_virtual_keyboard_session_begin(p,&s->text_session,&s->text_buffer,(PsoKeyboardLayout)s->keyboard_layout,NULL,NULL);
+                    pso_virtual_keyboard_session_begin_entry(p,&s->text_session,&s->text_entry,&s->text_buffer,(PsoKeyboardLayout)s->keyboard_layout,NULL,NULL);
                     s->text_entry.active=false;
                     s->text_status="Virtual keyboard open";
                 }
@@ -665,11 +665,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
                 pso_numeric_entry(p,(SDL_Rect){76,448,680,56},"Number",&s->numeric_entry,&s->numeric_buffer);
                 pso_text_area(p,(SDL_Rect){76,516,680,272},&s->notes_area,&s->notes_buffer);
                 if(pso_text_entry_take_virtual_request(&s->search_entry))
-                    pso_virtual_keyboard_session_begin(p,&s->extra_session,&s->search_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+                    pso_virtual_keyboard_session_begin_entry(p,&s->extra_session,&s->search_entry,&s->search_buffer,pso_text_entry_keyboard_layout(&s->search_entry,NULL),NULL,NULL);
                 else if(pso_text_entry_take_virtual_request(&s->numeric_entry))
-                    pso_virtual_keyboard_session_begin(p,&s->extra_session,&s->numeric_buffer,PSO_KEYBOARD_NUMERIC,pso_text_validate_number,NULL);
+                    pso_virtual_keyboard_session_begin_entry(p,&s->extra_session,&s->numeric_entry,&s->numeric_buffer,pso_text_entry_keyboard_layout(&s->numeric_entry,pso_text_validate_number),pso_text_validate_number,NULL);
                 else if(pso_text_entry_take_virtual_request(&s->notes_area.entry))
-                    pso_virtual_keyboard_session_begin(p,&s->extra_session,&s->notes_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+                    pso_virtual_keyboard_session_begin_entry(p,&s->extra_session,&s->notes_area.entry,&s->notes_buffer,pso_text_entry_keyboard_layout(&s->notes_area.entry,NULL),NULL,NULL);
                 if(pso_button(p,(SDL_Rect){76,796,680,56},"Return"))back=true;
             }
             inspector(p,"EDITOR STATE");
@@ -919,11 +919,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         }else if(s->dialog_kind==4)result=pso_progress_dialog(p,(SDL_Rect){650,330,620,300},"Progress",(float)((seconds-s->progress_start)/5),true);
         else if(s->dialog_kind==5){
             result=pso_text_dialog(p,(SDL_Rect){520,300,880,340},"TEXT INPUT",&s->dialog_entry,&s->dialog_buffer);
-            if(pso_text_entry_take_virtual_request(&s->dialog_entry))pso_virtual_keyboard_session_begin(p,&s->dialog_session,&s->dialog_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+            if(pso_text_entry_take_virtual_request(&s->dialog_entry))pso_virtual_keyboard_session_begin_entry(p,&s->dialog_session,&s->dialog_entry,&s->dialog_buffer,pso_text_entry_keyboard_layout(&s->dialog_entry,NULL),NULL,NULL);
             if(result==1)SDL_strlcpy(s->dialog_value,s->dialog_draft,sizeof s->dialog_value);
         }else if(s->dialog_kind==6){
             result=pso_color_dialog(p,(SDL_Rect){520,180,880,680},&s->dialog_color,&s->dialog_entry,&s->dialog_buffer,s->color_hsv);
-            if(pso_text_entry_take_virtual_request(&s->dialog_entry))pso_virtual_keyboard_session_begin(p,&s->dialog_session,&s->dialog_buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+            if(pso_text_entry_take_virtual_request(&s->dialog_entry))pso_virtual_keyboard_session_begin_entry(p,&s->dialog_session,&s->dialog_entry,&s->dialog_buffer,pso_text_entry_keyboard_layout(&s->dialog_entry,NULL),NULL,NULL);
             if(result==1)s->preview_color=s->dialog_color;
         }
         else if(s->dialog_kind==7){static const char *const items[]={"Copy","Refresh","Cancel"};int choice=pso_context_menu(p,(SDL_Rect){800,360,400,192},items,3);if(choice!=-1){result=1;if(choice==0)SDL_SetClipboardText(s->dialog_value);if(choice==1)pso_toast_push(&s->toasts,"Refreshed",seconds,3);}}

@@ -33,7 +33,8 @@ typedef struct {
     char *storage;
     int return_focus;
     PsoWidgetId return_id;
-    bool active;
+    /* Password sessions deliberately keep the draft out of any text preview. */
+    bool active, password;
 } PsoVirtualKeyboardSession;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
@@ -139,6 +140,10 @@ bool pso_text_entry_event(PsoTextEntry *entry, PsoTextBuffer *buffer,
                           const SDL_Event *event, PsoTextValidator validator, void *userdata);
 /* Consumes a controller/remote activation request raised by a focused field. */
 bool pso_text_entry_take_virtual_request(PsoTextEntry *entry);
+/* Selects the compact keypad for the built-in numeric validator, otherwise
+ * the regular keyboard.  Hosts may still explicitly choose another layout. */
+PsoKeyboardLayout pso_text_entry_keyboard_layout(const PsoTextEntry *entry,
+                                                 PsoTextValidator validator);
 bool pso_text_entry(Pso *p, SDL_Rect r, const char *label, PsoTextEntry *entry,
                     PsoTextBuffer *buffer);
 /* Numeric entry uses pso_text_validate_number in the event/keyboard adapter. */
@@ -156,6 +161,12 @@ void pso_virtual_keyboard_session_init(PsoVirtualKeyboardSession *session);
 bool pso_virtual_keyboard_session_begin(Pso *p,PsoVirtualKeyboardSession *session,
                                         PsoTextBuffer *target,PsoKeyboardLayout layout,
                                         PsoTextValidator validator,void *userdata);
+/* Starts a transactional session for an editable field. It carries password
+ * state and never adds a draft text preview to the keyboard surface. */
+bool pso_virtual_keyboard_session_begin_entry(Pso *p,PsoVirtualKeyboardSession *session,
+                                              const PsoTextEntry *entry,PsoTextBuffer *target,
+                                              PsoKeyboardLayout layout,PsoTextValidator validator,
+                                              void *userdata);
 /* Returns 1 after a validated commit, -1 after cancellation, 0 while open. */
 int pso_virtual_keyboard_session(Pso *p,SDL_Rect r,PsoVirtualKeyboardSession *session);
 void pso_virtual_keyboard_session_dispose(PsoVirtualKeyboardSession *session);

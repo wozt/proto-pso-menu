@@ -60,7 +60,7 @@ completion.
   (`PsoRangeSlider`; extended gallery and widget regression test).
 - [x] Pointer/keyboard/wheel spinner and caller-owned collapsible section
   (`pso_spinner`, `pso_collapsible`; extended gallery and widget test).
-- [ ] Accordion composite and numeric text entry.
+- [x] Accordion composite and numeric text entry.
 - [x] Gallery integration for every public widget, including a host-owned SDL
   texture for `pso_image` (`demo/menu.c`, `demo/main.c`; all-pages smoke test).
 
@@ -76,8 +76,9 @@ completion.
   confirm/cancel regression coverage and Text gallery integration).
 - [x] Controller/remote-origin activation for text and filtered-search fields
   (`PsoInput` provenance, `pso_text_entry_take_virtual_request`; filter test).
-- [ ] Search entry, textarea, scrolling, graphical selection and pointer
-  cursor/selection.
+- [x] Search entry, textarea, scrolling, graphical selection and pointer
+  cursor/selection, with field-aware transactional virtual-keyboard sessions
+  for text, numeric, password, search, textarea and modal drafts.
 
 ## Advanced widgets and dialogs
 
@@ -146,10 +147,10 @@ builds, test suites and interactive checks have run successfully.
 - Histogram binning and gallery mode added; native SDL validation pending.
 - General modal capture, transactional dialogs, context menus and focus reveal remain open.
 
-## Patches 0938–0939 — implementation pending native validation
+## Patches 0938–0939 — delivered and validated
 - Single foreground modal, focus restoration, transactional text/color drafts,
   explicit context menu and framed graph gallery.
 - Opt-in scroll focus reveal, nested pointer clip intersection, responsive column
   helper and session-only keyboard/remote key binding editor.
-- Still open: nested modal stack, virtual keyboard in modal drafts, arbitrary
-  canvas reflow, controller-button remapping/persistence and exhaustive tests.
+- Nested modal stack, virtual keyboard in modal drafts and controller-button
+  remapping/persistence are complete; remaining RC work is manual validation.

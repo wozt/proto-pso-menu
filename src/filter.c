@@ -63,7 +63,7 @@ bool pso_filtered_list(Pso *p,SDL_Rect r,const char *const *items,int count,PsoF
     if(r.h<rh+150)return false;
     if(s->keyboard.active){int result=pso_virtual_keyboard_session(p,r,&s->keyboard);if(result)s->entry.active=false;return false;}
     pso_search_entry(p,(SDL_Rect){r.x,r.y,r.w,rh},&s->entry,&s->buffer);
-    if(pso_text_entry_take_virtual_request(&s->entry))pso_virtual_keyboard_session_begin(p,&s->keyboard,&s->buffer,PSO_KEYBOARD_QWERTY,NULL,NULL);
+    if(pso_text_entry_take_virtual_request(&s->entry))pso_virtual_keyboard_session_begin_entry(p,&s->keyboard,&s->entry,&s->buffer,pso_text_entry_keyboard_layout(&s->entry,NULL),NULL,NULL);
     int indices[PSO_FILTER_CAPACITY];const char *labels[PSO_FILTER_CAPACITY];
     int n=pso_filter_indices(items,count,s->query,indices,PSO_FILTER_CAPACITY);
     char info[64];snprintf(info,sizeof info,"%d / %d results",n,count);
