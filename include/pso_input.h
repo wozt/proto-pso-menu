@@ -30,6 +30,10 @@ typedef struct {
 } PsoInput;
 
 void pso_input_defaults(PsoInputBindings *out);
+/* Validated, atomic persistence for keyboard/remote-style key bindings.
+ * Controller buttons retain SDL's standard A/B/D-pad mapping. */
+bool pso_input_bindings_load(const char *path,PsoInputBindings *out);
+bool pso_input_bindings_save(const char *path,const PsoInputBindings *bindings);
 SDL_Keycode pso_input_binding(const PsoInputBindings *bindings,PsoAction action);
 /* Reject duplicate/unknown keys; clears held state on successful remap. */
 bool pso_input_rebind(PsoInput *input,PsoAction action,SDL_Keycode key);

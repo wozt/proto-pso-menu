@@ -1,5 +1,6 @@
 #include "pso_input.h"
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
 int main(void){
     PsoInput input;pso_input_init(&input,NULL);
@@ -14,6 +15,9 @@ int main(void){
     e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;assert(pso_input_event(&input,&e,10,20));assert(input.pointer_click&&input.pointer_valid);
     assert(!pso_input_rebind(&input,PSO_UP,SDLK_DOWN));assert(pso_input_rebind(&input,PSO_UP,SDLK_w));
     assert(pso_input_binding(&input.bindings,PSO_UP)==SDLK_w);assert(!input.held);
+    assert(pso_input_bindings_save("input-bindings-test.conf",&input.bindings));
+    PsoInputBindings restored={0};assert(pso_input_bindings_load("input-bindings-test.conf",&restored));
+    assert(!memcmp(&input.bindings,&restored,sizeof restored));assert(remove("input-bindings-test.conf")==0);
     e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_RIGHT;assert(!pso_input_event(&input,&e,10,20));assert(!input.pointer_click);
     return 0;
 }

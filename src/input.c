@@ -1,4 +1,5 @@
 #include "pso_input.h"
+#include <stdio.h>
 #include <string.h>
 
 static int action_for_key(const PsoInputBindings *b, SDL_Keycode key) {
@@ -12,6 +13,33 @@ static int action_for_key(const PsoInputBindings *b, SDL_Keycode key) {
 }
 void pso_input_defaults(PsoInputBindings *out) {
     if (out) *out=(PsoInputBindings){SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT,SDLK_RETURN,SDLK_ESCAPE,350,80,12000};
+}
+static bool bindings_valid(const PsoInputBindings *b){
+    if(!b||b->up==SDLK_UNKNOWN||b->down==SDLK_UNKNOWN||b->left==SDLK_UNKNOWN||b->right==SDLK_UNKNOWN||b->accept==SDLK_UNKNOWN||b->back==SDLK_UNKNOWN)return false;
+    SDL_Keycode keys[]={b->up,b->down,b->left,b->right,b->accept,b->back};
+    for(size_t i=0;i<sizeof keys/sizeof keys[0];i++)for(size_t j=i+1;j<sizeof keys/sizeof keys[0];j++)if(keys[i]==keys[j])return false;
+    return b->repeat_delay_ms>0&&b->repeat_interval_ms>0&&b->axis_threshold>0;
+}
+bool pso_input_bindings_load(const char *path,PsoInputBindings *out){
+    if(!path||!out)return false;
+    FILE *f=fopen(path,"r");
+    if(!f)return false;
+    char header[32]={0};PsoInputBindings b={0};
+    bool ok=fgets(header,sizeof header,f)&&!strcmp(header,"PSO_INPUT_BINDINGS_V1\n")&&
+        fscanf(f,"%d %d %d %d %d %d %u %u %hd",&b.up,&b.down,&b.left,&b.right,&b.accept,&b.back,&b.repeat_delay_ms,&b.repeat_interval_ms,&b.axis_threshold)==9&&fgetc(f)=='\n'&&fgetc(f)==EOF&&bindings_valid(&b);
+    if(fclose(f)!=0)ok=false;
+    if(ok)*out=b;
+    return ok;
+}
+bool pso_input_bindings_save(const char *path,const PsoInputBindings *b){
+    if(!path||!bindings_valid(b)||strlen(path)>4088)return false;
+    char tmp[4096];snprintf(tmp,sizeof tmp,"%s.tmp",path);FILE *f=fopen(tmp,"w");
+    if(!f)return false;
+    bool ok=fprintf(f,"PSO_INPUT_BINDINGS_V1\n%d %d %d %d %d %d %u %u %hd\n",b->up,b->down,b->left,b->right,b->accept,b->back,b->repeat_delay_ms,b->repeat_interval_ms,b->axis_threshold)>0;
+    if(fclose(f)!=0)ok=false;
+    if(ok&&rename(tmp,path)==0)return true;
+    remove(tmp);
+    return false;
 }
 void pso_input_init(PsoInput *input, const PsoInputBindings *bindings) {
     if (!input) return;
@@ -72,6 +100,7 @@ static SDL_Keycode *binding_slot(PsoInputBindings *b,PsoAction a){
 }
 SDL_Keycode pso_input_binding(const PsoInputBindings *b,PsoAction a){if(!b)return SDLK_UNKNOWN;PsoInputBindings copy=*b;SDL_Keycode *slot=binding_slot(&copy,a);return slot?*slot:SDLK_UNKNOWN;}
 bool pso_input_rebind(PsoInput *input,PsoAction action,SDL_Keycode key){
- if(!input||key==SDLK_UNKNOWN)return false;PsoInputBindings b=input->bindings;SDL_Keycode *slot=binding_slot(&b,action);if(!slot)return false;
+ if(!input||key==SDLK_UNKNOWN)return false;
+ PsoInputBindings b=input->bindings;SDL_Keycode *slot=binding_slot(&b,action);if(!slot)return false;
  int old=action_for_key(&b,key);if(old>=0&&old!=(int)action)return false;*slot=key;pso_input_init(input,&b);return true;
 }
