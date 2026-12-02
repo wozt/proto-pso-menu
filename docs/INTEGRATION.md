@@ -117,8 +117,11 @@ The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns
 true, then call `pso_post_end_ui`; otherwise draw UI directly. This keeps the
 host scene outside the optional UI effect. Do not use full-frame post-processing
-on calibration patterns. GLES currently presents the demo's complete frame;
-GLES overlay-only composition is still pending.
+on calibration patterns. `pso_gles_composite_overlay` provides the equivalent
+GLES path: render the host scene first, then pass a tightly packed RGBA32 UI
+surface and perform the host swap after it returns. It preserves host pixels
+under zero-alpha UI pixels and restores the active framebuffer and core GL
+state. See `docs/GLES_OVERLAY.md` and `pso-gles-overlay-example`.
 
 ### Foreground modal (0938)
 Call `pso_modal_begin(ui,&state)` after `pso_begin` and before background widgets,

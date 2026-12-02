@@ -7,6 +7,7 @@ bool pso_gles_diagnostics(PsoGles *g,PsoGlesDiagnostics *out){(void)g;if(out)*ou
 PsoGles *pso_gles_create(SDL_Window *w,const char *p,int x,int y){(void)w;(void)p;(void)x;(void)y;return NULL;}
 void pso_gles_destroy(PsoGles *g){(void)g;}
 bool pso_gles_present(PsoGles *g,SDL_Surface *s,bool e,float a,float b){(void)g;(void)s;(void)e;(void)a;(void)b;return false;}
+bool pso_gles_composite_overlay(PsoGles *g,SDL_Surface *s,bool e,float a,float b){(void)g;(void)s;(void)e;(void)a;(void)b;return false;}
 void pso_gles_pointer(PsoGles *g,int x,int y,bool e,int *lx,int *ly){(void)g;(void)x;(void)y;(void)e;if(lx)*lx=-1;if(ly)*ly=-1;}
 bool pso_gles_load_tuned(PsoGles *g,const char *p){(void)g;(void)p;return false;}
 bool pso_gles_present_tuned(PsoGles *g,SDL_Surface *s,float a,float b,const PsoGlesTuning *t){(void)g;(void)s;(void)a;(void)b;(void)t;return false;}

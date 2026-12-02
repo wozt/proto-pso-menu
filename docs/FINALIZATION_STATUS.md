@@ -18,7 +18,8 @@ work and commands that were actually run; it is not a release claim.
 
 ## 0958–0961 — in progress
 
-- [ ] GLES transparent overlay composition and pixel tests.
+- [x] GLES transparent overlay composition and pixel tests (off-screen RGBA
+  framebuffer, transparent-pixel preservation, alpha blend and state restore).
 - [ ] UI/terminal/input finalisation audit.
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
@@ -36,6 +37,12 @@ meson compile -C build-arm64-0957
 meson setup build-arm64-gles-0957 --cross-file cross/aarch64-linux-gnu.ini \
   -Dgles=enabled -Dpng=disabled -Dterminal=disabled
 meson compile -C build-arm64-gles-0957
+meson setup build --reconfigure
+meson compile -C build
+meson test -C build gles-transparent-overlay --print-errorlogs
+xvfb-run -a ./build/pso-gles-overlay-example --smoke
+meson test -C build --print-errorlogs             # 20 passing
+meson test -C build-legacy-0957 --print-errorlogs # 18 passing
 ```
 
 The ARM64 configurations are compilation-only. They do not validate a GPU,

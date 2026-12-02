@@ -98,7 +98,9 @@ completion.
 ## Overlay, performance and distribution
 
 - [x] Legacy alpha-preserving UI layer (`pso_post_begin_ui/end_ui`; CRT test).
-- [ ] GLES overlay-only composition and unchanged-background regression test.
+- [x] GLES overlay-only composition: `pso_gles_composite_overlay` applies the
+  existing CRT only to an RGBA UI layer, never clears/swaps the host target,
+  and has off-screen pixel-preservation regression coverage.
 - [ ] Caches, batching, uniform caching and performance diagnostics/measurements.
 - [x] Static/shared libraries, headers, pkg-config, installed assets and portable
   demo asset lookup (Meson install validation).

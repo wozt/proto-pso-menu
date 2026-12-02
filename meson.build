@@ -41,6 +41,14 @@ minimal_example=executable('pso-minimal-example','examples/minimal.c',dependenci
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
 cyber_example=executable('pso-cyber-background-example','examples/cyber_background.c',dependencies:pso_dep)
 gles_example=executable('pso-gles-example','examples/gles_presenter.c',link_with:gleslib,dependencies:[pso_dep,gles])
+if have_gles
+  gles_overlay_example=executable('pso-gles-overlay-example','examples/gles_overlay.c',link_with:gleslib,dependencies:[pso_dep,gles])
+  gles_overlay_test=executable('gles-overlay-test','tests/gles_overlay.c',link_with:gleslib,dependencies:[pso_dep,gles])
+  xvfb=find_program('xvfb-run',required:false)
+  if xvfb.found()
+    test('gles-transparent-overlay',xvfb,args:['-a',gles_overlay_test,join_paths(meson.project_source_root(),'shaders','zfast_crt_geo.glsl')])
+  endif
+endif
 configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:true)
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 filter_test=executable('filter-test','tests/filter.c',dependencies:pso_dep)

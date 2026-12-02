@@ -61,7 +61,9 @@ geometry. See [integration guidance](docs/INTEGRATION.md),
 
 Meson builds four small standalone consumers alongside the demo:
 `pso-minimal-example`, `pso-legacy-overlay-example`,
-`pso-cyber-background-example`, and `pso-gles-example`.
+`pso-cyber-background-example`, `pso-gles-example`, and
+`pso-gles-overlay-example`. See `docs/GLES_OVERLAY.md` for host-owned,
+transparent GLES UI composition.
 Their sources in `examples/` show the ownership boundary, Legacy UI-only CRT
 composition, and optional GLES fallback respectively. The first two run in the
 headless test suite; the GLES sample is compile-checked because a real GLES
