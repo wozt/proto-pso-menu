@@ -39,6 +39,7 @@ gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependen
 benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,install:true)
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
+cyber_example=executable('pso-cyber-background-example','examples/cyber_background.c',dependencies:pso_dep)
 gles_example=executable('pso-gles-example','examples/gles_presenter.c',link_with:gleslib,dependencies:[pso_dep,gles])
 configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:true)
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
@@ -52,6 +53,7 @@ test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER
 example_env=['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']
 test('minimal-integration-example',minimal_example,env:example_env)
 test('legacy-overlay-example',legacy_example,env:example_env)
+test('cyber-background-example',cyber_example,env:example_env)
 
 crt_test=executable('crt-test','tests/crt.c',dependencies:pso_dep)
 test('crt-postfx',crt_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
