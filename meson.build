@@ -1,4 +1,4 @@
-project('proto-pso-menu','c',version:'0.9.0',default_options:['c_std=c11','warning_level=2'])
+project('proto-pso-menu','c',version:'1.0.0-rc1',default_options:['c_std=c11','warning_level=2'])
 gles_option=get_option('gles')
 sdl=dependency('sdl2')
 ttf=dependency('SDL2_ttf')
@@ -22,7 +22,7 @@ if host_machine.system() == 'linux' and vterm.found()
   terminal_deps += [vterm,util]
   terminal_args += '-DPSO_HAVE_TERMINAL=1'
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'0.9.0',soversion:'0')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
 install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h')
 gles=dependency('glesv2',required:gles_option)
@@ -33,7 +33,7 @@ if have_gles
 else
   gles_sources += 'src/gles_stub.c'
 endif
-gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'0.9.0',soversion:'0')
+gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'1.0.0',soversion:'1')
 demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,install:true)

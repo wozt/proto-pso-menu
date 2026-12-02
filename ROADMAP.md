@@ -133,21 +133,23 @@ completion.
   `demo/main.c`, cyber regression test).
 - [x] Old V6 projection fields remain readable but are intentionally ignored;
   they no longer expose a user-facing mode or preset.
-- [ ] Pixel-calibrated comparison against the original supplied screenshot,
-  cached projected geometry and measured ARM64 performance.
+- [x] Cached projected geometry and reproducible Software measurements.
+- [ ] Manual pixel comparison against the original supplied screenshot and
+  target-device runtime validation remain release checks, not code work.
 
-## Patch 0930 — implementation awaiting validation
+## Patch 0930 — delivered
 
 See [implementation and limitations](docs/PATCH_0930.md). New editor, advanced
 widgets, file browser and gallery source are present, with regression tests.
-Keep the corresponding acceptance boxes open until the native and Legacy
-builds, test suites and interactive checks have run successfully.
+Native and Legacy builds plus automated tests have run successfully. Manual
+host integration checks remain part of the RC checklist.
 
-## Patch 0937 — canonical V3 and histogram
+## Patch 0937 — delivered
 
 - User-supplied V3 is the factory preset; factory reset restores frame and shadow settings.
-- Histogram binning and gallery mode added; native SDL validation pending.
-- General modal capture, transactional dialogs, context menus and focus reveal remain open.
+- Histogram binning and gallery mode are covered by native SDL tests.
+- General and nested modal capture, transactional dialogs, context menus and
+  focus reveal are implemented and tested.
 
 ## Patches 0938–0939 — delivered and validated
 - Single foreground modal, focus restoration, transactional text/color drafts,

@@ -906,7 +906,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_key_value(p,(SDL_Rect){1312,778,528,48},"Renderer",gl?"GLES2":"SDL2");
         pso_key_value(p,(SDL_Rect){1312,840,528,48},"CRT",s->crt?(s->tuned?"Tunable":"Original"):"OFF");
         char resolution[32];
-        snprintf(resolution,sizeof resolution,"0.9.0 / %dp",s->render_height);
+        snprintf(resolution,sizeof resolution,"1.0-RC1 / %dp",s->render_height);
         pso_key_value(p,(SDL_Rect){1312,902,528,48},"Prototype",resolution);
         char capability[80];
         if (s->gpu_diagnostics_valid) {

@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
-const char *pso_version(void){ return "0.9.0"; }
+const char *pso_version(void){ return "1.0.0-rc1"; }
 Pso *pso_create(SDL_Renderer *r,const char *path,int size){
  if(!r||!path||size<=0)return NULL;
  bool owned=TTF_WasInit()==0;if(owned&&TTF_Init()<0)return NULL;

@@ -1,0 +1,50 @@
+# Public API reference
+
+Include `psomenu.h` for the core immediate-mode UI. Optional feature families
+are declared in their corresponding installed headers; all types use
+caller-owned SDL renderers, textures, windows and event loops.
+
+| Header | Scope |
+| --- | --- |
+| `psomenu.h` | UI context, widgets, text buffers, virtual keyboard, focus, modal and scrolling |
+| `pso_config.h` | V1–V10 compatible profile I/O and the V10 configuration contract |
+| `pso_input.h` | keyboard, remote and persistent V2 controller bindings |
+| `pso_extra.h` | data views, optional image icons, dialogs, filtering, files and graphs |
+| `pso_image.h` | optional SDL_image cache and image widget helpers |
+| `pso_terminal.h` | optional libvterm PTY terminal and bounded scrollback |
+| `pso_cyber.h` | reusable frozen 0956 Cyber Background component |
+| `pso_gles.h` | optional GLES2 CRT presenter and transparent UI overlay |
+| `pso_crt.h`, `pso_retro_fx.h` | Legacy and optional Retro FX controls |
+| `pso_layout.h`, `pso_text.h` | layout primitives and UTF-8 text-buffer helpers |
+
+## Ownership and frame contract
+
+Create one `Pso` with a host-owned `SDL_Renderer`, call `pso_begin` before
+declaring widgets and `pso_end` afterwards. The host clears, renders its own
+scene and presents. No public drawing API polls events or presents frames.
+Textures supplied to image/icon widgets remain host-owned. `PsoImageCache`
+provides optional decoding/caching but never changes that ownership boundary.
+
+## Input and editable fields
+
+Route SDL text/key events to an active `PsoTextEntry` or `PsoTextArea` before
+converting events to actions. Controller/remote activation requests the
+virtual keyboard. Start a transactional `PsoVirtualKeyboardSession` with
+`pso_virtual_keyboard_session_begin_entry`; commit happens only on result `1`,
+and result `-1` leaves the caller buffer unchanged. Password sessions retain
+their masked state and never render their draft on the keyboard surface.
+
+## Optional icons
+
+`pso_list_icons`, `pso_table_icons`, `pso_tree_icons`,
+`pso_choice_icons`, `pso_filtered_icon_list` and
+`pso_search_combo_icon_button` accept optional caller-owned texture arrays.
+Pass `NULL` to preserve the non-icon rendering of the original APIs.
+
+## Backends and installation
+
+Software and Legacy SDL paths are always available. GLES2, PNG and PTY
+terminal support are Meson options and retain safe APIs when disabled. Install
+with `meson install`, then consume `psomenu` through pkg-config or the Meson
+subproject example. See `INTEGRATION.md`, `GLES_OVERLAY.md` and
+`THIRD_PARTY_NOTICES.md` for integration and release constraints.

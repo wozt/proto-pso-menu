@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 1.0-RC1 preparation
+## 1.0.0-rc1 — release candidate preparation
 
 - Added transparent GLES2 UI-only CRT composition with pixel-preservation
   regression coverage and a standalone host example.
@@ -8,6 +8,8 @@
 - Added bounded libvterm scrollback and controller-button binding persistence.
 - Documented the V10 profile contract, optional backends and Meson subproject
   consumption.
+- Completed field-aware transactional virtual-keyboard sessions and optional
+  cached texture icons across data widgets.
 
 ## 0.9.0
 

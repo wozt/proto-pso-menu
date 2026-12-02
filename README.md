@@ -55,7 +55,8 @@ pso_end(ui);
 configuration I/O and atomic saves; `pso_input.h` adapts keyboard, controller,
 mouse, wheel and touch events; `pso_layout.h` supplies reusable box/grid/overlay
 geometry. See [integration guidance](docs/INTEGRATION.md),
-[backend notes](docs/GLES_CRT.md), and [the audit](docs/AUDIT.md).
+[the public API reference](docs/API_REFERENCE.md), [backend notes](docs/GLES_CRT.md),
+and [the audit](docs/AUDIT.md).
 
 ## External examples
 
@@ -77,3 +78,5 @@ at `subprojects/proto-pso-menu` (or provide an equivalent wrap). Its
 `meson.build` uses `dependency('psomenu', fallback: ['proto-pso-menu',
 'pso_dep'])`, so it works with either an installed SDK or the local fallback.
 See [third-party notices and 1.0 release gate](THIRD_PARTY_NOTICES.md).
+The source is prepared as `1.0.0-rc1`; see the
+[release-candidate checklist](docs/RELEASE_1.0_RC1.md) before tagging.

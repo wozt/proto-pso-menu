@@ -36,6 +36,8 @@ work and commands that were actually run; it is not a release claim.
   because an external subprocess cannot inherit the shared ASan runtime ordering.
 - [x] CHANGELOG, GLES overlay documentation and Meson-subproject consumer
   example added.
+- [x] 1.0.0-rc1 version/ABI preparation, consolidated public API reference and
+  release checklist added. No tag or distributable release has been created.
 - [ ] Project-wide licence decision and manual release-candidate validation.
 
 ### Build commands actually run
