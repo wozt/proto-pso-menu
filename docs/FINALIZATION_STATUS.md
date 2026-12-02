@@ -16,9 +16,9 @@ work and commands that were actually run; it is not a release claim.
 - [x] GLES2 presenter uniform cache.
 - [x] Reproducible Software benchmark and recorded measurements.
 
-## 0958–0961 — pending
+## 0958–0961 — in progress
 
 - [ ] GLES transparent overlay composition and pixel tests.
 - [ ] UI/terminal/input finalisation audit.
-- [ ] Optional-feature and ARM64 build matrix.
+- [ ] Optional-feature and ARM64 build matrix (CI expanded; Legacy ARM64 compile and native feature-off tests passed; GLES2 ARM64 pending).
 - [ ] Documentation, examples, release-candidate metadata and licence audit.

@@ -9,15 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  native:
+  native-full:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y meson ninja-build libsdl2-dev libsdl2-ttf-dev libgles2-mesa-dev
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libvterm-dev libgles2-mesa-dev
       - name: Build and test
         run: |
-          meson setup build -Dgles=enabled
+          meson setup build -Dgles=enabled -Dpng=enabled -Dterminal=enabled
           meson compile -C build
           meson test -C build --print-errorlogs
 
@@ -29,7 +29,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y meson ninja-build libsdl2-dev libsdl2-ttf-dev
       - name: Build and test without GLES headers
         run: |
-          meson setup build-legacy -Dgles=disabled
+          meson setup build-legacy -Dgles=disabled -Dpng=disabled -Dterminal=disabled
           meson compile -C build-legacy
           meson test -C build-legacy --print-errorlogs
 
@@ -43,7 +43,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          meson setup build -Dgles=enabled
+          meson setup build -Dgles=enabled -Dpng=disabled -Dterminal=disabled
           meson compile -C build
           xvfb-run -a ./build/pso-demo --gl-smoke
           xvfb-run -a ./build/pso-demo --gl-tuned-smoke
@@ -61,7 +61,7 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1
         run: |
-          meson setup build-sanitize -Dgles=disabled -Db_sanitize=address,undefined
+          meson setup build-sanitize -Dgles=disabled -Dpng=disabled -Dterminal=disabled -Db_sanitize=address,undefined
           meson compile -C build-sanitize
           meson test -C build-sanitize --print-errorlogs
 
@@ -76,6 +76,21 @@ jobs:
           sudo apt-get install -y meson ninja-build pkg-config gcc-aarch64-linux-gnu libc6-dev-arm64-cross libsdl2-dev:arm64 libsdl2-ttf-dev:arm64
       - name: Cross-compile Legacy-only ARM64 artifacts
         run: |
-          meson setup build-arm64 --cross-file cross/aarch64-linux-gnu.ini -Dgles=disabled
+          meson setup build-arm64 --cross-file cross/aarch64-linux-gnu.ini -Dgles=disabled -Dpng=disabled -Dterminal=disabled
           meson compile -C build-arm64
           file build-arm64/libpsomenu.so.0.9.0
+
+  arm64-gles-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross toolchain and target GLES2 dependencies
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build pkg-config gcc-aarch64-linux-gnu libc6-dev-arm64-cross libsdl2-dev:arm64 libsdl2-ttf-dev:arm64 libgles2-mesa-dev:arm64
+      - name: Cross-compile GLES2 ARM64 artifacts
+        run: |
+          meson setup build-arm64-gles --cross-file cross/aarch64-linux-gnu.ini -Dgles=enabled -Dpng=disabled -Dterminal=disabled
+          meson compile -C build-arm64-gles
+          file build-arm64-gles/libpso-gles.so.0.9.0
