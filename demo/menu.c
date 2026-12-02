@@ -17,10 +17,10 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
-    [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 3},
+    [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start explicitly opens a local shell. Escape and arrows are sent to the shell.", 5},
     [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference curvature; 85 degrees is neutral FOV.", 11},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
-    [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or remote key.", 4},
+    [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
     [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 5},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
