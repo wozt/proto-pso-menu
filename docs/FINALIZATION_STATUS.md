@@ -25,11 +25,12 @@ work and commands that were actually run; it is not a release claim.
   complete; remaining widget scope tracked in ROADMAP).
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
-- [ ] GitHub Actions revalidation pending: earlier native/Legacy failures were
-  the fixed demo-layout assertion; sanitizers required `b_lundef=false` for
-  Clang shared-library sanitizer linking. The native consumer test remains in
-  `native-full`; it is excluded from sanitizers because an external subprocess
-  cannot inherit the shared ASan runtime ordering.
+- [x] GitHub Actions revalidated on `f287fbb`: native-full, Legacy, Mesa GLES,
+  sanitizers, ARM64 Legacy and ARM64 GLES all passed. Earlier native/Legacy
+  failures were the fixed demo-layout assertion; sanitizers require
+  `b_lundef=false` for Clang shared-library sanitizer linking. The native
+  consumer test remains in `native-full`; it is excluded from sanitizers
+  because an external subprocess cannot inherit the shared ASan runtime ordering.
 - [x] CHANGELOG, GLES overlay documentation and Meson-subproject consumer
   example added.
 - [ ] Project-wide licence decision and manual release-candidate validation.
