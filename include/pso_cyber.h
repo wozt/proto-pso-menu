@@ -25,7 +25,8 @@ typedef struct {
 } PsoCyberStats;
 
 /* The renderer remains host-owned. `fallback_font` is used only when neither
- * PSO_GLYPH_FONT nor a valid PSO_GLYPH_ATLAS is available. */
+ * PSO_GLYPH_FONT nor a valid PSO_GLYPH_ATLAS is available. The component
+ * initializes SDL_ttf only when the host has not done so already. */
 PsoCyber *pso_cyber_create(SDL_Renderer *renderer, const char *fallback_font);
 void pso_cyber_destroy(PsoCyber *cyber);
 void pso_cyber_configure(PsoCyber *cyber, const PsoCyberSettings *settings);

@@ -50,8 +50,8 @@ space. The host should perform high-DPI/letterbox coordinate conversion before
 submitting input.
 
 For persisted visual settings, load the bundled factory preset with
-`pso_config_load_factory(asset_dir, &config)`, then try a user V5 path and V1
-path in priority order. `pso_config_load_path` leaves its output unchanged on
+`pso_config_load_factory(asset_dir, &config)`, then try a user V10 path and
+older paths in priority order. `pso_config_load_path` leaves its output unchanged on
 invalid input and `pso_config_save_path` uses `path.tmp` plus rename. Keep host
 application settings outside `PsoConfig`.
 
@@ -97,6 +97,17 @@ PTY followed by Enter. `pso_terminal_special` maps controller-facing controls
 to Ctrl+C, Ctrl+D, Tab, Escape, Backspace, Enter and cursor-arrow sequences.
 `pso_terminal_text` copies the visible emulated screen for diagnostics or
 headless verification; it does not expose process memory or scrollback.
+
+### Cyber Background
+
+`pso_cyber.h` exposes the reusable 0956 Cyber Background. It owns only its
+glyph textures and cache; the SDL renderer remains owned by the host. Configure
+it from `PsoCyberSettings`, call `pso_cyber_render` to clear and render the
+background, then draw the application UI. The projected grid and glyph geometry
+are cached until logical size or a geometry setting changes; phase and opacity
+continue to update per frame. `pso_cyber_set_messages` copies application-owned
+hidden messages. `PSO_GLYPH_FONT` and `PSO_GLYPH_ATLAS` remain optional external
+resources; the project does not distribute the unlicensed PSO atlas.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns

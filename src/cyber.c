@@ -19,7 +19,7 @@ struct PsoCyber {
     int gx,gy,h_count,v_count,h_rows,v_cols; SDL_Point *horizontal,*vertical;
     CyberGlyphGeometry *glyph_geometry; size_t glyph_capacity,glyph_count_cached;
     char messages[PSO_CYBER_MESSAGES][PSO_CYBER_MESSAGE_BYTES]; size_t message_count;
-    bool cache_valid; PsoCyberStats stats;
+    bool cache_valid,ttf_owned; PsoCyberStats stats;
 };
 static const char *const default_messages[]={"DISPLAY SYSTEM ONLINE","PIONEER 2 ACCESS RING",
     "RAGOL TELEMETRY READY","WUP THINSERVER READY","CHIQ CALIBRATION MODE","HUNTERS GUILD",
@@ -89,6 +89,8 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer,const char *fallback_font){
     if(!renderer)return NULL;
     PsoCyber *c=calloc(1,sizeof *c);
     if(!c)return NULL;
+    c->ttf_owned=TTF_WasInit()==0;
+    if(c->ttf_owned&&TTF_Init()<0){free(c);return NULL;}
     c->renderer=renderer;c->settings=pso_cyber_defaults();
     pso_cyber_set_messages(c,NULL,0);const char *font=SDL_getenv("PSO_GLYPH_FONT");
     if(font&&*font&&font_load(c,font))return c;
@@ -98,7 +100,7 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer,const char *fallback_font){
     bool loaded=atlas&&*atlas&&atlas_load(c,atlas);if(loaded)fprintf(stderr,"[Cyber] Reference glyph atlas loaded: %s\n",atlas);SDL_free(pref);
     if(!loaded&&!font_load(c,fallback_font)){pso_cyber_destroy(c);return NULL;}if(!loaded)fprintf(stderr,"[Cyber] Reference atlas unavailable; using font fallback\n");return c;
 }
-void pso_cyber_destroy(PsoCyber *c){if(!c)return;cache_destroy(c);glyphs_destroy(c);free(c);}
+void pso_cyber_destroy(PsoCyber *c){if(!c)return;cache_destroy(c);glyphs_destroy(c);if(c->ttf_owned)TTF_Quit();free(c);}
 bool pso_cyber_load_atlas(PsoCyber *c,const char *path){return c&&path&&atlas_load(c,path);}
 bool pso_cyber_load_font(PsoCyber *c,const char *path){return c&&path&&font_load(c,path);}
 void pso_cyber_configure(PsoCyber *c,const PsoCyberSettings *settings){if(!c||!settings)return;c->settings=*settings;}
