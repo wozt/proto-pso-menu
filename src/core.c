@@ -67,9 +67,11 @@ void pso_focus_set(Pso *p,int index){p->focus=index<0?0:index;p->focused_id=0;p-
 void pso_wheel(Pso *p,int x,int y,int steps){if(!p)return;p->wheel_x=x;p->wheel_y=y;long long n=(long long)p->wheel+steps;p->wheel=n>32?32:n< -32?-32:(int)n;}
 
 void pso_modal_begin(Pso *p,PsoModal *m){
- if(!p||!m||p->modal.owner)return;
+ if(!p||!m||p->modal.owner==m)return;
+ PsoModal *parent=p->modal.owner;
  bool fresh=!m->active;
- if(fresh){m->active=true;m->saved_focus=p->focus;m->saved_id=p->focused_id;pso_focus_reset(p);p->pointer_capture=-1;}
+ if(fresh){m->active=true;m->parent=parent;m->saved_focus=p->focus;m->saved_id=p->focused_id;pso_focus_reset(p);p->pointer_capture=-1;}
+ else if(m->parent!=parent)return;
  p->modal.owner=m;p->modal.foreground=false;
  p->modal.actions=fresh?0:p->actions;p->modal.wheel=fresh?0:p->wheel;
  p->modal.click=!fresh&&p->pointer_click;p->modal.down=!fresh&&p->pointer_down;
@@ -84,6 +86,7 @@ void pso_modal_foreground(Pso *p){
 }
 void pso_modal_end(Pso *p,PsoModal *m,bool close){
  if(!p||p->modal.owner!=m)return;
- if(close){m->active=false;p->modal.restore=true;p->modal.saved_focus=m->saved_focus;p->modal.saved_id=m->saved_id;p->actions=0;p->pointer_click=false;p->wheel=0;p->pointer_capture=-1;p->open=-1;p->popup.pending=false;}
- p->modal.owner=NULL;p->enabled=true;
+ PsoModal *parent=m->parent;
+ if(close){m->active=false;if(parent){p->focus=m->saved_focus;p->focused_id=m->saved_id;p->focus_restore_pending=m->saved_id!=0;p->previous_count=0;}else{p->modal.restore=true;p->modal.saved_focus=m->saved_focus;p->modal.saved_id=m->saved_id;}m->parent=NULL;p->actions=0;p->pointer_click=false;p->wheel=0;p->pointer_capture=-1;p->open=-1;p->popup.pending=false;}
+ p->modal.owner=parent;p->enabled=true;
 }

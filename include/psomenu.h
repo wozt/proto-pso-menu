@@ -50,9 +50,15 @@ PsoInputSource pso_action_source(const Pso *p,PsoAction action);
  * widgets draw normally but do not receive focus or consume input. */
 void pso_widget_enabled(Pso *p, bool enabled);
 void pso_focus_reset(Pso *p);
-/* Single foreground modal. Begin before background widgets, foreground after
- * them, end after modal widgets. Call every frame while open. */
-typedef struct { bool active; int saved_focus; PsoWidgetId saved_id; } PsoModal;
+/* Foreground modal. Begin before background widgets, foreground after them,
+ * end after modal widgets. Calls may be nested; the topmost modal alone
+ * receives input and closing it restores focus to its parent. */
+typedef struct PsoModal {
+    bool active;
+    int saved_focus;
+    PsoWidgetId saved_id;
+    struct PsoModal *parent;
+} PsoModal;
 void pso_modal_begin(Pso *p,PsoModal *modal);
 void pso_modal_foreground(Pso *p);
 void pso_modal_end(Pso *p,PsoModal *modal,bool close);

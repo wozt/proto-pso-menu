@@ -31,5 +31,8 @@ int main(void){
     pso_action(ui,PSO_OK);pso_begin(ui,9);pso_modal_begin(ui,&modal);
     assert(!pso_button(ui,(SDL_Rect){8,48,120,32},"Background"));pso_modal_foreground(ui);
     assert(pso_button(ui,(SDL_Rect){8,100,120,32},"Modal"));pso_modal_end(ui,&modal,true);pso_end(ui);assert(pso_focus_index(ui)==1);
+    PsoModal outer={0},inner={0};pso_focus_set(ui,1);pso_begin(ui,10);pso_modal_begin(ui,&outer);pso_modal_foreground(ui);
+    pso_button(ui,(SDL_Rect){8,100,120,32},"Outer");pso_modal_begin(ui,&inner);assert(!pso_button(ui,(SDL_Rect){8,148,120,32},"Blocked outer"));pso_modal_foreground(ui);
+    pso_button(ui,(SDL_Rect){8,196,120,32},"Inner");pso_modal_end(ui,&inner,true);assert(!inner.active&&outer.active&&pso_focus_index(ui)==0);pso_modal_end(ui,&outer,true);pso_end(ui);assert(pso_focus_index(ui)==1);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

@@ -20,7 +20,8 @@ work and commands that were actually run; it is not a release claim.
 
 - [x] GLES transparent overlay composition and pixel tests (off-screen RGBA
   framebuffer, transparent-pixel preservation, alpha blend and state restore).
-- [ ] UI/terminal/input finalisation audit.
+- [ ] UI/terminal/input finalisation audit (nested modal capture and focus
+  restoration complete; remaining terminal/input/widget scope tracked in ROADMAP).
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
 - [ ] Documentation, examples, release-candidate metadata and licence audit.

@@ -127,8 +127,10 @@ state. See `docs/GLES_OVERLAY.md` and `pso-gles-overlay-example`.
 Call `pso_modal_begin(ui,&state)` after `pso_begin` and before background widgets,
 then `pso_modal_foreground(ui)` after all background drawing. Draw modal controls
 and call `pso_modal_end(ui,&state,close)` before `pso_end`. Initialize state to zero.
-One modal per context; no nested modal stack. Host routes text events exclusively
-to the active draft entry. Text/color drafts are caller-owned; commit only on 1.
+Calls may be nested: start and foreground the child after foregrounding its parent,
+then end the child before its parent. Only the topmost modal receives actions and
+pointer input; closing it restores its exact parent focus. Host routes text events
+exclusively to the active draft entry. Text/color drafts are caller-owned; commit only on 1.
 The context menu is explicitly opened by the host (e.g. right click or remote key).
 
 ### Layout and input (0939)

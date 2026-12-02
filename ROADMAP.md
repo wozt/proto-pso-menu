@@ -43,8 +43,9 @@ completion.
 - [x] Stable widget IDs, scoped focus restoration and nearest-rectangle
   directional navigation (`PsoWidgetId`, `PsoFocusScope`; gallery integration
   and widget regression test).
-- [ ] General modal capture/foreground overlays and clipped capture beyond
-  standard scroll-view widgets.
+- [x] Nested foreground modal capture with topmost-only input and exact focus
+  restoration to each parent (`PsoModal`; advanced-widget regression test).
+- [ ] Clipped capture beyond standard scroll-view widgets.
 - [ ] Interactive remote binding editor and dynamic visibility tests.
 
 ## Basic widgets
