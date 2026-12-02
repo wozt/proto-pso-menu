@@ -85,13 +85,15 @@ meson test -C build-sanitize-clang --no-suite install --print-errorlogs # 17 pas
 
 ### Latest RC1 verification
 
-On 2026-12-02 after the RC1 metadata and final widget changes:
+On 2026-12-03 after UI Scale, terminal and capture finalisation:
 
-- Native full-feature build and tests: 20/20 passed.
-- GLES-disabled Legacy-only build and tests: 18/18 passed.
-- Clang ASan/UBSan Legacy-feature configuration: 17/17 passed.
-- GCC and Clang builds completed without the previously reported
-  `-Wmisleading-indentation` warnings.
+- Native full-feature build and tests: 31/31 passed.
+- GLES-disabled Legacy-only build and tests: 27/27 passed.
+- Clang ASan/UBSan Legacy-feature configuration: 26/26 passed.
+- ARM64 Legacy and ARM64 GLES2 cross-builds completed locally.
+- GitHub Actions for `c361bbd` passed native-full, Legacy-only, Mesa GLES,
+  sanitizers, ARM64 Legacy and ARM64 GLES jobs.
+- GCC and Clang builds completed without `-Wmisleading-indentation` warnings.
 
 The ARM64 configurations are compilation-only. They do not validate a GPU,
 runtime performance or the CHiQ hardware.
