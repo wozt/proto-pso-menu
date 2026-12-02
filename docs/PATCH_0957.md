@@ -37,3 +37,33 @@ grid cache was measured and rejected because its full-frame Software copy was
 slower. `pso-benchmark` reports its cache and draw statistics for later,
 same-machine comparisons. GLES presenter uniform lookups are cached on program
 creation; optional Retro FX programs still have their separate interfaces.
+
+## RC1 measurement matrix
+
+`pso-benchmark` now measures Cyber-only or representative full UI work with
+the SDL Software or accelerated renderer. The `--crt legacy` switch includes
+the Legacy SDL CRT cost. It reports elapsed CPU wall time, FPS and the Cyber
+cache/draw counters; SDL does not expose portable per-pass GPU timings, so GPU
+time is intentionally not inferred from these values.
+
+Commands run on 2026-12-02 after a warm-up frame (`--frames 60`):
+
+```sh
+SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software ./build/pso-benchmark --frames 60 --backend software --mode cyber --crt off
+SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software ./build/pso-benchmark --frames 60 --backend software --mode ui --crt off
+SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software ./build/pso-benchmark --frames 60 --backend software --mode ui --crt legacy
+xvfb-run -a ./build/pso-benchmark --frames 60 --backend accelerated --mode ui --crt off
+```
+
+| Backend / mode | 480p ms | 720p ms | 1080p ms | 1440p ms |
+| --- | ---: | ---: | ---: | ---: |
+| Software, Cyber | 4.554 | 9.409 | 19.010 | 33.435 |
+| Software, UI, no CRT | 5.997 | 11.451 | 22.319 | 38.141 |
+| Software, UI, Legacy CRT | 6.260 | 11.966 | 22.603 | 38.178 |
+| Accelerated SDL, UI, no CRT | 2.039 | 2.041 | 1.124 | 6.352 |
+
+The accelerated figures are an Xvfb/Mesa development-host result, not a target
+GPU certification. GLES2 presenter and transparent-overlay correctness are
+covered by their off-screen pixel regression and smoke example; their timing
+requires a host application with a real EGL/GLES surface and remains a manual
+integration measurement.

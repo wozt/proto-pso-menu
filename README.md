@@ -32,6 +32,9 @@ this renders the single PSO Cyber reference background without UI.
 When GLES is active, the demo's system-information panel reports the queried
 maximum texture size and texture-unit count; it is diagnostic information, not
 target-device certification.
+`pso-benchmark` supports reproducible `--backend software|accelerated`,
+`--mode cyber|ui` and `--crt off|legacy` measurements; see
+[the recorded RC1 matrix](docs/PATCH_0957.md) for commands and limits.
 
 ## Continuous integration
 

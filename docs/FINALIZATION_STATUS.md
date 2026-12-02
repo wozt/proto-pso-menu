@@ -38,6 +38,9 @@ work and commands that were actually run; it is not a release claim.
   example added.
 - [x] 1.0.0-rc1 version/ABI preparation, consolidated public API reference and
   release checklist added. No tag or distributable release has been created.
+- [x] Benchmark matrix covers Cyber-only and representative full UI paths on
+  Software and accelerated SDL, with/without Legacy CRT. GLES overlay remains
+  correctness-tested; portable GPU-pass timing requires a real GLES host.
 - [ ] Project-wide licence decision and manual release-candidate validation.
 
 ### Build commands actually run
