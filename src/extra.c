@@ -48,7 +48,8 @@ static bool tree_impl(Pso *p,SDL_Rect r,PsoTreeNode *nodes,SDL_Texture *const *i
 bool pso_tree(Pso *p,SDL_Rect r,PsoTreeNode *nodes,int count,PsoList *s){return tree_impl(p,r,nodes,NULL,count,s);}
 bool pso_tree_icons(Pso *p,SDL_Rect r,PsoTreeNode *nodes,SDL_Texture *const *images,int count,PsoList *s){return tree_impl(p,r,nodes,images,count,s);}
 bool pso_icon_grid(Pso *p,SDL_Rect r,const char *const *labels,SDL_Texture *const *images,int count,int columns,PsoList *s){
- if(!p||!labels||!s||count<1||columns<1||columns>16||r.w/columns<48||r.h<80)return false;int cw=r.w/columns,rh=cw;if(rh>r.h)rh=r.h;int rows=r.h/rh,visible=rows*columns;
+ if(!p||!labels||!s||count<1||columns<1||columns>16||r.w/columns<48||r.h<80)return false;
+ int cw=r.w/columns,rh=cw;if(rh>r.h)rh=r.h;int rows=r.h/rh,visible=rows*columns;
  bool activate=list_input(p,r,s,count,visible,columns,rh,0);pso_panel(p,r,NULL);
  for(int i=0;i<visible&&s->first+i<count;i++){int j=s->first+i;SDL_Rect b={r.x+(i%columns)*cw+4,r.y+(i/columns)*rh+4,cw-8,rh-8};pso_fill(p,b,j==s->selected?p->theme.inner:p->theme.track);int th=TTF_FontHeight(p->font)+10;if(images&&images[j]&&b.h>th+8)pso_image(p,(SDL_Rect){b.x+8,b.y+8,b.w-16,b.h-th-12},images[j]);pso_text_ellipsis(p,(SDL_Rect){b.x+4,b.y+b.h-th,b.w-8,th},labels[j],PSO_TEXT_CENTER);}
  return activate;

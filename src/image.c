@@ -56,7 +56,8 @@ bool pso_image_fit_rect(SDL_Rect b,int w,int h,SDL_Rect *out){
     int dw=b.w,dh=b.h;
     if((int64_t)w*b.h>(int64_t)h*b.w)dh=(int)((int64_t)h*b.w/w);
     else dw=(int)((int64_t)w*b.h/h);
-    if(dw<1)dw=1;if(dh<1)dh=1;
+    if(dw<1)dw=1;
+    if(dh<1)dh=1;
     *out=(SDL_Rect){b.x+(b.w-dw)/2,b.y+(b.h-dh)/2,dw,dh};return true;
 }
 void pso_image_fit(Pso *p,SDL_Rect b,SDL_Texture *texture){int w,h;SDL_Rect r;if(p&&texture&&SDL_QueryTexture(texture,NULL,NULL,&w,&h)==0&&pso_image_fit_rect(b,w,h,&r))pso_image(p,r,texture);}

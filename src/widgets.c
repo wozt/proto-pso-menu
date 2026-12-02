@@ -35,7 +35,8 @@ bool pso_radio_group(Pso *p,SDL_Rect r,const char *const *items,int count,int *s
  return changed;
 }
 bool pso_collapsible(Pso *p,SDL_Rect r,const char *label,bool *expanded){
- if(!expanded)return false;bool changed=pso_button(p,r,label);if(changed)*expanded=!*expanded;pso_text(p,r.x+r.w-42,r.y+6,*expanded?"-":"+");return changed;
+ if(!expanded)return false;
+ bool changed=pso_button(p,r,label);if(changed)*expanded=!*expanded;pso_text(p,r.x+r.w-42,r.y+6,*expanded?"-":"+");return changed;
 }
 bool pso_icon_button(Pso *p,SDL_Rect r,const char *icon,const char *tooltip){
  bool clicked=pso_button(p,r,icon);if(tooltip&&p&&p->pointer_hover_valid&&hit(p,r,p->pointer_x,p->pointer_y))pso_tooltip(p,(SDL_Rect){r.x,r.y+r.h+8,r.w>220?r.w:220,54},tooltip);return clicked;
@@ -67,19 +68,23 @@ void pso_text_ellipsis(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment
 void pso_text_wrapped(Pso *p,SDL_Rect r,const char *text,int line_height,int max_lines){
  if(!p||!text||r.w<=0||r.h<=0||max_lines==0)return;
  int font_height=TTF_FontHeight(p->font),skip=TTF_FontLineSkip(p->font);
- if(line_height<font_height)line_height=font_height;if(line_height<skip)line_height=skip;
+ if(line_height<font_height)line_height=font_height;
+ if(line_height<skip)line_height=skip;
  if(line_height<=0||r.h<font_height)return;
  int capacity=1+(r.h-font_height)/line_height;if(max_lines<0||max_lines>capacity)max_lines=capacity;
  SDL_Rect old;SDL_bool had;if(!bounded_clip(p,r,&old,&had))return;
  size_t n=strlen(text),pos=0;char *line=malloc(n+1);
  if(line){for(int row=0;row<max_lines&&pos<n;row++){
   while(pos<n&&(text[pos]==' '||text[pos]=='\t'))++pos;
-  if(pos==n)break;if(text[pos]=='\n'){++pos;continue;}
+  if(pos==n)break;
+  if(text[pos]=='\n'){++pos;continue;}
   size_t end=pos,best=pos,space=pos;
   while(end<n&&text[end]!='\n'){
    size_t next=end+1;while(next<n&&((unsigned char)text[next]&0xc0)==0x80)++next;
    memcpy(line,text+pos,next-pos);line[next-pos]=0;int width=0;text_size(p,line,&width,NULL);
-   if(width>r.w-2)break;if(text[end]==' '||text[end]=='\t')space=end;best=next;end=next;
+   if(width>r.w-2)break;
+   if(text[end]==' '||text[end]=='\t')space=end;
+   best=next;end=next;
   }
   if(best==pos){best=pos+1;while(best<n&&((unsigned char)text[best]&0xc0)==0x80)++best;}
   else if(best<n&&text[best]!='\n'&&text[best]!=' '&&text[best]!='\t'&&space>pos)best=space;
@@ -185,11 +190,13 @@ bool pso_text_area(Pso *p,SDL_Rect r,PsoTextArea *area,PsoTextBuffer *b){
  PsoTextEntry *e=&area->entry;int id=p->count++;pso_register_focusable(p,id);pso_register_widget(p,id,r);bool focus=p->enabled&&p->focus==id;
  int rh=TTF_FontHeight(p->font)+6;if(rh<12)rh=12;int visible=(r.h-8)/rh;if(visible<1)return false;int lines=1,cursor_line=0;for(size_t i=0;i<b->length;i++)if(b->data[i]=='\n'){++lines;if(i<b->cursor)++cursor_line;}
  bool click=p->enabled&&p->open<0&&p->pointer_click&&hit(p,r,p->pointer_x,p->pointer_y);if(click){pso_focus_widget(p,id);focus=true;e->active=true;p->pointer_click=false;if(p->pointer_down)p->pointer_capture=id;}
- if(e->active&&!focus)e->active=false;if(focus&&p->open<0&&pso_has(p,PSO_OK)){if(pso_action_source(p,PSO_OK)==PSO_SOURCE_CONTROLLER||pso_action_source(p,PSO_OK)==PSO_SOURCE_REMOTE){e->active=false;e->virtual_requested=true;}else e->active=!e->active;p->actions&=~(1u<<PSO_OK);}if(focus&&e->active&&pso_has(p,PSO_BACK)){e->active=false;p->actions&=~(1u<<PSO_BACK);}
+ if(e->active&&!focus)e->active=false;
+ if(focus&&p->open<0&&pso_has(p,PSO_OK)){if(pso_action_source(p,PSO_OK)==PSO_SOURCE_CONTROLLER||pso_action_source(p,PSO_OK)==PSO_SOURCE_REMOTE){e->active=false;e->virtual_requested=true;}else e->active=!e->active;p->actions&=~(1u<<PSO_OK);}if(focus&&e->active&&pso_has(p,PSO_BACK)){e->active=false;p->actions&=~(1u<<PSO_BACK);}
  if(e->active&&focus){pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL|PSO_NAV_VERTICAL);if(pso_has(p,PSO_LEFT))pso_text_move(b,-1,false);if(pso_has(p,PSO_RIGHT))pso_text_move(b,1,false);if(pso_has(p,PSO_UP))move_line(b,-1,false);if(pso_has(p,PSO_DOWN))move_line(b,1,false);}
  cursor_line=0;for(size_t i=0;i<b->cursor;i++)if(b->data[i]=='\n')++cursor_line;
  int max=lines>visible?lines-visible:0;if(p->enabled&&p->open<0&&p->wheel&&hit(p,r,p->wheel_x,p->wheel_y)){area->first_line-=p->wheel;p->wheel=0;}else if(e->active&&!click&&!(p->pointer_down&&p->pointer_capture==id)){if(cursor_line<area->first_line)area->first_line=cursor_line;if(cursor_line>=area->first_line+visible)area->first_line=cursor_line-visible+1;}
- if(area->first_line<0)area->first_line=0;if(area->first_line>max)area->first_line=max;
+ if(area->first_line<0)area->first_line=0;
+ if(area->first_line>max)area->first_line=max;
  size_t start=line_start(b->data,b->cursor);int caret=prefix_width(p,b->data+start,b->cursor-start);area->horizontal=e->active&&caret>=r.w-28?caret-r.w+32:0;
  if(click||(focus&&p->pointer_down&&p->pointer_capture==id)){int target=area->first_line+(p->pointer_y-r.y-4)/rh;if(target<0)target=0;if(target>=lines)target=lines-1;size_t a=0;for(int i=0;i<target;i++)a=line_end(b->data,b->length,a)+1;size_t z=line_end(b->data,b->length,a);b->cursor=a+offset_at(p,e,b->data+a,z-a,p->pointer_x-r.x-p->dx-8+area->horizontal);if(click)b->anchor=b->cursor;}
  pso_panel(p,r,NULL);SDL_Rect old;SDL_bool had;text_clip(p,(SDL_Rect){r.x+8,r.y+8,r.w-16,r.h-16},&old,&had);size_t pos=0;for(int i=0;i<area->first_line;i++)pos=line_end(b->data,b->length,pos)+1;
@@ -396,7 +403,8 @@ void pso_key_value(Pso *p,SDL_Rect r,const char *key,const char *value){
  int kw=0,vw=0;TTF_SizeUTF8(p->font,key,&kw,NULL);TTF_SizeUTF8(p->font,value,&vw,NULL);
  if(kw+vw+16<=r.w){pso_text(p,r.x,r.y,key);pso_text(p,r.x+r.w-vw,r.y,value);return;}
  int split=kw+16;if(split>r.w/2)split=r.w/2;
- if(split<16)split=16;if(split>=r.w)return;
+ if(split<16)split=16;
+ if(split>=r.w)return;
  pso_text_ellipsis(p,(SDL_Rect){r.x,r.y,split-8,r.h},key,PSO_TEXT_LEFT);
  pso_text_ellipsis(p,(SDL_Rect){r.x+split,r.y,r.w-split,r.h},value,PSO_TEXT_RIGHT);
 }
@@ -406,6 +414,7 @@ bool pso_stepper(Pso *p,SDL_Rect r,const char *label,int *value,int lo,int hi,in
  *value=v<lo?lo:v>hi?hi:(int)v;char buf[64];snprintf(buf,sizeof buf,"< %d >",*value);int w=0;TTF_SizeUTF8(p->font,buf,&w,NULL);pso_text(p,r.x+r.w-w-16,r.y+6,buf);return old!=*value;
 }
 bool pso_spinner(Pso *p,SDL_Rect r,const char *label,int *value,int lo,int hi,int step){
- if(!p||!value||lo>hi||step<=0||r.h<28)return false;int id,old=*value;bool click=p->enabled&&p->pointer_click&&p->open<0&&hit(p,r,p->pointer_x,p->pointer_y);bool focus=pso_row(p,r,label,&id);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);SDL_Rect up={r.x+r.w-64,r.y+4,52,(r.h-8)/2},down={r.x+r.w-64,r.y+4+(r.h-8)/2,52,r.h-4-(r.h-8)/2};long long next=*value;int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);next+=(long long)delta*step;}if(focus&&p->open<0){if(pso_has(p,PSO_RIGHT))next+=step;if(pso_has(p,PSO_LEFT))next-=step;}if(click){p->actions&=~(1u<<PSO_OK);if(hit(p,up,p->pointer_x,p->pointer_y)){next+=step;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);}else if(hit(p,down,p->pointer_x,p->pointer_y)){next-=step;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);}}*value=next<lo?lo:next>hi?hi:(int)next;char text[32];snprintf(text,sizeof text,"%d",*value);pso_text(p,r.x+r.w-124,r.y+6,text);pso_fill(p,up,p->theme.track);pso_fill(p,down,p->theme.track);pso_text_aligned(p,up,"^",PSO_TEXT_CENTER);pso_text_aligned(p,down,"v",PSO_TEXT_CENTER);return old!=*value;
+ if(!p||!value||lo>hi||step<=0||r.h<28)return false;
+ int id,old=*value;bool click=p->enabled&&p->pointer_click&&p->open<0&&hit(p,r,p->pointer_x,p->pointer_y);bool focus=pso_row(p,r,label,&id);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);SDL_Rect up={r.x+r.w-64,r.y+4,52,(r.h-8)/2},down={r.x+r.w-64,r.y+4+(r.h-8)/2,52,r.h-4-(r.h-8)/2};long long next=*value;int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);next+=(long long)delta*step;}if(focus&&p->open<0){if(pso_has(p,PSO_RIGHT))next+=step;if(pso_has(p,PSO_LEFT))next-=step;}if(click){p->actions&=~(1u<<PSO_OK);if(hit(p,up,p->pointer_x,p->pointer_y)){next+=step;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);}else if(hit(p,down,p->pointer_x,p->pointer_y)){next-=step;p->pointer_click=false;p->actions&=~(1u<<PSO_OK);}}*value=next<lo?lo:next>hi?hi:(int)next;char text[32];snprintf(text,sizeof text,"%d",*value);pso_text(p,r.x+r.w-124,r.y+6,text);pso_fill(p,up,p->theme.track);pso_fill(p,down,p->theme.track);pso_text_aligned(p,up,"^",PSO_TEXT_CENTER);pso_text_aligned(p,down,"v",PSO_TEXT_CENTER);return old!=*value;
 }
 void pso_get_theme(Pso *p,PsoTheme *out){if(p&&out)*out=p->theme;}

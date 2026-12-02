@@ -50,7 +50,8 @@ int pso_filter_indices(const char *const *items,int count,const char *query,int 
     int n=0;for(int i=0;i<count&&n<capacity;i++)if(contains_folded(items[i],query))indices[n++]=i;return n;
 }
 void pso_filtered_list_init(PsoFilteredList *s){
-    if(!s)return;memset(s,0,sizeof *s);s->highlighted=-1;
+    if(!s)return;
+    memset(s,0,sizeof *s);s->highlighted=-1;
     s->initialized=pso_text_buffer_init(&s->buffer,s->query,sizeof s->query,0);
     pso_text_entry_init(&s->entry,false);
 }

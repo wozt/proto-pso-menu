@@ -66,5 +66,15 @@ CC=clang meson setup build-sanitize-clang -Dgles=disabled -Dpng=disabled \
 meson test -C build-sanitize-clang --no-suite install --print-errorlogs # 17 passing
 ```
 
+### Latest RC1 verification
+
+On 2026-12-02 after the RC1 metadata and final widget changes:
+
+- Native full-feature build and tests: 20/20 passed.
+- GLES-disabled Legacy-only build and tests: 18/18 passed.
+- Clang ASan/UBSan Legacy-feature configuration: 17/17 passed.
+- GCC and Clang builds completed without the previously reported
+  `-Wmisleading-indentation` warnings.
+
 The ARM64 configurations are compilation-only. They do not validate a GPU,
 runtime performance or the CHiQ hardware.
