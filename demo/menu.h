@@ -58,6 +58,10 @@ typedef struct {
     /* Demo-only preference: never written to SDK profiles or Cyber captures. */
     bool show_fps, fps_dirty;
     double fps_display, frame_ms_display;
+    /* 0/1/2 = 30/60/120, 3 = unlimited, 4 = VSync. Demo-only preference. */
+    int frame_limit;
+    bool frame_limit_dirty, vsync_active;
+    const char *frame_pacing_status;
     bool gallery_toggle, gallery_extended_open;
     int pattern, brightness;
     int render_height; /* runtime only; selected on command line */

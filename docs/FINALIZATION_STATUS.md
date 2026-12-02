@@ -41,9 +41,15 @@ work and commands that were actually run; it is not a release claim.
 - [x] Benchmark matrix covers Cyber-only and representative full UI paths on
   Software and accelerated SDL, with/without Legacy CRT. GLES overlay remains
   correctness-tested; portable GPU-pass timing requires a real GLES host.
+- [x] Corrected presented-frame benchmark measurements are recorded with the
+  actual llvmpipe renderer identified. GLES timing remains a manual real-GPU
+  host measurement; GLES correctness coverage is automated.
 - [x] The demo-only FPS counter measures the full rendered/presented loop,
   updates from a rolling sample window every 500 ms, persists independently of
   SDK profiles and is excluded from deterministic Cyber captures.
+- [x] Demo-only frame pacing persists 30/60/120, Unlimited or VSync settings.
+  It has no cumulative timing debt; unavailable VSync reports and uses a
+  60 FPS software fallback. Target-selection regression coverage is included.
 - [ ] Project-wide licence decision and manual release-candidate validation.
 
 ### Build commands actually run

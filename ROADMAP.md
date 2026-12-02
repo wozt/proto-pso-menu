@@ -108,12 +108,13 @@ completion.
 - [x] GLES overlay-only composition: `pso_gles_composite_overlay` applies the
   existing CRT only to an RGBA UI layer, never clears/swaps the host target,
   and has off-screen pixel-preservation regression coverage.
-- [ ] Caches, batching, uniform caching and performance diagnostics/measurements.
+- [x] Geometry, glyph batching and GLES uniform caches; reproducible presented
+  frame benchmarks with CPU/present/frame distribution diagnostics.
 - [x] Static/shared libraries, headers, pkg-config, installed assets and portable
   demo asset lookup (Meson install validation).
 - [x] Meson subproject consumer example and integration examples (including
   transparent GLES overlay).
-- [ ] Consolidated API reference.
+- [x] Consolidated public API reference (`docs/API_REFERENCE.md`).
 - [x] GitHub Actions: native, Legacy-only, GLES/Mesa original/Tunable/FX smoke,
   sanitizers and ARM64 cross-build (`.github/workflows/ci.yml`; ARM job is
   compile-only and does not claim target-device runtime validation).
@@ -124,6 +125,8 @@ completion.
 
 - [x] Sweet Spot and both Dogway shader blobs protected by hash test.
 - [x] Four resolution options retained by demo CLI.
+- [x] Demo-only FPS counter and configurable 30/60/120/Unlimited/VSync pacing;
+  preference persistence is independent of SDK profiles and captures.
 - [ ] Visual golden tests and actual CHiQ/Mali-470 validation.
 
 ## Patch 0950 — PSO Cyber reference projection

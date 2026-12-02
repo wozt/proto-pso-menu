@@ -87,8 +87,10 @@ The source is prepared as `1.0.0-rc1`; see the
 ## Demo diagnostics and benchmarks
 
 The demo has a compact top-right FPS counter (`FPS: 59.9 | 16.7 ms`) enabled
-by default. Toggle **Show FPS counter** under Display; its demo-only preference
-is stored separately from V1–V10 SDK profiles and is omitted from Cyber captures.
+by default. Under Display, **Frame rate limit** selects 30/60/120 FPS,
+Unlimited or VSync (60 FPS software fallback if VSync cannot be installed).
+The default is 60 FPS. These demo-only preferences are stored separately from
+V1–V10 SDK profiles and are omitted from Cyber captures.
 `pso-benchmark` creates a hidden window and includes `SDL_RenderPresent` in
 each sample. Its `--vsync on|off` and `--repetitions` options report CPU
 submission, presentation, mean/median/P95/P99 frame time and measured FPS.

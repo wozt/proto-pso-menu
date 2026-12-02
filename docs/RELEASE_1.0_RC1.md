@@ -13,4 +13,8 @@ Before tagging or publishing, the project owner must:
 4. Review the GitHub Actions workflow for the candidate revision and attach
    the produced artifacts to a release only after the preceding decisions.
 
+Manual PC confirmation should also switch each Frame rate limit mode, verify
+that the top-right counter reports measured rather than target FPS, and confirm
+that the VSync fallback message is understandable on unsupported renderers.
+
 The CHiQ TV remains outside this software release gate.

@@ -12,6 +12,8 @@
   cached texture icons across data widgets.
 - Added the demo-only persistent FPS/frame-time counter and corrected SDL
   benchmark methodology to include presentation and frame distribution data.
+- Added configurable demo frame pacing (30/60/120, Unlimited and VSync) with
+  explicit VSync fallback and regression coverage.
 
 ## 0.9.0
 

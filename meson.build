@@ -75,6 +75,9 @@ test('input-adapter',input_test)
 widgets_test=executable('widgets-test','tests/widgets.c',dependencies:pso_dep)
 test('basic-widgets',widgets_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 
+demo_pacing_test=executable('demo-pacing-test','tests/demo_pacing.c')
+test('demo-frame-pacing',demo_pacing_test)
+
 extra_test=executable('extra-test','tests/extra.c',dependencies:pso_dep)
 test('advanced-widgets',extra_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 

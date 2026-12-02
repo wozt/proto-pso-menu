@@ -6,6 +6,7 @@
 #include <SDL_ttf.h>
 #include "cyber_math.h"
 #include "pso_cyber.h"
+#include "frame_pacing.h"
 
 /* 0948: reference cyber background; independent of foreground and CRT. */
 #if 0 /* Moved to the public PsoCyber component in src/cyber.c (0957). */
@@ -243,9 +244,9 @@ static void demo_fps_preference(DemoMenu *menu,bool save)
     char *base=SDL_GetPrefPath("wozt","proto-pso-menu");if(!base)return;
     char path[4096];int n=SDL_snprintf(path,sizeof path,"%spso-demo-preferences-v1",base);SDL_free(base);
     if(n<0||(size_t)n>=sizeof path)return;
-    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\n",menu->show_fps?1:0);fclose(file);return;}
+    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\n",menu->show_fps?1:0,menu->frame_limit);fclose(file);return;}
     FILE *file=fopen(path,"r");if(!file)return;char header[64],line[64];
-    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file))if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';
+    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}}
     fclose(file);
 }
 static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,Uint64 now,Uint64 frequency)
@@ -260,6 +261,34 @@ static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,
         menu->fps_display=average?(double)frequency/average:0.0;
         meter->last_update=now;
     }
+}
+static int demo_frame_limit_target(const DemoMenu *menu)
+{
+    return menu?demo_frame_limit_target_for(menu->frame_limit,menu->vsync_active):0;
+}
+static void demo_frame_pace(Uint64 frame_begin,Uint64 frequency,int target_fps)
+{
+    if(!frequency||target_fps<=0)return;
+    Uint64 budget=frequency/(Uint64)target_fps;if(!budget)return;
+    for(;;){Uint64 elapsed=SDL_GetPerformanceCounter()-frame_begin;if(elapsed>=budget)return;Uint64 remaining=budget-elapsed;Uint64 milliseconds=remaining*1000/frequency;if(milliseconds>1)SDL_Delay((Uint32)(milliseconds-1));else SDL_Delay(1);}
+}
+static bool demo_set_vsync(SDL_Renderer *renderer,PsoGles *gl,bool enabled)
+{
+    if(gl)return SDL_GL_SetSwapInterval(enabled?1:0)==0;
+#if SDL_VERSION_ATLEAST(2,0,18)
+    return SDL_RenderSetVSync(renderer,enabled?1:0)==0;
+#else
+    (void)renderer;(void)enabled;return false;
+#endif
+}
+static void demo_apply_frame_limit(DemoMenu *menu,SDL_Renderer *renderer,PsoGles *gl)
+{
+    if(!menu)return;
+    bool wants_vsync=menu->frame_limit==4;
+    bool configured=demo_set_vsync(renderer,gl,wants_vsync);menu->vsync_active=wants_vsync&&configured;
+    if(wants_vsync)menu->frame_pacing_status=menu->vsync_active?"VSync active":"VSync unavailable; 60 FPS fallback";
+    else if(menu->frame_limit==3)menu->frame_pacing_status=configured?"Unlimited":"Unlimited (VSync disable unavailable)";
+    else {static const char *const labels[]={"30 FPS software limiter","60 FPS software limiter","120 FPS software limiter"};menu->frame_pacing_status=configured?labels[menu->frame_limit]:"VSync disable unavailable; software limiter active";}
 }
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
@@ -399,6 +428,7 @@ int main(int argc, char **argv)
     if(capture){s.pattern=3;s.grid=false;}
     if(legacy) { s.crt=true;legacy_fx=pso_post_create(r,1920,1080);if(!legacy_fx)fprintf(stderr,"[Backend] Legacy CRT unavailable; drawing unfiltered UI\n"); }
     s.render_height=args.h;
+    demo_apply_frame_limit(&s,r,gl);
     /* Smoke tests must remain deterministic and ignore user configuration. */
     if (tuned_smoke || fx_smoke) {
         if (!demo_menu_profile(&s,gl,true)) goto cleanup;
@@ -519,10 +549,11 @@ int main(int argc, char **argv)
             }
             if (!ok || (fx_smoke&&!pso_gles_retro_ready(gl))) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
         }
+        if(s.frame_limit_dirty){demo_apply_frame_limit(&s,r,gl);s.frame_limit_dirty=false;s.fps_dirty=true;}
         if(s.fps_dirty){demo_fps_preference(&s,true);s.fps_dirty=false;}
         if (smoke && ++frames>=demo_menu_smoke_count()) s.run=false;
         else if ((gl_smoke||tuned_smoke||fx_smoke)&&++frames>=3) s.run=false;
-        SDL_Delay(8);
+        demo_frame_pace(frame_begin,frame_frequency,demo_frame_limit_target(&s));
         Uint64 frame_end=SDL_GetPerformanceCounter();
         demo_fps_sample(&s,&frame_meter,frame_end-frame_begin,frame_end,frame_frequency);
     }

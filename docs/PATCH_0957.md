@@ -87,3 +87,29 @@ SDL_VIDEODRIVER=dummy ./build/pso-benchmark --frames 240 --repetitions 3 \
 xvfb-run -a ./build/pso-benchmark --frames 240 --repetitions 3 \
   --backend accelerated --mode ui --crt off --vsync on
 ```
+
+### Presented RC1 measurements
+
+The following were run on 2026-12-02 with 30 frames × 2 repetitions after the
+30-frame warm-up. SDL accelerated used Xvfb's `Mesa llvmpipe (LLVM 19.1.7,
+256 bits)` OpenGL renderer, so it is explicitly a software fallback rather
+than a hardware-GPU result. CPU and present columns are mean milliseconds.
+
+| Backend / mode | 480p FPS | 720p FPS | 1080p FPS | 1440p FPS |
+| --- | ---: | ---: | ---: | ---: |
+| Software, Cyber, no VSync | 225.60 | 106.79 | 51.43 | 29.64 |
+| Software, UI + Legacy CRT, no VSync | 184.64 | 93.32 | 47.17 | 27.35 |
+| SDL accelerated llvmpipe, UI, no VSync | 81.02 | 102.07 | 119.25 | 30.14 |
+| SDL accelerated llvmpipe, UI + Legacy CRT, VSync | 62.50 | 56.06 | 63.56 | 30.33 |
+
+At 1080p, Software Cyber measured 0.566 ms CPU submission + 18.879 ms
+presentation (19.446 ms mean, 19.268 ms median, 20.182 ms P95, 20.955 ms
+P99). The VSync llvmpipe UI/Legacy case measured 0.944 ms CPU submission +
+14.789 ms presentation (15.733 ms mean, 16.092 ms median, 16.521 ms P95,
+16.731 ms P99).
+
+GLES Original, Tunable, Retro FX and transparent-overlay paths remain covered
+by Mesa smoke and pixel tests, but this tool cannot claim GPU timings for them:
+the available accelerated context is llvmpipe and SDL offers no portable GPU
+timer query. Measure those modes inside a real GLES host on the target PC and
+record the renderer/driver before comparing results.

@@ -49,6 +49,12 @@ the complete demo loop after the renderer/GLES presentation stage with
 its text every 500 ms. Its separate preference file does not affect hosts,
 saved V1–V10 profiles or deterministic Cyber captures.
 
+The same Display page controls the demo-only frame pacing mode: 30, 60, 120,
+Unlimited or VSync. Numeric modes use a post-presentation SDL performance
+counter budget without accumulated catch-up debt. Unlimited requests VSync off;
+VSync requests the backend swap interval and visibly reports a 60 FPS software
+fallback when it cannot be enabled.
+
 ## Backends and installation
 
 Software and Legacy SDL paths are always available. GLES2, PNG and PTY
