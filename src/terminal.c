@@ -8,6 +8,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/types.h>
@@ -24,7 +25,8 @@ struct PsoTerminal {
     char output[PSO_TERMINAL_QUEUE];
     size_t output_length;
     char status[96];
-    char *history[PSO_TERMINAL_SCROLLBACK];
+    VTermScreenCell *history[PSO_TERMINAL_SCROLLBACK];
+    int history_columns[PSO_TERMINAL_SCROLLBACK];
     int history_first, history_count, history_offset;
 };
 
@@ -39,16 +41,10 @@ static int terminal_history_push(int columns, const VTermScreenCell *cells, void
 {
     PsoTerminal *terminal = userdata;
     if (!terminal || columns < 1 || !cells) return 0;
-    size_t capacity = (size_t)columns * 4 + 1, used = 0;
-    char *line = calloc(capacity, 1);
+    if ((size_t)columns > SIZE_MAX / sizeof *cells) return 0;
+    VTermScreenCell *line = malloc((size_t)columns * sizeof *line);
     if (!line) return 0;
-    for (int column = 0; column < columns; ++column) {
-        if (!cells[column].chars[0] || cells[column].width == 0) continue;
-        char glyph[5]; terminal_utf8(glyph, cells[column].chars[0]);
-        size_t length = strlen(glyph);
-        if (used + length >= capacity) break;
-        memcpy(line + used, glyph, length); used += length;
-    }
+    memcpy(line, cells, (size_t)columns * sizeof *line);
     int index;
     if (terminal->history_count == PSO_TERMINAL_SCROLLBACK) {
         index = terminal->history_first;
@@ -58,6 +54,7 @@ static int terminal_history_push(int columns, const VTermScreenCell *cells, void
         index = (terminal->history_first + terminal->history_count++) % PSO_TERMINAL_SCROLLBACK;
     }
     terminal->history[index] = line;
+    terminal->history_columns[index] = columns;
     if (terminal->history_offset > 0 && terminal->history_offset < terminal->history_count)
         ++terminal->history_offset;
     return 1;
@@ -338,47 +335,83 @@ static void terminal_utf8(char out[5], uint32_t codepoint)
     else { out[0] = (char)(0xf0 | (codepoint >> 18)); out[1] = (char)(0x80 | ((codepoint >> 12) & 0x3f)); out[2] = (char)(0x80 | ((codepoint >> 6) & 0x3f)); out[3] = (char)(0x80 | (codepoint & 0x3f)); out[4] = '\0'; }
 }
 
+/* Render live and retained cells identically. Retaining full VTerm cells keeps
+ * spaces, ANSI colors and cell positions intact when viewing scrollback. */
+static void terminal_draw_cell(Pso *ui, VTermScreen *screen, SDL_Rect slot,
+                               const VTermScreenCell *cell, int remaining_columns)
+{
+    if (cell->width == 0 || cell->chars[0] == UINT32_MAX) return;
+    SDL_Color fg = terminal_color(screen, cell->fg, true);
+    SDL_Color bg = terminal_color(screen, cell->bg, false);
+    if (cell->attrs.reverse) { SDL_Color swap = fg; fg = bg; bg = swap; }
+    if (cell->attrs.conceal) fg = bg;
+    if (cell->width > 1 && remaining_columns > 1) slot.w *= 2;
+    /* The viewport is already cleared to the default background. */
+    if (bg.r != 3 || bg.g != 15 || bg.b != 19 || bg.a != 255) pso_fill(ui, slot, bg);
+    if (!cell->chars[0] || cell->chars[0] == ' ') return;
+    char glyph[sizeof cell->chars + 1];
+    size_t used = 0;
+    for (size_t i = 0; i < sizeof cell->chars / sizeof cell->chars[0]; ++i) {
+        uint32_t cp = cell->chars[i];
+        if (!cp) break;
+        if (cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) cp = 0xfffd;
+        char encoded[5]; terminal_utf8(encoded, cp);
+        size_t n = strlen(encoded);
+        if (used + n >= sizeof glyph) break;
+        memcpy(glyph + used, encoded, n); used += n;
+    }
+    glyph[used] = '\0';
+    if (cell->attrs.bold) {
+        fg.r = (Uint8)((fg.r + 255) / 2);
+        fg.g = (Uint8)((fg.g + 255) / 2);
+        fg.b = (Uint8)((fg.b + 255) / 2);
+    }
+    pso_key_label(ui, slot, glyph, fg);
+}
+
 void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal)
 {
     if (!ui || !terminal || bounds.w < terminal->columns || bounds.h < terminal->rows) return;
+    SDL_bool had_clip = SDL_RenderIsClipEnabled(ui->r);
+    SDL_Rect old_clip, clip = bounds;
+    SDL_RenderGetClipRect(ui->r, &old_clip);
+    clip.x += ui->dx;
+    if (had_clip && !SDL_IntersectRect(&old_clip, &clip, &clip)) return;
+    if (SDL_RenderSetClipRect(ui->r, &clip) != 0) return;
+    if (ui->enabled && ui->wheel && pso_input_contains(ui, bounds, ui->wheel_x, ui->wheel_y)) {
+        pso_terminal_scrollback_scroll(terminal, ui->wheel * 3);
+        ui->wheel = 0;
+    }
     int cell_w = bounds.w / terminal->columns;
     int cell_h = bounds.h / terminal->rows;
     pso_fill(ui, bounds, (SDL_Color){3, 15, 19, 255});
     int first = terminal->history_count - terminal->history_offset;
     for (int row = 0; row < terminal->rows; ++row) {
         int source = first + row;
+        const VTermScreenCell *history = NULL;
+        int history_width = 0, screen_row = source - terminal->history_count;
         if (source < terminal->history_count) {
-            const char *line = terminal->history[(terminal->history_first + source) % PSO_TERMINAL_SCROLLBACK];
-            if (line) pso_label(ui, bounds.x, bounds.y + row * cell_h, line, (SDL_Color){216, 238, 230, 255});
-            continue;
+            int index = (terminal->history_first + source) % PSO_TERMINAL_SCROLLBACK;
+            history = terminal->history[index];
+            history_width = terminal->history_columns[index];
+        } else if (screen_row < 0 || screen_row >= terminal->rows) continue;
+        for (int col = 0; col < terminal->columns; ++col) {
+            VTermScreenCell cell;
+            if (source < terminal->history_count) {
+                if (!history || col >= history_width) continue;
+                cell = history[col];
+            } else if (!vterm_screen_get_cell(terminal->screen, (VTermPos){screen_row,col}, &cell)) continue;
+            terminal_draw_cell(ui, terminal->screen,
+                (SDL_Rect){bounds.x+col*cell_w,bounds.y+row*cell_h,cell_w,cell_h},
+                &cell, terminal->columns-col);
+            if (cell.width > 1) ++col;
         }
-        int screen_row = source - terminal->history_count;
-        if (screen_row < 0 || screen_row >= terminal->rows) continue;
-        for (int column = 0; column < terminal->columns; ++column) {
-        VTermScreenCell cell;
-        if (!vterm_screen_get_cell(terminal->screen, (VTermPos){screen_row, column}, &cell) || cell.width == 0) continue;
-        SDL_Color fg = terminal_color(terminal->screen, cell.fg, true);
-        SDL_Color bg = terminal_color(terminal->screen, cell.bg, false);
-        if (cell.attrs.reverse) { SDL_Color swap = fg; fg = bg; bg = swap; }
-        if (cell.attrs.conceal) fg = bg;
-        SDL_Rect slot = {bounds.x + column * cell_w, bounds.y + row * cell_h, cell_w, cell_h};
-        pso_fill(ui, slot, bg);
-        if (cell.chars[0] && cell.chars[0] != ' ') {
-            char glyph[5];
-            terminal_utf8(glyph, cell.chars[0]);
-            if (cell.attrs.bold) {
-                fg.r = (Uint8)((fg.r + 255) / 2);
-                fg.g = (Uint8)((fg.g + 255) / 2);
-                fg.b = (Uint8)((fg.b + 255) / 2);
-            }
-            pso_key_label(ui, slot, glyph, fg);
-        }
-    }
     }
     VTermPos cursor;
     vterm_state_get_cursorpos(vterm_obtain_state(terminal->vterm), &cursor);
-    if (terminal->history_offset == 0 && cursor.row >= 0 && cursor.row < terminal->rows && cursor.col >= 0 && cursor.col < terminal->columns &&
-        fmod(ui->time, 1.0) < .65)
-        pso_fill(ui, (SDL_Rect){bounds.x + cursor.col * cell_w, bounds.y + cursor.row * cell_h + cell_h - 2, cell_w, 2},
-                 (SDL_Color){216, 238, 230, 220});
+    if (terminal->history_offset == 0 && cursor.row >= 0 && cursor.row < terminal->rows &&
+        cursor.col >= 0 && cursor.col < terminal->columns && fmod(ui->time,1.0) < .65)
+        pso_fill(ui, (SDL_Rect){bounds.x+cursor.col*cell_w,bounds.y+cursor.row*cell_h+cell_h-2,cell_w,2},
+                 (SDL_Color){216,238,230,220});
+    SDL_RenderSetClipRect(ui->r, had_clip ? &old_clip : NULL);
 }

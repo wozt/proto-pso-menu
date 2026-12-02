@@ -31,7 +31,7 @@ completion.
   (`PsoScrollView`; gallery demo and widget regression test).
 - [x] Minimum/preferred/maximum constrained V/H allocation with grow weights
   (`pso_box_child_constrained`; layout test and Layout gallery).
-- [ ] Responsive gallery reflow for arbitrary logical canvas sizes.
+- [ ] Arbitrary logical-canvas gallery reflow remains open; the demo uses a 1920x1080 design canvas scaled to the selected output.
 
 ## Input and focus
 
@@ -45,10 +45,10 @@ completion.
   and widget regression test).
 - [x] Nested foreground modal capture with topmost-only input and exact focus
   restoration to each parent (`PsoModal`; advanced-widget regression test).
-- [ ] Clipped capture beyond standard scroll-view widgets.
+- [ ] Validate 0967 host-clip hit testing and stable capture identity across standard/advanced widgets.
 - [x] Keyboard/remote and controller-button remapping APIs, V2 atomic
   persistence, V1 migration and demo capture controls (`PsoInput`; input test).
-- [ ] Dynamic visibility tests.
+- [ ] Validate the new dynamic focus/capture regression tests from 0967 on the PC and in CI.
 
 ## Basic widgets
 
@@ -99,7 +99,7 @@ completion.
   (`src/config.c`; configuration and frozen-asset tests).
 - [x] Named visual profiles with path-safe names and atomic V2 save/load
   (`pso_config_*_named`; demo Player 1/2/Guest selector and configuration test).
-- [ ] Import/export formats beyond V2 and app-specific settings.
+- [x] V1–V10 visual profile compatibility and independent demo preferences. Arbitrary host-specific import/export is outside RC1 scope.
 - [ ] Exhaustive interactive widget/layout galleries.
 
 ## Overlay, performance and distribution
@@ -118,8 +118,7 @@ completion.
 - [x] GitHub Actions: native, Legacy-only, GLES/Mesa original/Tunable/FX smoke,
   sanitizers and ARM64 cross-build (`.github/workflows/ci.yml`; ARM job is
   compile-only and does not claim target-device runtime validation).
-- [ ] Project-wide licensing decision; Dogway notices are preserved in
-  `THIRD_PARTY_NOTICES.md` and shader sources.
+- [x] GPL-3.0-only project licence; Dogway GPL-2.0-or-later notices preserved. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ## Visual and hardware validation
 
@@ -127,7 +126,7 @@ completion.
 - [x] Four resolution options retained by demo CLI.
 - [x] Demo-only FPS counter and configurable 30/60/120/Unlimited/VSync pacing;
   preference persistence is independent of SDK profiles and captures.
-- [ ] Visual golden tests and actual CHiQ/Mali-470 validation.
+- [ ] PC manual visual validation; CHiQ/Mali-470 runtime testing is explicitly deferred.
 
 ## Patch 0950 — PSO Cyber reference projection
 
@@ -161,3 +160,11 @@ host integration checks remain part of the RC checklist.
   helper and session-only keyboard/remote key binding editor.
 - Nested modal stack, virtual keyboard in modal drafts and controller-button
   remapping/persistence are complete; remaining RC work is manual validation.
+
+## Patch 0967 — final PC validation
+
+- Large modal terminal, readable cell grid, isolated controls and bounded ANSI scrollback implemented.
+- FPS label widened; actual demo-loop GLES and overlay benchmark entry points added.
+- Run all four output-size smoke tests and the new terminal/focus/clip tests before closing the RC.
+- Run `python3 tools/benchmark_pc.py --build-dir build` in the real graphical session to append measured results to `BENCHMARKS.md`.
+- Remaining: manual PC validation, real hardware numbers, arbitrary logical-canvas gallery reflow (not the supported output-size scaling), final CI and release publication. No TV validation in this patch.

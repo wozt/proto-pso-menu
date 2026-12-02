@@ -79,5 +79,25 @@ int main(void){
     pso_text_wrapped(ui,(SDL_Rect){12,12,70,80},"A very long word: abcdefghijklmnopqrstuvwxyz",12,4);
     SDL_RenderGetClipRect(renderer,&restored);assert(SDL_RenderIsClipEnabled(renderer));assert(SDL_memcmp(&outer,&restored,sizeof outer)==0);pso_end(ui);
     SDL_RenderSetClipRect(renderer,NULL);
+    /* Stable focus must not jump back when a previously removed control returns. */
+    PsoWidgetId kept=pso_widget_id_from_string("kept"), gone=pso_widget_id_from_string("gone");
+    pso_focus_set(ui,1);pso_begin(ui,34);
+    pso_next_widget_id(ui,kept);pso_button(ui,(SDL_Rect){8,8,160,40},"Kept");
+    pso_next_widget_id(ui,gone);pso_button(ui,(SDL_Rect){8,52,160,40},"Gone");pso_end(ui);
+    pso_begin(ui,35);pso_next_widget_id(ui,kept);pso_button(ui,(SDL_Rect){8,8,160,40},"Kept");pso_end(ui);assert(pso_focus_index(ui)==0);
+    pso_begin(ui,36);pso_next_widget_id(ui,kept);pso_button(ui,(SDL_Rect){8,8,160,40},"Kept");
+    pso_next_widget_id(ui,gone);pso_button(ui,(SDL_Rect){8,52,160,40},"Gone");pso_end(ui);assert(pso_focus_index(ui)==0);
+    /* A capture cannot silently transfer to a different stable widget ID. */
+    int capture_a=0,capture_b=0;
+    pso_focus_set(ui,0);pso_pointer_button(ui,248,24,true);pso_begin(ui,37);
+    pso_next_widget_id(ui,kept);pso_slider(ui,(SDL_Rect){8,8,400,32},"First",&capture_a,0,100);pso_end(ui);assert(capture_a>0);
+    pso_pointer_button(ui,288,24,true);pso_begin(ui,38);
+    pso_next_widget_id(ui,gone);pso_slider(ui,(SDL_Rect){8,8,400,32},"Replacement",&capture_b,0,100);pso_end(ui);assert(capture_b==0);
+    pso_pointer_button(ui,288,24,false);
+    /* Host-supplied SDL clipping also prevents clicks outside visible content. */
+    SDL_Rect host_clip={0,0,60,60};SDL_RenderSetClipRect(renderer,&host_clip);
+    pso_focus_set(ui,0);pso_pointer(ui,110,24,true);pso_begin(ui,39);
+    assert(!pso_button(ui,(SDL_Rect){8,8,200,40},"Clipped"));pso_end(ui);
+    SDL_RenderSetClipRect(renderer,NULL);
     pso_destroy(ui);SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);SDL_Quit();return 0;
 }

@@ -14,7 +14,7 @@
 
 static int clampi(int x,int a,int b){return x<a?a:x>b?b:x;}
 static float fraction(float x){return !isfinite(x)||x<0?0:x>1?1:x;}
-static bool inside(Pso *p,SDL_Rect r,int x,int y){SDL_Point q={x,y};r.x+=p->dx;return (!p->input_clip_enabled||SDL_PointInRect(&q,&p->input_clip))&&SDL_PointInRect(&q,&r);}
+static bool inside(Pso *p,SDL_Rect r,int x,int y){return pso_input_contains(p,r,x,y);}
 static bool focused(Pso *p,SDL_Rect r,int *id){*id=p->count++;pso_register_focusable(p,*id);pso_register_widget(p,*id,r);if(p->enabled&&p->open<0&&p->pointer_click&&inside(p,r,p->pointer_x,p->pointer_y))pso_focus_widget(p,*id);return p->enabled&&p->open<0&&p->focus==*id;}
 static void keep_visible(PsoList *s,int count,int visible){s->selected=clampi(s->selected,0,count-1);if(s->first>s->selected)s->first=s->selected;if(s->first<s->selected-visible+1)s->first=s->selected-visible+1;s->first=clampi(s->first,0,count>visible?count-visible:0);}
 static bool list_input(Pso *p,SDL_Rect r,PsoList *s,int count,int visible,int cols,int rh,int top){

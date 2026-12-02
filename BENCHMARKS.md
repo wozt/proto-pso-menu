@@ -58,3 +58,21 @@ xvfb-run -a ./build/pso-benchmark --frames 240 --repetitions 3 --backend acceler
 Use the demo's **Frame rate limit → Unlimited** for interactive maximum-rate
 checks. Do not compare different renderers, VSync settings or GPU drivers as
 optimisation gains.
+
+## 0967 local hardware measurements
+
+The new runner exercises the actual demo's Software, Legacy, GLES copy,
+Original, Tunable and Retro FX presentation paths, with/without Cyber, plus
+the transparent-overlay example and SDL accelerated representative benchmark.
+Run it from the real graphical session, not Xvfb, when measuring the RX 6600.
+
+```sh
+meson compile -C build
+python3 tools/benchmark_pc.py --build-dir build --resolution 1080p --frames 120 --repetitions 3
+python3 tools/benchmark_pc.py --build-dir build --resolution all --vsync both --frames 120 --repetitions 3
+```
+
+The runner replaces only its delimited local-results section. Existing historical
+measurements remain intact. GPU-pass timer queries are not implemented; results
+are full-loop wall times, not isolated GPU execution or physical scanout FPS.
+No hardware measurements were run by the 0967 patch itself.

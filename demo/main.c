@@ -7,6 +7,7 @@
 #include "cyber_math.h"
 #include "pso_cyber.h"
 #include "frame_pacing.h"
+#include "benchmark_stats.h"
 
 /* 0948: reference cyber background; independent of foreground and CRT. */
 #if 0 /* Moved to the public PsoCyber component in src/cyber.c (0957). */
@@ -234,7 +235,7 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 }
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
-typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
+typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; int benchmark_frames,benchmark_scene; bool benchmark_vsync; } DemoArgs;
 typedef struct { Uint64 samples[120],last_update; int count,next; } DemoFrameMeter;
 
 /* Keep this display-only preference out of V1–V10 SDK profiles. */
@@ -306,6 +307,23 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         else if(!strcmp(arg,"--gl-smoke"))a->gl_smoke=true;
         else if(!strcmp(arg,"--gl-tuned-smoke"))a->tuned_smoke=true;
         else if(!strcmp(arg,"--gl-fx-smoke"))a->fx_smoke=true;
+        else if(!strcmp(arg,"--benchmark-frames")){
+            if(++i>=argc)return -1;
+            char *end=NULL;long n=strtol(argv[i],&end,10);if(!end||*end||n<1||n>100000)return -1;
+            a->benchmark_frames=(int)n;
+        }
+        else if(!strcmp(arg,"--benchmark-vsync")){
+            if(++i>=argc)return -1;
+            if(!strcmp(argv[i],"on"))a->benchmark_vsync=true;
+            else if(strcmp(argv[i],"off"))return -1;
+        }
+        else if(!strcmp(arg,"--benchmark-scene")){
+            if(++i>=argc)return -1;
+            if(!strcmp(argv[i],"ui-cyber"))a->benchmark_scene=0;
+            else if(!strcmp(argv[i],"ui"))a->benchmark_scene=1;
+            else if(!strcmp(argv[i],"cyber"))a->benchmark_scene=2;
+            else return -1;
+        }
         else if(!strcmp(arg,"--cyber-capture")){if(++i>=argc)return -1;a->cyber_capture=argv[i];}
         else if(!strcmp(arg,"--backend")||!strncmp(arg,"--backend=",10)) {
             const char *b=arg[9]=='='?arg+10:(++i<argc?argv[i]:NULL);
@@ -327,6 +345,8 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
         }
     }
     if(a->smoke+a->gl_smoke+a->tuned_smoke+a->fx_smoke>1)return -1;
+    if(a->benchmark_frames&&(a->smoke||a->cyber_capture))return -1;
+    if(a->benchmark_frames&&(a->gl_smoke||a->tuned_smoke||a->fx_smoke)&&a->benchmark_scene==2)return -1;
     return 0;
 }
 int main(int argc, char **argv)
@@ -334,7 +354,7 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-scene ui-cyber|ui|cyber] [font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
     bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke,capture=args.cyber_capture!=NULL;
@@ -354,6 +374,8 @@ int main(int argc, char **argv)
     bool menu_ready=false;
     char original_shader[4096];
     int status=1;
+    DemoBenchSample *bench_samples=NULL;int bench_count=0,bench_frame=0;
+    const char *bench_sync="off";
     if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0) {
         fprintf(stderr,"SDL initialization failed: %s\n",SDL_GetError());
         return 1;
@@ -377,7 +399,7 @@ int main(int argc, char **argv)
         if (gl) {
             surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
             if (surface) r=SDL_CreateSoftwareRenderer(surface);
-        } else if (args.gl_smoke||args.tuned_smoke||args.fx_smoke) goto cleanup;
+        } else if (args.gl_smoke||args.tuned_smoke||args.fx_smoke||(args.benchmark_frames&&args.backend==BACKEND_GLES)) goto cleanup;
         else { fprintf(stderr,"[Backend] GLES unavailable; falling back to software\n");r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE); }
     }
     if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
@@ -388,7 +410,7 @@ int main(int argc, char **argv)
     for (int i=0;i<SDL_NumJoysticks()&&!pad;++i)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
-    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;demo_fps_preference(&s,false);
+    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;if(!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke&&!capture&&!args.benchmark_frames)demo_fps_preference(&s,false);
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
@@ -435,7 +457,7 @@ int main(int argc, char **argv)
     } else if (gl_smoke) {
         /* `--gl-smoke` validates the byte-preserved original path. */
         s.tuned=false;
-    } else if (!gl_smoke && !smoke) {
+    } else if (!gl_smoke && !smoke && !args.benchmark_frames) {
         /* V1 does not store the profile flag; retain the Tunable default. */
         s.tuned = true;
         bool loaded = demo_preset_startup(&s);
@@ -450,6 +472,17 @@ int main(int argc, char **argv)
         }
     }
     if(fx_smoke){s.fx.bloom=30;s.fx.persistence=40;s.fx.halation=20;s.fx.noise=10;s.fx.rgb=20;s.fx.glow=10;s.fx.sync=10;s.fx.ghost=10;s.fx.bleed=10;s.fx.flicker=2;s.fx.ambient=10;s.fx.reflection=10;s.fx.mask=10;s.fx.interlace=10;s.fx.roll=10;s.fx.breathing=10;s.fx.dropout=10;}
+    if(args.benchmark_frames){
+        if((gl_smoke||tuned_smoke||fx_smoke)&&!gl)goto cleanup;
+        if(legacy&&!legacy_fx)goto cleanup;
+        bench_samples=calloc((size_t)args.benchmark_frames,sizeof *bench_samples);if(!bench_samples)goto cleanup;
+        s.visible=args.benchmark_scene!=2;s.pattern=args.benchmark_scene==1?2:3;s.grid=false;s.show_fps=false;
+        s.crt=legacy||gl_smoke||tuned_smoke||fx_smoke;
+        if(!fx_smoke)pso_retro_defaults(&s.fx);
+        s.frame_limit=3;
+        bool installed=demo_set_vsync(r,gl,args.benchmark_vsync);
+        bench_sync=installed?(args.benchmark_vsync?"on":"off"):(args.benchmark_vsync?"requested-on-unavailable":"requested-off-unavailable");
+    }
     int frames=0;
     DemoFrameMeter frame_meter={0};
     Uint64 frame_frequency=SDL_GetPerformanceFrequency();
@@ -458,6 +491,7 @@ int main(int argc, char **argv)
         Uint64 frame_begin=SDL_GetPerformanceCounter();
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            if(args.benchmark_frames){if(e.type==SDL_QUIT)s.run=false;continue;}
             if (e.type==SDL_QUIT) s.run=false;
             else if(s.visible&&s.binding_capture&&e.type==SDL_KEYDOWN&&!e.key.repeat){
                 SDL_Keycode key=e.key.keysym.sym;
@@ -535,6 +569,7 @@ int main(int argc, char **argv)
         if (wants_text_input&&!text_input_started) { SDL_StartTextInput();text_input_started=true; }
         else if (!wants_text_input&&text_input_started) { SDL_StopTextInput();text_input_started=false; }
         if(legacy_layer) pso_post_end_ui(legacy_fx,(PsoPostSettings){s.scan/150.f,s.mask/100.f,0,0,3},SDL_GetTicks()/1000.0);
+        Uint64 bench_submitted=SDL_GetPerformanceCounter();
         SDL_RenderPresent(r);
         if(s.fx.power_cycle&&(uint32_t)(SDL_GetTicks()-s.fx.power_start)>=2200)s.fx.power_cycle=false;
         if (gl) {
@@ -549,16 +584,35 @@ int main(int argc, char **argv)
             }
             if (!ok || (fx_smoke&&!pso_gles_retro_ready(gl))) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
         }
+        if(args.benchmark_frames){
+            Uint64 end=SDL_GetPerformanceCounter();
+            if(bench_frame++>=30){
+                bench_samples[bench_count++]=(DemoBenchSample){1000.0*(bench_submitted-frame_begin)/frame_frequency,
+                    1000.0*(end-bench_submitted)/frame_frequency,1000.0*(end-frame_begin)/frame_frequency};
+                if(bench_count>=args.benchmark_frames)s.run=false;
+            }
+            continue;
+        }
         if(s.frame_limit_dirty){demo_apply_frame_limit(&s,r,gl);s.frame_limit_dirty=false;s.fps_dirty=true;}
         if(s.fps_dirty){demo_fps_preference(&s,true);s.fps_dirty=false;}
         if (smoke && ++frames>=demo_menu_smoke_count()) s.run=false;
         else if ((gl_smoke||tuned_smoke||fx_smoke)&&++frames>=3) s.run=false;
-        demo_frame_pace(frame_begin,frame_frequency,demo_frame_limit_target(&s));
+        if(!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke)demo_frame_pace(frame_begin,frame_frequency,demo_frame_limit_target(&s));
         Uint64 frame_end=SDL_GetPerformanceCounter();
         demo_fps_sample(&s,&frame_meter,frame_end-frame_begin,frame_end,frame_frequency);
     }
+    if(args.benchmark_frames){
+        if(bench_count!=args.benchmark_frames)goto cleanup;
+        SDL_RendererInfo info={0};SDL_GetRendererInfo(r,&info);
+        const char *renderer=gl?(s.gpu_diagnostics_valid?s.gpu_diagnostics.renderer:"unknown GLES renderer"):(info.name?info.name:"unknown SDL renderer");
+        demo_bench_report(bench_samples,bench_count,gl?"gles":legacy?"legacy":"software",
+            args.benchmark_scene==1?"ui":args.benchmark_scene==2?"cyber":"ui-cyber",
+            args.benchmark_scene==2?"off":fx_smoke?"retro-fx":tuned_smoke?"tunable":gl_smoke?"original":legacy?"legacy":"off",
+            args.w,args.h,bench_sync,renderer);
+    }
     status=0;
 cleanup:
+    free(bench_samples);
     if (status) fprintf(stderr,"PSO demo failed: %s\n",SDL_GetError());
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);

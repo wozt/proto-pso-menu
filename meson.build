@@ -57,7 +57,10 @@ image_test=executable('image-test','tests/image.c',dependencies:pso_dep)
 test('image-widgets',image_test,args:[join_paths(meson.current_source_dir(),'assets','pso-demo-icon.png')],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 install_data('presets/sweetspot.conf',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','presets'))
 install_data('shaders/zfast_crt_geo.glsl','shaders/zfast_crt_geo_tuned.glsl','shaders/zfast_crt_geo_terminal.glsl',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','shaders'))
-test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
+foreach resolution : ['480p','720p','1440p']
+  test('demo-smoke-'+resolution,demo,args:['--smoke','--resolution',resolution],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
+endforeach
 example_env=['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']
 test('minimal-integration-example',minimal_example,env:example_env)
 test('legacy-overlay-example',legacy_example,env:example_env)
@@ -96,6 +99,10 @@ test('cyber-component-cache',cyber_component_test,env:['SDL_VIDEODRIVER=dummy','
 if terminal_sources[0] == 'src/terminal.c'
   terminal_test=executable('terminal-test','tests/terminal.c',dependencies:pso_dep)
   test('pty-terminal',terminal_test)
+  terminal_render_test=executable('terminal-render-test','tests/terminal_render.c',dependencies:pso_dep)
+  test('terminal-render-clipping',terminal_render_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+  demo_terminal_test=executable('demo-terminal-popup-test',['tests/demo_terminal_popup.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles])
+  test('demo-terminal-popup',demo_terminal_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_MENU_ASSET_DIR='+meson.project_source_root()])
 endif
 asset_check=find_program('sh')
 test('frozen-visual-assets',asset_check,args:[join_paths(meson.current_source_dir(),'tests','check-assets.sh'),meson.current_source_dir()])

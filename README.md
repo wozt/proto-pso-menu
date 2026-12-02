@@ -105,3 +105,20 @@ each sample. Its `--vsync on|off` and `--repetitions` options report CPU
 submission, presentation, mean/median/P95/P99 frame time and measured FPS.
 See [BENCHMARKS.md](BENCHMARKS.md) for recorded results, renderer identity and
 reproduction commands.
+
+## Terminal popup and local GPU measurements (0967)
+
+The terminal opens in a large foreground popup. Physical Escape is passed to
+the shell; F4, controller Back or **Close terminal** closes the popup and stops
+the shell. Shift+PageUp/PageDown and the mouse wheel browse retained output.
+The virtual keyboard uses the existing transactional PSO keyboard.
+
+To measure your actual graphical session and append results to the historical
+[BENCHMARKS.md](BENCHMARKS.md), build and run:
+
+```sh
+python3 tools/benchmark_pc.py --build-dir build --resolution 1080p
+```
+
+Use `--resolution all --vsync both` for a full matrix. The tool does not upload
+results or change saved visual profiles.

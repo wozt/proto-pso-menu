@@ -6,7 +6,7 @@ use ABI major 1. This is not a published distribution release.
 Before tagging or publishing, the project owner must:
 
 1. Confirm that no original PSO atlas is included without verifiable permission.
-2. Run the PC manual checklist in `FINALIZATION_STATUS.md` and inspect the
+2. Run the PC manual checklist in `PATCH_0967.md` and review `FINALIZATION_STATUS.md` and inspect the
    packaged install on the intended distribution targets.
 3. Review the GitHub Actions workflow for the candidate revision and attach
    the produced artifacts to a release only after the preceding decisions.

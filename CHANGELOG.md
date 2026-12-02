@@ -25,3 +25,11 @@
 
 The 1.0 tag is intentionally not claimed yet: project-wide licensing and
 manual target-hardware validation remain release gates.
+
+## RC1 stabilization patch 0967 (validation pending)
+
+- Dedicated large terminal popup; 40 x 16 readable cells, separated remote controls, F4 close and wheel/keyboard history navigation.
+- ANSI scrollback retains cell positions and colors; terminal drawing respects host clipping.
+- Wider FPS label; stable capture identity and host clipping regressions.
+- Presented GLES demo/overlay benchmark modes and local Markdown report runner.
+- Output-resolution smoke tests at 480p, 720p, 1080p and 1440p; terminal modal lifecycle and host-layout coverage.

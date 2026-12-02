@@ -35,5 +35,18 @@ int main(void){
     pso_scroll_reveal(&scroll,180,30);assert(scroll.offset==110);
     pso_scroll_reveal(&scroll,20,30);assert(scroll.offset==20);
     assert(pso_responsive_columns(432,180,8,4)==2);assert(pso_responsive_columns(160,180,8,4)==1);
+    /* The reusable layout API must fit portrait, ultrawide and conventional host canvases. */
+    const SDL_Point sizes[]={{640,480},{720,1280},{1280,720},{1920,1080},{2560,1440},{3200,900}};
+    for(int k=0;k<(int)SDL_arraysize(sizes);++k){
+        PsoBoxLayout responsive={(SDL_Rect){0,0,sizes[k].x,sizes[k].y},{12,12,12,12},8,0,PSO_LAYOUT_GRID,PSO_ALIGN_STRETCH,PSO_ALIGN_STRETCH};
+        responsive.columns=pso_responsive_columns(sizes[k].x-24,180,8,4);
+        SDL_Rect placed[6];
+        for(int i=0;i<6;++i){
+            assert(pso_box_child(&responsive,i,6,0,0,(SDL_Point){0,0},&placed[i]));
+            assert(placed[i].x>=12&&placed[i].y>=12&&placed[i].w>0&&placed[i].h>0);
+            assert(placed[i].x+placed[i].w<=sizes[k].x-12&&placed[i].y+placed[i].h<=sizes[k].y-12);
+            for(int j=0;j<i;++j)assert(!SDL_HasIntersection(&placed[i],&placed[j]));
+        }
+    }
     return 0;
 }

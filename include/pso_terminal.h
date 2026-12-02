@@ -46,6 +46,7 @@ void pso_terminal_scrollback_scroll(PsoTerminal *terminal, int delta);
 /* Copies the currently visible ANSI screen as UTF-8 text and NUL-terminates
  * when capacity is non-zero. Useful for diagnostics and automated tests. */
 size_t pso_terminal_text(const PsoTerminal *terminal, char *out, size_t capacity);
+/* Clips to bounds and the host clip; consumes wheel input over the terminal. */
 void pso_terminal_draw(Pso *ui, SDL_Rect bounds, PsoTerminal *terminal);
 
 #ifdef __cplusplus

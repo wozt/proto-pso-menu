@@ -49,6 +49,8 @@ typedef struct {
     PsoFilteredList filtered; PsoSearchCombo combo;
     int filter_selected,combo_selected;
     PsoTerminal *terminal;
+    PsoModal terminal_modal;
+    bool terminal_open, terminal_close_requested;
     PsoVirtualKeyboardSession terminal_session;
     PsoTextBuffer terminal_buffer;
     char terminal_input[256];

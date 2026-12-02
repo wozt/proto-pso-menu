@@ -89,3 +89,13 @@ On 2026-12-02 after the RC1 metadata and final widget changes:
 
 The ARM64 configurations are compilation-only. They do not validate a GPU,
 runtime performance or the CHiQ hardware.
+
+## 0967 — implementation handoff (not yet validated)
+
+The patch adds a modal terminal, clipped cell rendering, stable capture/focus
+regressions, wider FPS diagnostics and local benchmark entry points. Run
+`meson test -C build --print-errorlogs` and the real-PC benchmark runner.
+No test success or new hardware result is asserted by applying this patch.
+The demo's 1920x1080 design canvas is retained; arbitrary logical-canvas reflow
+remains separate from scaled output-size support. Final CI, manual review and
+release publication remain owner-side actions.
