@@ -55,6 +55,9 @@ work and commands that were actually run; it is not a release claim.
 - [x] Runtime UI Scale API: 50–200% normalized public context scale, crisp
   per-scale text caches, inverse pointer/wheel transforms and scaled clipping.
   The demo stores its 10% scale preference independently from V1–V10 profiles.
+- [x] UI Scale regression coverage includes host clipping and a live scale
+  change while a slider owns pointer capture; capture remains attached to its
+  stable widget ID.
 - [ ] Manual release-candidate validation on a real PC GPU and owner review.
 
 ### Build commands actually run

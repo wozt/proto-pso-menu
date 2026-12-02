@@ -40,7 +40,23 @@ Pso *pso_create(SDL_Renderer *r,const char *path,int size){
  p->rng=SDL_GetTicks() ^ 0x9e3779b9u; p->crt=(PsoCrt){.35f,.015f,.12f};return p;
 }
 void pso_destroy(Pso *p){if(!p)return;clear_text_cache(p);TTF_CloseFont(p->font);free(p->font_path);if(p->ttf_owned)TTF_Quit();free(p);}
-void pso_set_ui_scale(Pso *p,float scale){if(!p)return;scale=normalize_scale(scale);if(fabsf(scale-p->ui_scale)<.0001f)return;int size=(int)lroundf(p->font_size*scale);if(size<1)size=1;TTF_Font *font=TTF_OpenFont(p->font_path,size);if(!font)return;TTF_CloseFont(p->font);p->font=font;p->ui_scale=scale;p->ui_offset_x=p->ui_offset_y=0;clear_text_cache(p);}
+void pso_set_ui_scale(Pso *p,float scale){
+ if(!p)return;
+ scale=normalize_scale(scale);
+ if(fabsf(scale-p->ui_scale)<.0001f)return;
+ int size=(int)lroundf(p->font_size*scale);if(size<1)size=1;TTF_Font *font=TTF_OpenFont(p->font_path,size);if(!font)return;
+ /* Pointer state is stored in caller coordinates. Preserve its physical
+  * location across a live scale change so an active drag keeps its owner. */
+ int pointer_x=p->pointer_x,pointer_y=p->pointer_y,wheel_x=p->wheel_x,wheel_y=p->wheel_y;
+ bool pointer_valid=p->pointer_hover_valid||p->pointer_down||p->pointer_pending;
+ bool wheel_valid=p->wheel!=0;
+ if(pointer_valid)pso_ui_point(p,pointer_x,pointer_y,&pointer_x,&pointer_y);
+ if(wheel_valid)pso_ui_point(p,wheel_x,wheel_y,&wheel_x,&wheel_y);
+ TTF_CloseFont(p->font);p->font=font;p->ui_scale=scale;p->ui_offset_x=p->ui_offset_y=0;
+ if(pointer_valid)pso_ui_inverse_point(p,pointer_x,pointer_y,&p->pointer_x,&p->pointer_y);
+ if(wheel_valid)pso_ui_inverse_point(p,wheel_x,wheel_y,&p->wheel_x,&p->wheel_y);
+ clear_text_cache(p);
+}
 float pso_get_ui_scale(const Pso *p){return p?p->ui_scale:1.f;}
 void pso_theme(Pso *p,PsoTheme t){p->theme=t;}
 static float clamp(float x){return x<0?0:x>1?1:x;}

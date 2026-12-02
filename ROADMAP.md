@@ -50,10 +50,12 @@ completion.
   and widget regression test).
 - [x] Nested foreground modal capture with topmost-only input and exact focus
   restoration to each parent (`PsoModal`; advanced-widget regression test).
-- [ ] Validate 0967 host-clip hit testing and stable capture identity across standard/advanced widgets.
+- [x] Host-clip hit testing and stable capture identity across standard,
+  advanced and UI-scale widgets (`widgets-test`, `ui-scale-test`).
 - [x] Keyboard/remote and controller-button remapping APIs, V2 atomic
   persistence, V1 migration and demo capture controls (`PsoInput`; input test).
-- [ ] Validate the new dynamic focus/capture regression tests from 0967 on the PC and in CI.
+- [x] Automated dynamic focus/capture regressions, including live UI-scale
+  remapping during slider capture (`widgets-test`, `ui-scale-test`).
 
 ## Basic widgets
 
