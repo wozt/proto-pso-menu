@@ -25,6 +25,11 @@ work and commands that were actually run; it is not a release claim.
   complete; remaining widget scope tracked in ROADMAP).
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
+- [ ] GitHub Actions revalidation pending: earlier native/Legacy failures were
+  the fixed demo-layout assertion; sanitizers required `b_lundef=false` for
+  Clang shared-library sanitizer linking. The native consumer test remains in
+  `native-full`; it is excluded from sanitizers because an external subprocess
+  cannot inherit the shared ASan runtime ordering.
 - [x] CHANGELOG, GLES overlay documentation and Meson-subproject consumer
   example added.
 - [ ] Project-wide licence decision and manual release-candidate validation.
@@ -47,6 +52,9 @@ meson test -C build gles-transparent-overlay --print-errorlogs
 xvfb-run -a ./build/pso-gles-overlay-example --smoke
 meson test -C build --print-errorlogs             # 20 passing
 meson test -C build-legacy-0957 --print-errorlogs # 18 passing
+CC=clang meson setup build-sanitize-clang -Dgles=disabled -Dpng=disabled \
+  -Dterminal=disabled -Db_sanitize=address,undefined -Db_lundef=false
+meson test -C build-sanitize-clang --no-suite install --print-errorlogs # 17 passing
 ```
 
 The ARM64 configurations are compilation-only. They do not validate a GPU,

@@ -98,7 +98,7 @@ asset_check=find_program('sh')
 test('frozen-visual-assets',asset_check,args:[join_paths(meson.current_source_dir(),'tests','check-assets.sh'),meson.current_source_dir()])
 install_consumer=find_program('tests/install-consumer.sh')
 test('installed-pkgconfig-consumer',install_consumer,
-     args:[meson.current_build_dir(),meson.current_source_dir()],timeout:120)
+     args:[meson.current_build_dir(),meson.current_source_dir()],timeout:120,suite:['install'])
 
 pkg=import('pkgconfig')
 pkg.generate(lib,description:'Lightweight PSO-inspired SDL2 UI library',subdirs:'.',

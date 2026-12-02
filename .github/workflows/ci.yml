@@ -61,9 +61,11 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1
         run: |
-          meson setup build-sanitize -Dgles=disabled -Dpng=disabled -Dterminal=disabled -Db_sanitize=address,undefined
+          meson setup build-sanitize -Dgles=disabled -Dpng=disabled -Dterminal=disabled -Db_sanitize=address,undefined -Db_lundef=false
           meson compile -C build-sanitize
-          meson test -C build-sanitize --print-errorlogs
+          # The external pkg-config consumer is covered in native-full. Its
+          # subprocess cannot inherit Clang's shared ASan runtime ordering.
+          meson test -C build-sanitize --no-suite install --print-errorlogs
 
   arm64-build:
     runs-on: ubuntu-latest
