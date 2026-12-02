@@ -1,0 +1,18 @@
+# Changelog
+
+## Unreleased — 1.0-RC1 preparation
+
+- Added transparent GLES2 UI-only CRT composition with pixel-preservation
+  regression coverage and a standalone host example.
+- Added nested modal input capture with parent focus restoration.
+- Added bounded libvterm scrollback and controller-button binding persistence.
+- Documented the V10 profile contract, optional backends and Meson subproject
+  consumption.
+
+## 0.9.0
+
+- Established the public SDL2 UI, Cyber Background, Legacy CRT and optional
+  GLES2 presenter APIs.
+
+The 1.0 tag is intentionally not claimed yet: project-wide licensing and
+manual target-hardware validation remain release gates.

@@ -25,7 +25,9 @@ work and commands that were actually run; it is not a release claim.
   complete; remaining widget scope tracked in ROADMAP).
 - [x] Optional-feature and ARM64 build matrix: native Legacy feature-off tests,
   ARM64 Legacy compile and ARM64 GLES2 compile were run locally on 2026-12-02.
-- [ ] Documentation, examples, release-candidate metadata and licence audit.
+- [x] CHANGELOG, GLES overlay documentation and Meson-subproject consumer
+  example added.
+- [ ] Project-wide licence decision and manual release-candidate validation.
 
 ### Build commands actually run
 

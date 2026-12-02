@@ -108,11 +108,14 @@ completion.
 - [ ] Caches, batching, uniform caching and performance diagnostics/measurements.
 - [x] Static/shared libraries, headers, pkg-config, installed assets and portable
   demo asset lookup (Meson install validation).
-- [ ] Meson subproject example, API reference and all requested integration examples.
+- [x] Meson subproject consumer example and integration examples (including
+  transparent GLES overlay).
+- [ ] Consolidated API reference.
 - [x] GitHub Actions: native, Legacy-only, GLES/Mesa original/Tunable/FX smoke,
   sanitizers and ARM64 cross-build (`.github/workflows/ci.yml`; ARM job is
   compile-only and does not claim target-device runtime validation).
-- [ ] Licensing decision; Dogway notices remain preserved.
+- [ ] Project-wide licensing decision; Dogway notices are preserved in
+  `THIRD_PARTY_NOTICES.md` and shader sources.
 
 ## Visual and hardware validation
 
