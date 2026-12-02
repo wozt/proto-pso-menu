@@ -41,6 +41,9 @@ work and commands that were actually run; it is not a release claim.
 - [x] Benchmark matrix covers Cyber-only and representative full UI paths on
   Software and accelerated SDL, with/without Legacy CRT. GLES overlay remains
   correctness-tested; portable GPU-pass timing requires a real GLES host.
+- [x] The demo-only FPS counter measures the full rendered/presented loop,
+  updates from a rolling sample window every 500 ms, persists independently of
+  SDK profiles and is excluded from deterministic Cyber captures.
 - [ ] Project-wide licence decision and manual release-candidate validation.
 
 ### Build commands actually run

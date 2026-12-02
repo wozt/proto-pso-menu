@@ -234,6 +234,33 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
 typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; } DemoArgs;
+typedef struct { Uint64 samples[120],last_update; int count,next; } DemoFrameMeter;
+
+/* Keep this display-only preference out of V1–V10 SDK profiles. */
+static void demo_fps_preference(DemoMenu *menu,bool save)
+{
+    if(!menu)return;
+    char *base=SDL_GetPrefPath("wozt","proto-pso-menu");if(!base)return;
+    char path[4096];int n=SDL_snprintf(path,sizeof path,"%spso-demo-preferences-v1",base);SDL_free(base);
+    if(n<0||(size_t)n>=sizeof path)return;
+    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\n",menu->show_fps?1:0);fclose(file);return;}
+    FILE *file=fopen(path,"r");if(!file)return;char header[64],line[64];
+    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file))if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';
+    fclose(file);
+}
+static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,Uint64 now,Uint64 frequency)
+{
+    if(!menu||!meter||!frequency)return;
+    meter->samples[meter->next++%SDL_arraysize(meter->samples)]=elapsed;
+    if(meter->count<(int)SDL_arraysize(meter->samples))++meter->count;
+    if(!meter->last_update||now-meter->last_update>=frequency/2){
+        Uint64 total=0;for(int i=0;i<meter->count;i++)total+=meter->samples[i];
+        double average=meter->count?(double)total/(double)meter->count:0.0;
+        menu->frame_ms_display=1000.0*average/(double)frequency;
+        menu->fps_display=average?(double)frequency/average:0.0;
+        meter->last_update=now;
+    }
+}
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
     *a=(DemoArgs){.w=1920,.h=1080,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
@@ -332,7 +359,7 @@ int main(int argc, char **argv)
     for (int i=0;i<SDL_NumJoysticks()&&!pad;++i)
         if (SDL_IsGameController(i)) pad=SDL_GameControllerOpen(i);
 
-    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;
+    demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;demo_fps_preference(&s,false);
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(r);
@@ -394,8 +421,11 @@ int main(int argc, char **argv)
     }
     if(fx_smoke){s.fx.bloom=30;s.fx.persistence=40;s.fx.halation=20;s.fx.noise=10;s.fx.rgb=20;s.fx.glow=10;s.fx.sync=10;s.fx.ghost=10;s.fx.bleed=10;s.fx.flicker=2;s.fx.ambient=10;s.fx.reflection=10;s.fx.mask=10;s.fx.interlace=10;s.fx.roll=10;s.fx.breathing=10;s.fx.dropout=10;}
     int frames=0;
+    DemoFrameMeter frame_meter={0};
+    Uint64 frame_frequency=SDL_GetPerformanceFrequency();
     bool text_input_started=false;
     while (s.run) {
+        Uint64 frame_begin=SDL_GetPerformanceCounter();
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type==SDL_QUIT) s.run=false;
@@ -489,9 +519,12 @@ int main(int argc, char **argv)
             }
             if (!ok || (fx_smoke&&!pso_gles_retro_ready(gl))) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
         }
+        if(s.fps_dirty){demo_fps_preference(&s,true);s.fps_dirty=false;}
         if (smoke && ++frames>=demo_menu_smoke_count()) s.run=false;
         else if ((gl_smoke||tuned_smoke||fx_smoke)&&++frames>=3) s.run=false;
         SDL_Delay(8);
+        Uint64 frame_end=SDL_GetPerformanceCounter();
+        demo_fps_sample(&s,&frame_meter,frame_end-frame_begin,frame_end,frame_frequency);
     }
     status=0;
 cleanup:

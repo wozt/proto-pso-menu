@@ -67,3 +67,23 @@ GPU certification. GLES2 presenter and transparent-overlay correctness are
 covered by their off-screen pixel regression and smoke example; their timing
 requires a host application with a real EGL/GLES surface and remains a manual
 integration measurement.
+
+## Corrected presentation methodology
+
+The earlier matrix measured SDL command submission only: its renderer was a
+software surface and the loop did not call `SDL_RenderPresent`. Those numbers
+remain above for historical CPU-comparison purposes only and must not be read
+as displayed FPS. The current benchmark creates a hidden SDL window, warms up
+30 frames, calls `SDL_RenderPresent` for every sample, and reports separate
+CPU submission and present durations. It repeats each resolution and reports
+mean, median, P95, P99 and full-loop FPS. `--vsync on|off` records the requested
+present mode; the renderer name in the CSV identifies SDL's actual selected
+driver (for example, software or Mesa/llvmpipe). Portable per-pass GPU timing
+is not available through SDL and is deliberately reported as unavailable.
+
+```sh
+SDL_VIDEODRIVER=dummy ./build/pso-benchmark --frames 240 --repetitions 3 \
+  --backend software --mode ui --crt legacy --vsync off
+xvfb-run -a ./build/pso-benchmark --frames 240 --repetitions 3 \
+  --backend accelerated --mode ui --crt off --vsync on
+```

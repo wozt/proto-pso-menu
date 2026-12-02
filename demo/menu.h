@@ -55,6 +55,9 @@ typedef struct {
     PsoCyberSettings cyber;
     char text_storage[128];
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;
+    /* Demo-only preference: never written to SDK profiles or Cyber captures. */
+    bool show_fps, fps_dirty;
+    double fps_display, frame_ms_display;
     bool gallery_toggle, gallery_extended_open;
     int pattern, brightness;
     int render_height; /* runtime only; selected on command line */

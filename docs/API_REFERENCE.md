@@ -41,6 +41,14 @@ their masked state and never render their draft on the keyboard surface.
 `pso_search_combo_icon_button` accept optional caller-owned texture arrays.
 Pass `NULL` to preserve the non-icon rendering of the original APIs.
 
+## Demo-only diagnostics
+
+The `pso-demo` FPS counter is not an SDK widget or profile field. It samples
+the complete demo loop after the renderer/GLES presentation stage with
+`SDL_GetPerformanceCounter`, maintains a 120-frame rolling window and updates
+its text every 500 ms. Its separate preference file does not affect hosts,
+saved V1–V10 profiles or deterministic Cyber captures.
+
 ## Backends and installation
 
 Software and Legacy SDL paths are always available. GLES2, PNG and PTY

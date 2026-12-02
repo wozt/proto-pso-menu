@@ -22,7 +22,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 5},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 6},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -99,7 +99,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
     s->cyber=pso_cyber_defaults();
-    demo_sweetspot(s,has_gl); s->visible = true; s->run = true;
+    demo_sweetspot(s,has_gl); s->visible = true; s->run = true;s->show_fps=true;
     s->gallery_level = 60;
     s->gallery_extended_open=true;
     s->gallery_range_low=25;s->gallery_range_high=75;
@@ -271,6 +271,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             static const char *const patterns[]={"Color bars","Dark field","Solid black","PSO cyber grid"};
             pso_choice(p,row(&layout),"Pattern",patterns,4,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
+            bool show_fps=s->show_fps;
+            pso_toggle(p,row(&layout),"Show FPS counter",&s->show_fps);
+            if(show_fps!=s->show_fps)s->fps_dirty=true;
             pso_slider(p,row(&layout),"Signal level",&s->brightness,0,100);
             OPEN("Remote bindings",INPUT_BINDINGS);
             RETURN();
@@ -936,6 +939,11 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         pso_modal_foreground(p);
         int result=pso_search_combo_popup(p,(SDL_Rect){520,200,880,640},filter_items,FILTER_ITEMS,&s->combo,&s->combo_selected);
         pso_modal_end(p,&s->combo.modal,result!=0);
+    }
+    if(s->show_fps){
+        char fps[64];
+        snprintf(fps,sizeof fps,"FPS: %.1f | %.1f ms",s->fps_display,s->frame_ms_display);
+        pso_text_ellipsis(p,(SDL_Rect){1572,68,300,36},fps,PSO_TEXT_RIGHT);
     }
     pso_end(p);
     if(back||next>=0)s->filtered.entry.active=false;

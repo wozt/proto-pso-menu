@@ -83,3 +83,12 @@ at `subprojects/proto-pso-menu` (or provide an equivalent wrap). Its
 See [third-party notices and 1.0 release gate](THIRD_PARTY_NOTICES.md).
 The source is prepared as `1.0.0-rc1`; see the
 [release-candidate checklist](docs/RELEASE_1.0_RC1.md) before tagging.
+
+## Demo diagnostics and benchmarks
+
+The demo has a compact top-right FPS counter (`FPS: 59.9 | 16.7 ms`) enabled
+by default. Toggle **Show FPS counter** under Display; its demo-only preference
+is stored separately from V1–V10 SDK profiles and is omitted from Cyber captures.
+`pso-benchmark` creates a hidden window and includes `SDL_RenderPresent` in
+each sample. Its `--vsync on|off` and `--repetitions` options report CPU
+submission, presentation, mean/median/P95/P99 frame time and measured FPS.

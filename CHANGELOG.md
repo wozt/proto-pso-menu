@@ -10,6 +10,8 @@
   consumption.
 - Completed field-aware transactional virtual-keyboard sessions and optional
   cached texture icons across data widgets.
+- Added the demo-only persistent FPS/frame-time counter and corrected SDL
+  benchmark methodology to include presentation and frame distribution data.
 
 ## 0.9.0
 
