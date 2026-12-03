@@ -370,7 +370,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             static const char *const limits[]={"30 FPS","60 FPS","120 FPS","Unlimited","VSync"};
             pso_choice(p,row(&layout),"Pattern",patterns,4,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
+            bool pso_cursor=s->pso_cursor;
             pso_toggle(p,row(&layout),"Show PSO pointer",&s->pso_cursor);
+            if(pso_cursor!=s->pso_cursor)s->fps_dirty=true;
             bool show_fps=s->show_fps;
             pso_toggle(p,row(&layout),"Show FPS counter",&s->show_fps);
             if(show_fps!=s->show_fps)s->fps_dirty=true;

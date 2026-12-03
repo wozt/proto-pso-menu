@@ -54,6 +54,13 @@ scale transforms.  No existing demo screen is automatically migrated: this
 keeps the approved Cyber Background, Sweet Spot, panel and virtual-keyboard
 appearance intact while hosts can adopt the modules incrementally.
 
+`PsoWindow` uses the same logical coordinates and UI-scale transform as the
+rest of the SDK. Its bounds are caller-owned, which makes several independent
+floating tools possible; call the active/front window last to establish the
+desired visual z-order. The demo's **Show PSO pointer** preference is enabled
+by default and is intentionally demo-only, persisted beside the FPS/scale
+preferences rather than in V1–V10 profiles.
+
 The next safe extractions are internal-only: direct controls, forms and content
 will move out of `src/widgets.c` once the module boundaries have had a release
 cycle.  Their public names are established now, so that extraction does not
