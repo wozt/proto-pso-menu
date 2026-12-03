@@ -53,6 +53,8 @@ target-device certification.
 `pso-benchmark` supports reproducible `--backend software|accelerated`,
 `--mode cyber|ui` and `--crt off|legacy` measurements; see
 [the recorded RC1 matrix](docs/PATCH_0957.md) for commands and limits.
+`pso-demo` additionally accepts `--benchmark-limit 30|60|120` with
+`--benchmark-frames` to measure its own frame limiter without VSync.
 
 ## Continuous integration
 

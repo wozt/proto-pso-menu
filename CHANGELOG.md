@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Corrected the demo software limiter's final millisecond scheduling. The
+  30/60/120 FPS caps now use coarse sleeping followed by a bounded
+  high-resolution wait; `--benchmark-limit` measures each cap reproducibly.
+
 - Added a tracked, original procedural 36-cell demo glyph atlas for public
   builds. Private PSO reference art now belongs in ignored `assets/local/` and
   is preferred by the development demo without ever being committed.

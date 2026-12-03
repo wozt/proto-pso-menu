@@ -263,7 +263,7 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 }
 
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
-typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; int benchmark_frames,benchmark_scene,ui_scale; bool benchmark_vsync; } DemoArgs;
+typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; int benchmark_frames,benchmark_scene,benchmark_limit,ui_scale; bool benchmark_vsync; } DemoArgs;
 typedef struct { Uint64 samples[120],last_update; int count,next; } DemoFrameMeter;
 typedef enum { GPU_PRIMARY, GPU_ALTERNATE, GPU_LLVMPIPE } DemoGpuChoice;
 
@@ -357,7 +357,16 @@ static void demo_frame_pace(Uint64 frame_begin,Uint64 frequency,int target_fps)
 {
     if(!frequency||target_fps<=0)return;
     Uint64 budget=frequency/(Uint64)target_fps;if(!budget)return;
-    for(;;){Uint64 elapsed=SDL_GetPerformanceCounter()-frame_begin;if(elapsed>=budget)return;Uint64 remaining=budget-elapsed;Uint64 milliseconds=remaining*1000/frequency;if(milliseconds>1)SDL_Delay((Uint32)(milliseconds-1));else SDL_Delay(1);}
+    for(;;){
+        Uint64 elapsed=SDL_GetPerformanceCounter()-frame_begin;
+        if(elapsed>=budget)return;
+        Uint32 sleep=demo_frame_coarse_sleep_ms(budget-elapsed,frequency);
+        if(!sleep)break;
+        SDL_Delay(sleep);
+    }
+    /* A bounded final spin avoids the scheduler rounding a 1 ms sleep to two
+     * or more milliseconds. It is at most the final ~2 ms of capped frames. */
+    while(SDL_GetPerformanceCounter()-frame_begin<budget){}
 }
 static bool demo_set_vsync(SDL_Renderer *renderer,PsoGles *gl,bool enabled)
 {
@@ -408,6 +417,12 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
             if(!strcmp(argv[i],"on"))a->benchmark_vsync=true;
             else if(strcmp(argv[i],"off"))return -1;
         }
+        else if(!strcmp(arg,"--benchmark-limit")){
+            if(++i>=argc)return -1;
+            char *end=NULL;long n=strtol(argv[i],&end,10);
+            if(!end||*end||(n!=30&&n!=60&&n!=120))return -1;
+            a->benchmark_limit=(int)n;
+        }
         else if(!strcmp(arg,"--benchmark-scene")){
             if(++i>=argc)return -1;
             if(!strcmp(argv[i],"ui-cyber"))a->benchmark_scene=0;
@@ -445,7 +460,7 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--ui-scale 50..200] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-scene ui-cyber|ui|cyber] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--ui-scale 50..200] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-limit 30|60|120] [--benchmark-scene ui-cyber|ui|cyber] [font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
     bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke,capture=args.cyber_capture!=NULL;
@@ -743,6 +758,7 @@ int main(int argc, char **argv)
             if (!ok || (fx_smoke&&!pso_gles_retro_ready(gl))) {fprintf(stderr,"GLES presentation failed\n");goto cleanup;}
         }
         if(args.benchmark_frames){
+            if(args.benchmark_limit)demo_frame_pace(frame_begin,frame_frequency,args.benchmark_limit);
             Uint64 end=SDL_GetPerformanceCounter();
             if(bench_frame++>=30){
                 bench_samples[bench_count++]=(DemoBenchSample){1000.0*(bench_submitted-frame_begin)/frame_frequency,
