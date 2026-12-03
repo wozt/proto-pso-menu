@@ -334,6 +334,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
 
     Page page = (Page)pso_nav_page(&s->nav);
     if (page < 0 || page >= PAGE_COUNT) page = MAIN;
+    /* Only the floating-window showcase owns resize/move cursor states. */
+    if (page != EXTENDED) s->gallery_window.cursor = PSO_CURSOR_ARROW;
     int next = -1;
     bool back = false;
     if (page != DIALOG && page != QUIT) {
