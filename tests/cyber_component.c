@@ -18,11 +18,16 @@ int main(void){
     PsoCyberStats first={0},second={0};
     pso_cyber_stats(cyber,&first);
     assert(first.geometry_rebuilds==1&&first.glyphs>0&&first.grid_points>0&&first.cache_bytes>0);
+    PsoCyberGrid grid={0};
+    assert(pso_cyber_grid(cyber,&grid));
+    assert(grid.horizontal&&grid.vertical&&grid.horizontal_rows>0&&grid.vertical_columns>0&&grid.logical_width==1920&&grid.logical_height==1080);
+    unsigned first_revision=grid.revision;
     settings.grid_intensity=20;
     pso_cyber_configure(cyber,&settings);
     assert(pso_cyber_render(cyber,.1));
     pso_cyber_stats(cyber,&second);
     assert(second.geometry_rebuilds==first.geometry_rebuilds);
+    assert(pso_cyber_grid(cyber,&grid)&&grid.revision!=first_revision);
     PsoCyberPalette palette={{3,19,7,255},{20,132,55,255},{59,221,102,255}},reported={0};
     pso_cyber_palette(cyber,&palette);pso_cyber_get_palette(cyber,&reported);
     assert(SDL_memcmp(&palette,&reported,sizeof palette)==0);
@@ -33,6 +38,7 @@ int main(void){
     assert(pso_cyber_render(cyber,.2));
     pso_cyber_stats(cyber,&second);
     assert(second.geometry_rebuilds==first.geometry_rebuilds+1);
+    assert(pso_cyber_render_layers(cyber,.3,PSO_CYBER_LAYER_GLYPHS));
     pso_cyber_destroy(cyber);
     SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);TTF_Quit();SDL_Quit();
     return 0;

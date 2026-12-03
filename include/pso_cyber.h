@@ -13,6 +13,27 @@ extern "C" {
 typedef struct PsoCyber PsoCyber;
 typedef struct { SDL_Color background, grid, glyph; } PsoCyberPalette;
 
+/* Read-only cached lattice used by an optional hardware compositor.  The
+ * points remain owned by PsoCyber and stay valid until the next configure,
+ * palette or render call.  `revision` changes whenever the line geometry or
+ * its colour/intensity must be uploaded again. */
+typedef struct {
+    const SDL_Point *horizontal, *vertical;
+    int horizontal_rows, horizontal_points, vertical_columns, vertical_points;
+    int logical_width, logical_height;
+    SDL_Color color;
+    int intensity;
+    unsigned revision;
+} PsoCyberGrid;
+
+typedef enum {
+    PSO_CYBER_LAYER_CLEAR  = 1u << 0,
+    PSO_CYBER_LAYER_GRID   = 1u << 1,
+    PSO_CYBER_LAYER_GLYPHS = 1u << 2,
+    PSO_CYBER_LAYER_ALL = PSO_CYBER_LAYER_CLEAR | PSO_CYBER_LAYER_GRID |
+                          PSO_CYBER_LAYER_GLYPHS
+} PsoCyberLayers;
+
 /* Geometry is authored in the SDK's 1920x1080 logical coordinate space. The
  * host may use SDL logical-size scaling; changing that size invalidates the
  * projection cache before the next render. */
@@ -49,6 +70,11 @@ bool pso_cyber_set_messages(PsoCyber *cyber, const char *const *messages, size_t
 /* Clears and renders only the Cyber Background. Geometry is cached; on normal
  * frames the glyph cycle changes only selection and alpha. */
 bool pso_cyber_render(PsoCyber *cyber, double seconds);
+/* Renders selected layers.  This permits a GLES host to draw the immutable
+ * lattice itself while retaining the exact local PSO glyph resources. */
+bool pso_cyber_render_layers(PsoCyber *cyber, double seconds, unsigned layers);
+/* Ensures and exposes the cached grid without drawing it. */
+bool pso_cyber_grid(PsoCyber *cyber, PsoCyberGrid *out);
 void pso_cyber_stats(const PsoCyber *cyber, PsoCyberStats *out);
 
 #ifdef __cplusplus

@@ -49,6 +49,7 @@ if have_gles
   xvfb=find_program('xvfb-run',required:false)
   if xvfb.found()
     test('gles-transparent-overlay',xvfb,args:['-a',gles_overlay_test,join_paths(meson.project_source_root(),'shaders','zfast_crt_geo.glsl')])
+    test('demo-gles-cyber-compositor',xvfb,args:['-a',demo,'--backend','gles','--gl-smoke'],timeout:120)
   endif
 endif
 configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:true)

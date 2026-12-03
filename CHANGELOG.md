@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Added an opt-in GLES Cyber compositor: the cached dense grid now draws in
+  one GPU line batch, while local PSO glyphs and UI remain in the transparent
+  SDL layer before the existing CRT presentation pass. Added a GLES Cyber
+  smoke test and cache-revision coverage.
+- Replaced the malformed dotted PSO pointer with a full outlined arrow and
+  directional resize cursors, with a pixel-level regression check.
+
 - Added Forest, Matrix and Mint themes, each with a matching Cyber Background
   palette. Theme choice changes only Cyber colors, never its frozen geometry.
 - Added the public color-only `PsoCyberPalette` API; palette changes preserve

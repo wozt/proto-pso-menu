@@ -195,8 +195,21 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
 }
 
 #endif
-static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,double seconds)
+static bool draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,PsoGles *gl,
+                         double seconds,bool *gpu_cyber)
 {
+    if(gpu_cyber)*gpu_cyber=false;
+    if(s->pattern==3&&gl){
+        PsoCyberGrid grid={0};
+        pso_cyber_configure(cyber,&s->cyber);
+        pso_cyber_palette(cyber,&(PsoCyberPalette){s->cyber_background,s->cyber_grid,s->cyber_glyph});
+        if(!pso_cyber_grid(cyber,&grid)||!pso_gles_cyber_begin(gl,&grid,s->cyber_background))return false;
+        /* The GLES scene owns the opaque grid.  SDL retains only atlas glyphs
+         * and widgets so the exact local PSO glyph resource is preserved. */
+        SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);
+        if(!pso_cyber_render_layers(cyber,seconds,PSO_CYBER_LAYER_GLYPHS))return false;
+        if(gpu_cyber)*gpu_cyber=true;
+    } else {
     SDL_SetRenderDrawColor(r,5,14,23,255);
     if (s->pattern==2) SDL_SetRenderDrawColor(r,0,0,0,255);
     SDL_RenderClear(r);
@@ -213,11 +226,13 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,doub
         }
     }
     if(s->pattern==3){pso_cyber_configure(cyber,&s->cyber);pso_cyber_palette(cyber,&(PsoCyberPalette){s->cyber_background,s->cyber_grid,s->cyber_glyph});pso_cyber_render(cyber,seconds);}
+    }
     if (s->grid) {
         SDL_SetRenderDrawColor(r,55,90,100,255);
         for (int x=0;x<1920;x+=64) SDL_RenderDrawLine(r,x,0,x,1080);
         for (int y=0;y<1080;y+=64) SDL_RenderDrawLine(r,0,y,1920,y);
     }
+    return true;
 }
 
 static SDL_Texture *create_gallery_image(SDL_Renderer *r)
@@ -594,7 +609,8 @@ int main(int argc, char **argv)
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
         SDL_ShowCursor(s.pso_cursor?SDL_DISABLE:SDL_ENABLE);
         /* Comparison captures must use an identical glyph phase. */
-        draw_pattern(r,&s,cyber,capture?0.0:SDL_GetTicks()/1000.0);
+        bool gpu_cyber=false;
+        if(!draw_pattern(r,&s,cyber,gl,capture?0.0:SDL_GetTicks()/1000.0,&gpu_cyber))goto cleanup;
         if(capture){
             SDL_Surface *shot=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
             if(!shot||SDL_RenderReadPixels(r,NULL,SDL_PIXELFORMAT_RGBA32,shot->pixels,shot->pitch)<0||SDL_SaveBMP(shot,args.cyber_capture)<0){if(shot)SDL_FreeSurface(shot);goto cleanup;}
@@ -612,7 +628,11 @@ int main(int argc, char **argv)
         if (gl) {
             pso_gles_retro_settings(gl,&s.fx);
             bool ok;
-            if (s.visible&&s.crt&&s.tuned) {
+            if(gpu_cyber){
+                PsoGlesTuning tuning=demo_menu_tuning(&s);
+                ok=pso_gles_cyber_present(gl,surface,s.visible&&s.crt,s.scan/10.f,s.mask/100.f,
+                    s.visible&&s.crt&&s.tuned?&tuning:NULL);
+            } else if (s.visible&&s.crt&&s.tuned) {
                 PsoGlesTuning tuning=demo_menu_tuning(&s);
                 ok=pso_gles_present_tuned(gl,surface,s.scan/10.f,s.mask/100.f,&tuning);
             } else {

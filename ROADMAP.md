@@ -120,6 +120,10 @@ completion.
   and has off-screen pixel-preservation regression coverage.
 - [x] Geometry, glyph batching and GLES uniform caches; reproducible presented
   frame benchmarks with CPU/present/frame distribution diagnostics.
+- [x] GLES Cyber compositor: the cached projected grid is uploaded only when
+  its geometry/palette changes and drawn as one hardware line batch; local PSO
+  glyphs remain in the SDL overlay and the combined scene uses the existing
+  final CRT presenter (`PsoCyberGrid`, `pso_gles_cyber_begin/present`).
 - [x] Static/shared libraries, headers, pkg-config, installed assets and portable
   demo asset lookup (Meson install validation).
 - [x] Meson subproject consumer example and integration examples (including

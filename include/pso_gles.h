@@ -3,7 +3,13 @@
 #include <SDL.h>
 #include <stdbool.h>
 #include "pso_retro_fx.h"
+#include "pso_cyber.h"
 typedef struct PsoGles PsoGles;
+typedef struct {
+    float warp_x, warp_y, vignette, corner, gamma, sharpness;
+    float phosphor, compensation, flicker, virtual_lines;
+    float cross_strength, cross_frequency, cross_softness;
+} PsoGlesTuning;
 typedef struct {
     char vendor[128], renderer[128], version[128], glsl_version[128];
     int maximum_texture_size, texture_units;
@@ -17,17 +23,18 @@ bool pso_gles_diagnostics(PsoGles *g, PsoGlesDiagnostics *out);
 PsoGles *pso_gles_create(SDL_Window *window, const char *shader_path, int w, int h);
 void pso_gles_destroy(PsoGles *g);
 bool pso_gles_present(PsoGles *g, SDL_Surface *surface, bool enabled, float scan, float mask);
+/* Hardware Cyber path: draw the cached projected grid into a private GLES
+ * scene, then composite the transparent SDL glyph/UI layer and run the same
+ * presenter/CRT path as pso_gles_present. */
+bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background);
+bool pso_gles_cyber_present(PsoGles *g,SDL_Surface *overlay,bool enabled,float scan,
+                            float mask,const PsoGlesTuning *tuning);
 /* Composites an RGBA32 UI layer over the host's currently bound framebuffer.
  * It neither clears nor swaps; pixels with zero UI alpha are untouched. */
 bool pso_gles_composite_overlay(PsoGles *g, SDL_Surface *ui, bool enabled,
                                 float scan, float mask);
 void pso_gles_pointer(PsoGles *g, int x, int y, bool enabled, int *lx, int *ly);
 /* Optional profile; loading failure never replaces the original shader. */
-typedef struct {
-    float warp_x, warp_y, vignette, corner, gamma, sharpness;
-    float phosphor, compensation, flicker, virtual_lines;
-    float cross_strength, cross_frequency, cross_softness;
-} PsoGlesTuning;
 bool pso_gles_load_tuned(PsoGles *g, const char *shader_path);
 bool pso_gles_present_tuned(PsoGles *g, SDL_Surface *surface, float scan, float mask,
                             const PsoGlesTuning *tuning);
