@@ -441,6 +441,9 @@ int main(int argc, char **argv)
     SDL_Window *w=NULL;
     SDL_Renderer *r=NULL;
     SDL_Surface *surface=NULL;
+    SDL_Renderer *ui_renderer=NULL;
+    SDL_Surface *ui_surface=NULL;
+    SDL_Texture *ui_cache=NULL;
     PsoGles *gl=NULL;
     PsoPostFx *legacy_fx=NULL;
     Pso *p=NULL;
@@ -507,7 +510,15 @@ int main(int argc, char **argv)
         }
     }
     if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
-    p=pso_create(r,font,36);
+    if(gl){
+        ui_surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
+        ui_renderer=ui_surface?SDL_CreateSoftwareRenderer(ui_surface):NULL;
+        if(!ui_renderer||SDL_RenderSetLogicalSize(ui_renderer,1920,1080)<0)goto cleanup;
+        ui_cache=SDL_CreateTexture(r,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,args.w,args.h);
+        if(!ui_cache)goto cleanup;
+        SDL_SetTextureBlendMode(ui_cache,SDL_BLENDMODE_BLEND);
+    }else ui_renderer=r;
+    p=pso_create(ui_renderer,font,36);
     if (!p) goto cleanup;
     PsoInput input;
     pso_input_init(&input,NULL);
@@ -517,11 +528,11 @@ int main(int argc, char **argv)
     demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;if(!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke&&!capture&&!args.benchmark_frames)demo_fps_preference(&s,false);if(args.ui_scale)s.ui_scale=args.ui_scale;
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
-    gallery_image=create_gallery_image(r);
+    gallery_image=create_gallery_image(ui_renderer);
     cyber=pso_cyber_create(r,font);
     if(!cyber)goto cleanup;
     demo_menu_set_gallery_image(&s,gallery_image);
-    images=pso_image_cache_create(r,16);
+    images=pso_image_cache_create(ui_renderer,16);
     char image_path[4096];const char *custom_image=SDL_getenv("PSO_DEMO_PNG");
     const char *image_file=(custom_image&&*custom_image)?custom_image:NULL;
     if(!image_file&&demo_asset_path(image_path,sizeof image_path,"assets/pso-demo-icon.png"))image_file=image_path;
@@ -591,10 +602,13 @@ int main(int argc, char **argv)
     DemoFrameMeter frame_meter={0};
     Uint64 frame_frequency=SDL_GetPerformanceFrequency();
     bool text_input_started=false;
+    bool ui_cache_dirty=true;
+    double ui_cache_at=0.0;
     while (s.run) {
         Uint64 frame_begin=SDL_GetPerformanceCounter();
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            if(gl&&e.type!=SDL_WINDOWEVENT)ui_cache_dirty=true;
             if(args.benchmark_frames){if(e.type==SDL_QUIT)s.run=false;continue;}
             if (e.type==SDL_QUIT) s.run=false;
             else if(s.visible&&demo_ui_scale_shortcut(&s,&e)) {
@@ -665,16 +679,28 @@ int main(int argc, char **argv)
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
         SDL_ShowCursor(s.pso_cursor?SDL_DISABLE:SDL_ENABLE);
+        double seconds=capture?0.0:SDL_GetTicks()/1000.0;
+        if(gl&&s.visible&&s.show_fps&&seconds-ui_cache_at>=.5)ui_cache_dirty=true;
+        if(gl&&s.visible&&s.pso_cursor&&s.cursor_point.x>=0&&seconds-s.cursor_last_motion<5.2&&seconds-ui_cache_at>=.2)ui_cache_dirty=true;
         /* Comparison captures must use an identical glyph phase. */
         bool gpu_cyber=false;
-        if(!draw_pattern(r,&s,cyber,gl,capture?0.0:SDL_GetTicks()/1000.0,&gpu_cyber))goto cleanup;
+        if(!draw_pattern(r,&s,cyber,gl,seconds,&gpu_cyber))goto cleanup;
         if(capture){
             SDL_Surface *shot=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
             if(!shot||SDL_RenderReadPixels(r,NULL,SDL_PIXELFORMAT_RGBA32,shot->pixels,shot->pitch)<0||SDL_SaveBMP(shot,args.cyber_capture)<0){if(shot)SDL_FreeSurface(shot);goto cleanup;}
             SDL_FreeSurface(shot);status=0;s.run=false;continue;
         }
         bool legacy_layer=legacy_fx&&s.visible&&s.crt&&pso_post_begin_ui(legacy_fx);
-        demo_menu_draw(&s,p,gl,SDL_GetTicks()/1000.0);
+        bool draw_ui=!gl||!demo_menu_static_frame(&s)||ui_cache_dirty;
+        if(draw_ui){
+            if(gl){SDL_SetRenderDrawColor(ui_renderer,0,0,0,0);SDL_RenderClear(ui_renderer);}
+            demo_menu_draw(&s,p,gl,seconds);
+            if(gl){
+                if(SDL_UpdateTexture(ui_cache,NULL,ui_surface->pixels,ui_surface->pitch)<0)goto cleanup;
+                ui_cache_dirty=false;ui_cache_at=seconds;
+            }
+        }
+        if(gl&&s.visible&&SDL_RenderCopy(r,ui_cache,NULL,NULL)<0)goto cleanup;
         bool wants_text_input=demo_menu_text_active(&s);
         if (wants_text_input&&!text_input_started) { SDL_StartTextInput();text_input_started=true; }
         else if (!wants_text_input&&text_input_started) { SDL_StopTextInput();text_input_started=false; }
@@ -737,6 +763,9 @@ cleanup:
     pso_image_cache_destroy(images);
     SDL_DestroyTexture(gallery_image);
     pso_post_destroy(legacy_fx);
+    SDL_DestroyTexture(ui_cache);
+    if(ui_renderer&&ui_renderer!=r)SDL_DestroyRenderer(ui_renderer);
+    SDL_FreeSurface(ui_surface);
     if (r) SDL_DestroyRenderer(r);
     if (surface) SDL_FreeSurface(surface);
     pso_gles_destroy(gl);

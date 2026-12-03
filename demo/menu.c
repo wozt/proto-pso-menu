@@ -1079,6 +1079,12 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
     else if (next >= 0) pso_nav_push(p,&s->nav,next);
 }
 
+bool demo_menu_static_frame(const DemoMenu *s)
+{
+    return s&&s->visible&&pso_nav_page(&s->nav)==MAIN&&!s->terminal_open&&
+           !s->binding_capture&&!s->binding_capture_controller;
+}
+
 int demo_menu_smoke_count(void) { return PAGE_COUNT; }
 void demo_menu_smoke_page(DemoMenu *s, Pso *p, int index)
 {
