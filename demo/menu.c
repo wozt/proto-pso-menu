@@ -68,15 +68,21 @@ static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILES] = {"FILE BROWSER", "Files", "Select a directory to open it. No files are modified.", 0},
 };
 
-static const char *const theme_names[]={"PSO Cyan","Azure","Emerald","Amber","Violet","Monochrome"};
-static const char *const theme_files[]={"themes/pso-cyan.theme","themes/azure.theme","themes/emerald.theme","themes/amber.theme","themes/violet.theme","themes/monochrome.theme"};
+static const char *const theme_names[]={"PSO Cyan","Azure","Emerald","Amber","Violet","Monochrome","Silver","Gold","Crimson","Cobalt","Copper","Ice"};
+static const char *const theme_files[]={"themes/pso-cyan.theme","themes/azure.theme","themes/emerald.theme","themes/amber.theme","themes/violet.theme","themes/monochrome.theme","themes/silver.theme","themes/gold.theme","themes/crimson.theme","themes/cobalt.theme","themes/copper.theme","themes/ice.theme"};
 static const PsoTheme theme_presets[]={
  {{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}},
  {{8,22,55,225},{100,180,255,240},{39,72,150,255},{236,246,255,255},{255,190,76,255},{4,10,30,225}},
  {{5,42,34,225},{91,239,174,240},{34,118,91,255},{232,255,245,255},{255,187,72,255},{4,23,18,225}},
  {{48,28,7,225},{255,194,88,240},{145,86,30,255},{255,246,220,255},{120,228,255,255},{28,15,4,225}},
  {{35,15,51,225},{215,130,255,240},{103,56,145,255},{250,239,255,255},{255,177,76,255},{20,8,31,225}},
- {{20,22,24,235},{214,224,230,245},{100,110,118,255},{250,250,250,255},{255,190,85,255},{8,10,12,235}}
+ {{20,22,24,235},{214,224,230,245},{100,110,118,255},{250,250,250,255},{255,190,85,255},{8,10,12,235}},
+ {{31,35,40,232},{210,220,230,245},{112,125,138,255},{248,250,252,255},{255,190,78,255},{14,17,21,232}},
+ {{47,35,8,232},{255,219,113,245},{163,121,36,255},{255,250,227,255},{112,232,255,255},{24,17,3,232}},
+ {{53,11,19,232},{255,116,132,245},{157,43,61,255},{255,240,242,255},{255,202,80,255},{27,4,9,232}},
+ {{12,20,62,232},{112,151,255,245},{49,75,168,255},{239,244,255,255},{255,185,76,255},{5,9,34,232}},
+ {{52,25,13,232},{232,151,96,245},{142,67,39,255},{255,241,231,255},{101,220,242,255},{28,12,6,232}},
+ {{8,35,49,232},{137,235,255,245},{50,139,167,255},{238,253,255,255},{255,177,80,255},{3,19,28,232}}
 };
 static void apply_theme_preset(DemoMenu *s){if(!s)return;if(s->theme_preset<0||s->theme_preset>=(int)SDL_arraysize(theme_presets))s->theme_preset=0;s->ui_theme=theme_presets[s->theme_preset];char path[4096];if(demo_asset_path(path,sizeof path,theme_files[s->theme_preset]))pso_theme_load_file(path,&s->ui_theme);s->red=s->ui_theme.fill.r;s->green=s->ui_theme.fill.g;s->blue=s->ui_theme.fill.b;s->opacity=s->ui_theme.fill.a*100/255;s->theme_applied=s->theme_preset;}
 static SDL_Color *theme_color(DemoMenu *s){SDL_Color *colors[]={&s->ui_theme.fill,&s->ui_theme.edge,&s->ui_theme.inner,&s->ui_theme.text,&s->ui_theme.selected,&s->ui_theme.track};if(s->theme_color<0||s->theme_color>=6)s->theme_color=0;return colors[s->theme_color];}
@@ -482,7 +488,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         case COLORS: {
             static const char *const color_names[]={"Panel fill","Border","Inner lines","Text","Highlight","Track"};
             int preset=s->theme_preset;
-            pso_choice(p,row(&layout),"Theme preset",theme_names,6,&s->theme_preset);
+            pso_choice(p,row(&layout),"Theme preset",theme_names,SDL_arraysize(theme_names),&s->theme_preset);
             if(preset!=s->theme_preset){apply_theme_preset(s);s->fps_dirty=true;}
             pso_choice(p,row(&layout),"Edit color",color_names,6,&s->theme_color);
             SDL_Color *color=theme_color(s);int red=color->r,green=color->g,blue=color->b,alpha=color->a;

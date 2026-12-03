@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added six complete file-backed UI themes: Silver, Gold, Crimson, Cobalt,
+  Copper and Ice.
+
 - Added versioned text theme files and atomic load/save API for all six live
   UI color layers: fill, edge, inner lines, text, selected/highlight and track.
 
