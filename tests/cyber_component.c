@@ -23,6 +23,11 @@ int main(void){
     assert(pso_cyber_render(cyber,.1));
     pso_cyber_stats(cyber,&second);
     assert(second.geometry_rebuilds==first.geometry_rebuilds);
+    PsoCyberPalette palette={{3,19,7,255},{20,132,55,255},{59,221,102,255}},reported={0};
+    pso_cyber_palette(cyber,&palette);pso_cyber_get_palette(cyber,&reported);
+    assert(SDL_memcmp(&palette,&reported,sizeof palette)==0);
+    assert(pso_cyber_render(cyber,.15));pso_cyber_stats(cyber,&second);
+    assert(second.geometry_rebuilds==first.geometry_rebuilds);
     settings.curvature=-140;
     pso_cyber_configure(cyber,&settings);
     assert(pso_cyber_render(cyber,.2));

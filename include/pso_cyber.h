@@ -11,6 +11,7 @@ extern "C" {
 #endif
 
 typedef struct PsoCyber PsoCyber;
+typedef struct { SDL_Color background, grid, glyph; } PsoCyberPalette;
 
 /* Geometry is authored in the SDK's 1920x1080 logical coordinate space. The
  * host may use SDL logical-size scaling; changing that size invalidates the
@@ -31,6 +32,9 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer, const char *fallback_font);
 void pso_cyber_destroy(PsoCyber *cyber);
 void pso_cyber_configure(PsoCyber *cyber, const PsoCyberSettings *settings);
 const PsoCyberSettings *pso_cyber_settings(const PsoCyber *cyber);
+/* Color-only palette: changing it never invalidates the frozen geometry cache. */
+void pso_cyber_palette(PsoCyber *cyber,const PsoCyberPalette *palette);
+void pso_cyber_get_palette(const PsoCyber *cyber,PsoCyberPalette *out);
 
 /* A reference atlas is a non-redistributed 192x192 BMP arranged as 36 32px
  * cells. A font may provide a larger fallback character set. Both calls

@@ -212,7 +212,7 @@ static void draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,doub
             SDL_RenderFillRect(r,&b);
         }
     }
-    if(s->pattern==3){pso_cyber_configure(cyber,&s->cyber);pso_cyber_render(cyber,seconds);}
+    if(s->pattern==3){pso_cyber_configure(cyber,&s->cyber);pso_cyber_palette(cyber,&(PsoCyberPalette){s->cyber_background,s->cyber_grid,s->cyber_glyph});pso_cyber_render(cyber,seconds);}
     if (s->grid) {
         SDL_SetRenderDrawColor(r,55,90,100,255);
         for (int x=0;x<1920;x+=64) SDL_RenderDrawLine(r,x,0,x,1080);
