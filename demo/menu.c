@@ -25,7 +25,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 9},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
-    [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
+    [COLORS]       = {"UI THEME", "Theme", "Edit every live UI color; CRT and shaders stay untouched.", 8},
     [FRAME]        = {"FRAME GEOMETRY", "Frame", "Frame material preview; Reset restores the validated appearance.", 10},
     [CRT]          = {"CRT EFFECTS", "CRT", "Original is unchanged. F3 toggles Tunable.", 7},
     [CRT_ADVANCED] = {"CRT ADVANCED", "Advanced", "These controls apply only in Tunable mode.", 6},
@@ -68,6 +68,19 @@ static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILES] = {"FILE BROWSER", "Files", "Select a directory to open it. No files are modified.", 0},
 };
 
+static const char *const theme_names[]={"PSO Cyan","Azure","Emerald","Amber","Violet","Monochrome"};
+static const char *const theme_files[]={"themes/pso-cyan.theme","themes/azure.theme","themes/emerald.theme","themes/amber.theme","themes/violet.theme","themes/monochrome.theme"};
+static const PsoTheme theme_presets[]={
+ {{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}},
+ {{8,22,55,225},{100,180,255,240},{39,72,150,255},{236,246,255,255},{255,190,76,255},{4,10,30,225}},
+ {{5,42,34,225},{91,239,174,240},{34,118,91,255},{232,255,245,255},{255,187,72,255},{4,23,18,225}},
+ {{48,28,7,225},{255,194,88,240},{145,86,30,255},{255,246,220,255},{120,228,255,255},{28,15,4,225}},
+ {{35,15,51,225},{215,130,255,240},{103,56,145,255},{250,239,255,255},{255,177,76,255},{20,8,31,225}},
+ {{20,22,24,235},{214,224,230,245},{100,110,118,255},{250,250,250,255},{255,190,85,255},{8,10,12,235}}
+};
+static void apply_theme_preset(DemoMenu *s){if(!s)return;if(s->theme_preset<0||s->theme_preset>=(int)SDL_arraysize(theme_presets))s->theme_preset=0;s->ui_theme=theme_presets[s->theme_preset];char path[4096];if(demo_asset_path(path,sizeof path,theme_files[s->theme_preset]))pso_theme_load_file(path,&s->ui_theme);s->red=s->ui_theme.fill.r;s->green=s->ui_theme.fill.g;s->blue=s->ui_theme.fill.b;s->opacity=s->ui_theme.fill.a*100/255;s->theme_applied=s->theme_preset;}
+static SDL_Color *theme_color(DemoMenu *s){SDL_Color *colors[]={&s->ui_theme.fill,&s->ui_theme.edge,&s->ui_theme.inner,&s->ui_theme.text,&s->ui_theme.selected,&s->ui_theme.track};if(s->theme_color<0||s->theme_color>=6)s->theme_color=0;return colors[s->theme_color];}
+
 void demo_menu_init(DemoMenu *s, bool has_gl)
 {
     memset(s, 0, sizeof *s);
@@ -99,7 +112,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
     s->cyber=pso_cyber_defaults();
-    demo_sweetspot(s,has_gl); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->ui_scale=100;s->frame_pacing_status="60 FPS software limiter";
+    demo_sweetspot(s,has_gl);apply_theme_preset(s); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->ui_scale=100;s->frame_pacing_status="60 FPS software limiter";
     s->gallery_level = 60;
     s->gallery_extended_open=true;
     s->gallery_range_low=25;s->gallery_range_high=75;s->pso_cursor=true;s->cursor_point=(SDL_Point){-1,-1};
@@ -316,11 +329,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
 {
     if (!s->visible) return;
     pso_set_ui_scale(p, s->ui_scale / 100.f);
-    PsoTheme theme;
-    pso_get_theme(p, &theme);
-    theme.fill = (SDL_Color){(Uint8)s->red, (Uint8)s->green, (Uint8)s->blue,
-                             (Uint8)(s->opacity * 255 / 100)};
-    pso_theme(p, theme);
+    if(s->theme_applied!=s->theme_preset)apply_theme_preset(s);
+    s->ui_theme.fill=(SDL_Color){(Uint8)s->red,(Uint8)s->green,(Uint8)s->blue,(Uint8)(s->opacity*255/100)};
+    pso_theme(p,s->ui_theme);
     pso_panel_material(p, (PsoPanelMaterial){s->thickness,s->gap,s->contrast,s->gradient,s->radius});
     pso_frame_material(p,(PsoFrameMaterial){(PsoFrameStyle)s->frame_style,s->frame_width,s->frame_shadow_depth,s->frame_shadow,s->frame_highlight});
     pso_crt(p, (PsoCrt){0,0,s->jitter/100.f});
@@ -468,16 +479,23 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_panel(p,(SDL_Rect){1310,518,532,110},NULL);
             break;
         }
-        case COLORS:
-            STEP("Panel red",red,0,255,1);
-            STEP("Panel green",green,0,255,1);
-            STEP("Panel blue",blue,0,255,1);
-            STEP("Opacity %",opacity,0,100,5);
-            if (pso_button(p,row(&layout),"Reset colors")) {
-                s->red=5;s->green=38;s->blue=47;s->opacity=88;
-            }
+        case COLORS: {
+            static const char *const color_names[]={"Panel fill","Border","Inner lines","Text","Highlight","Track"};
+            int preset=s->theme_preset;
+            pso_choice(p,row(&layout),"Theme preset",theme_names,6,&s->theme_preset);
+            if(preset!=s->theme_preset){apply_theme_preset(s);s->fps_dirty=true;}
+            pso_choice(p,row(&layout),"Edit color",color_names,6,&s->theme_color);
+            SDL_Color *color=theme_color(s);int red=color->r,green=color->g,blue=color->b,alpha=color->a;
+            pso_stepper(p,row(&layout),"Red",&red,0,255,1);
+            pso_stepper(p,row(&layout),"Green",&green,0,255,1);
+            pso_stepper(p,row(&layout),"Blue",&blue,0,255,1);
+            pso_stepper(p,row(&layout),"Alpha",&alpha,0,255,1);
+            *color=(SDL_Color){(Uint8)red,(Uint8)green,(Uint8)blue,(Uint8)alpha};
+            if(s->theme_color==0){s->red=color->r;s->green=color->g;s->blue=color->b;s->opacity=color->a*100/255;}
+            if(pso_button(p,row(&layout),"Restore PSO Cyan")){s->theme_preset=0;apply_theme_preset(s);s->fps_dirty=true;}
             RETURN();
             break;
+        }
         case FRAME: {
             static const char *const styles[]={"Double cyan","Silver","Dark recessed","None"};
             STEP("Corner radius px",radius,0,60,2);

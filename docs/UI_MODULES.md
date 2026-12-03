@@ -15,6 +15,7 @@ they are an API and source-organisation boundary, not separate shared objects.
 | Main menu, tabs and catalog browsing | `pso_ui_navigation.h` | `src/ui_navigation.c` | `PsoNav`, `PsoList`, tabs, scrollbar |
 | Preferences and settings pages | `pso_settings.h` | `src/ui_settings.c` | `PsoSettingsView`, toggle/number/choice/action rows |
 | Desktop-like floating tools | `pso_window.h` | `src/ui_window.c` | `PsoWindow`, title-bar drag, edge/corner resize, PSO pointer |
+| Visual UI themes | `pso_theme_file.h` | `src/theme_file.c`, `themes/` | six complete live UI color layers |
 | Direct controls | `pso_ui_controls.h` | `src/widgets.c` | button, slider, stepper, choice, toggle, radio |
 | Forms and credential entry | `pso_ui_forms.h` | `src/widgets.c`, `src/text.c` | text entry, password-safe virtual-keyboard session, textarea |
 | Read-only content | `pso_ui_content.h` | `src/widgets.c` | aligned/wrapped/ellipsized text, image, status, scroll view |

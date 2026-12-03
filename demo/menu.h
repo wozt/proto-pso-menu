@@ -75,6 +75,8 @@ typedef struct {
     int thickness, gap, contrast, gradient, radius;
     int frame_style, frame_width, frame_shadow_depth, frame_shadow, frame_highlight;
     int opacity, red, green, blue;
+    PsoTheme ui_theme;
+    int theme_preset, theme_color, theme_applied;
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;
     int warp_x, warp_y, vignette, corner, gamma, phosphor, compensation, flicker;

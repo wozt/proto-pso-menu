@@ -1,0 +1,8 @@
+#include "internal.h"
+#include "pso_theme_file.h"
+#include <stdio.h>
+#include <string.h>
+
+static bool color(const char *line,const char *name,SDL_Color *out){int r,g,b,a;size_t n=strlen(name);if(strncmp(line,name,n)||line[n]!='=')return false;if(sscanf(line+n+1,"%d,%d,%d,%d",&r,&g,&b,&a)!=4||r<0||r>255||g<0||g>255||b<0||b>255||a<0||a>255)return false;*out=(SDL_Color){(Uint8)r,(Uint8)g,(Uint8)b,(Uint8)a};return true;}
+bool pso_theme_load_file(const char *path,PsoTheme *out){if(!path||!out)return false;FILE *f=fopen(path,"r");if(!f)return false;PsoTheme next=*out;bool seen[6]={0};char line[128];while(fgets(line,sizeof line,f)){if(color(line,"fill",&next.fill))seen[0]=true;else if(color(line,"edge",&next.edge))seen[1]=true;else if(color(line,"inner",&next.inner))seen[2]=true;else if(color(line,"text",&next.text))seen[3]=true;else if(color(line,"selected",&next.selected))seen[4]=true;else if(color(line,"track",&next.track))seen[5]=true;}fclose(f);for(int i=0;i<6;i++)if(!seen[i])return false;*out=next;return true;}
+bool pso_theme_save_file(const char *path,const PsoTheme *t){if(!path||!t)return false;FILE *f=fopen(path,"w");if(!f)return false;int ok=fprintf(f,"# PSO Menu theme v1\nfill=%u,%u,%u,%u\nedge=%u,%u,%u,%u\ninner=%u,%u,%u,%u\ntext=%u,%u,%u,%u\nselected=%u,%u,%u,%u\ntrack=%u,%u,%u,%u\n",t->fill.r,t->fill.g,t->fill.b,t->fill.a,t->edge.r,t->edge.g,t->edge.b,t->edge.a,t->inner.r,t->inner.g,t->inner.b,t->inner.a,t->text.r,t->text.g,t->text.b,t->text.a,t->selected.r,t->selected.g,t->selected.b,t->selected.a,t->track.r,t->track.g,t->track.b,t->track.a)>0;return fclose(f)==0&&ok;}

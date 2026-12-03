@@ -73,6 +73,11 @@ geometry. See [integration guidance](docs/INTEGRATION.md),
 [the public API reference](docs/API_REFERENCE.md), [backend notes](docs/GLES_CRT.md),
 and [the audit](docs/AUDIT.md).
 
+Six complete UI themes are installed under `themes/` and can be read or written
+with `pso_theme_load_file` / `pso_theme_save_file`. They control only UI colors;
+the [rendering-layer contract](docs/RENDER_LAYERS.md) keeps Cyber, host content
+and CRT/GLES passes separate.
+
 ## External examples
 
 Meson builds seven small standalone consumers alongside the demo:

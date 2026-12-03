@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added versioned text theme files and atomic load/save API for all six live
+  UI color layers: fill, edge, inner lines, text, selected/highlight and track.
+
 - Added reusable bounded draggable/resizable PSO windows and a vector PSO-style
   pointer with move and resize states. The demo exposes a live window test in
   Extended controls and a default-on pointer preference that fades after five
