@@ -39,6 +39,7 @@ gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependen
 benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,install:true)
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
 ui_scale_example=executable('pso-ui-scale-example','examples/ui_scale.c',dependencies:pso_dep)
+settings_example=executable('pso-settings-example','examples/settings.c',dependencies:pso_dep)
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
 cyber_example=executable('pso-cyber-background-example','examples/cyber_background.c',dependencies:pso_dep)
 gles_example=executable('pso-gles-example','examples/gles_presenter.c',link_with:gleslib,dependencies:[pso_dep,gles])
@@ -68,6 +69,7 @@ test('demo-smoke-ui-scale-150',demo,args:['--smoke','--ui-scale','150'],env:['SD
 example_env=['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']
 test('minimal-integration-example',minimal_example,env:example_env)
 test('ui-scale-integration-example',ui_scale_example,env:example_env)
+test('settings-integration-example',settings_example,env:example_env)
 test('legacy-overlay-example',legacy_example,env:example_env)
 test('cyber-background-example',cyber_example,env:example_env)
 

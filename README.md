@@ -75,10 +75,10 @@ and [the audit](docs/AUDIT.md).
 
 ## External examples
 
-Meson builds six small standalone consumers alongside the demo:
+Meson builds seven small standalone consumers alongside the demo:
 `pso-minimal-example`, `pso-ui-scale-example`, `pso-legacy-overlay-example`,
 `pso-cyber-background-example`, `pso-gles-example`, and
-`pso-gles-overlay-example`. See `docs/GLES_OVERLAY.md` for host-owned,
+`pso-gles-overlay-example`, plus `pso-settings-example`. See `docs/GLES_OVERLAY.md` for host-owned,
 transparent GLES UI composition.
 Their sources in `examples/` show the ownership boundary, Legacy UI-only CRT
 composition, and optional GLES fallback respectively. The first two run in the
