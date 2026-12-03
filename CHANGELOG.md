@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Added an opt-in GLES Cyber compositor: the cached dense grid now draws in
+- The demo's automatic backend now selects the system hardware GPU first,
+  then the Mesa PRIME alternate GPU, llvmpipe, and finally SDL Software.
+
+- Added a GLES Cyber compositor: the cached dense grid now draws in
   one GPU line batch, while local PSO glyphs and UI remain in the transparent
   SDL layer before the existing CRT presentation pass. Added a GLES Cyber
   smoke test and cache-revision coverage.

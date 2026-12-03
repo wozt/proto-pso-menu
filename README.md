@@ -36,6 +36,10 @@ libraries, public headers and `psomenu.pc` are installed by `meson install`.
 The demo accepts `--resolution 480p|720p|1080p|1440p`, `--smoke`,
 `--gl-smoke`, `--gl-tuned-smoke` and `--gl-fx-smoke`. Resolution selection is
 runtime-only and never changes a saved visual configuration.
+With its default `--backend auto`, the demo tries the system-selected hardware
+GPU first (the discrete GPU on this development PC), then Mesa's PRIME
+alternate GPU, then llvmpipe, and finally the SDL Software backend. Explicit
+`--backend gles|legacy|software` requests keep their existing behavior.
 For reproducible Cyber-only comparison images, use `--cyber-capture out.bmp`;
 this renders the single PSO Cyber reference background without UI.
 When GLES is active, the demo's system-information panel reports the queried

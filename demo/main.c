@@ -252,6 +252,37 @@ static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 typedef enum { BACKEND_AUTO, BACKEND_SOFTWARE, BACKEND_LEGACY, BACKEND_GLES } Backend;
 typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend backend; const char *font,*cyber_capture; int benchmark_frames,benchmark_scene,ui_scale; bool benchmark_vsync; } DemoArgs;
 typedef struct { Uint64 samples[120],last_update; int count,next; } DemoFrameMeter;
+typedef enum { GPU_PRIMARY, GPU_ALTERNATE, GPU_LLVMPIPE } DemoGpuChoice;
+
+static void demo_gpu_select(DemoGpuChoice choice){
+#ifdef __linux__
+    /* Primary deliberately preserves the user's/display GPU selection. Mesa
+     * uses DRI_PRIME=1 for the other GPU; on this desktop that is the iGPU,
+     * while on a hybrid laptop it is normally the discrete GPU. */
+    if(choice==GPU_PRIMARY){}
+    else if(choice==GPU_ALTERNATE){SDL_setenv("DRI_PRIME","1",1);SDL_setenv("LIBGL_ALWAYS_SOFTWARE","0",1);}
+    else {SDL_setenv("DRI_PRIME","0",1);SDL_setenv("LIBGL_ALWAYS_SOFTWARE","1",1);}
+#else
+    (void)choice;
+#endif
+}
+static const char *demo_gpu_choice_name(DemoGpuChoice choice){
+    static const char *const names[]={"primary hardware GPU","PRIME alternate GPU","Mesa llvmpipe"};
+    return names[choice];
+}
+static bool demo_gles_is_integrated(PsoGles *gl){
+    PsoGlesDiagnostics info={0};
+    if(!pso_gles_diagnostics(gl,&info))return false;
+    return strstr(info.renderer,"Radeon Graphics")||strstr(info.renderer,"Intel")||
+           strstr(info.renderer,"Iris")||strstr(info.renderer,"UHD")||
+           strstr(info.renderer,"Vega");
+}
+static const char *demo_gles_gpu_class(PsoGles *gl){return demo_gles_is_integrated(gl)?"integrated GPU":"dedicated GPU";}
+static bool demo_gles_is_software(PsoGles *gl){
+    PsoGlesDiagnostics info={0};
+    return !pso_gles_diagnostics(gl,&info)||strstr(info.renderer,"llvmpipe")||
+           strstr(info.renderer,"softpipe")||strstr(info.renderer,"swrast");
+}
 
 /* Keep this before text/terminal routing: zoom shortcuts are application
  * commands, never shell input. SDLK_EQUALS covers layouts where '+' requires
@@ -433,21 +464,47 @@ int main(int argc, char **argv)
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
     bool legacy=args.backend==BACKEND_LEGACY;
     bool wants_gl=!smoke&&!capture&&!legacy&&args.backend!=BACKEND_SOFTWARE;
-    w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
-                       args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
-                       (wants_gl?SDL_WINDOW_OPENGL:0));
-    if (!w) goto cleanup;
     if (!demo_asset_path(original_shader,sizeof original_shader,"shaders/zfast_crt_geo.glsl")) goto cleanup;
-    if (smoke||legacy||args.backend==BACKEND_SOFTWARE) {
+    if (!wants_gl) {
+        w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
+                           args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
+        if(!w)goto cleanup;
         r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);
     } else {
-        /* Original path is initialized first, exactly as in 0909. */
-        gl=pso_gles_create(w,original_shader,args.w,args.h);
-        if (gl) {
-            surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
-            if (surface) r=SDL_CreateSoftwareRenderer(surface);
-        } else if (args.gl_smoke||args.tuned_smoke||args.fx_smoke||(args.benchmark_frames&&args.backend==BACKEND_GLES)) goto cleanup;
-        else { fprintf(stderr,"[Backend] GLES unavailable; falling back to software\n");r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE); }
+        int attempts=args.backend==BACKEND_AUTO?3:1;
+        for(int attempt=0;attempt<attempts&&!r;attempt++){
+            DemoGpuChoice choice=(DemoGpuChoice)attempt;
+            if(args.backend==BACKEND_AUTO)demo_gpu_select(choice);
+            w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
+                               args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|SDL_WINDOW_OPENGL);
+            if(!w)continue;
+            gl=pso_gles_create(w,original_shader,args.w,args.h);
+            if(gl&&args.backend==BACKEND_AUTO&&choice!=GPU_LLVMPIPE&&demo_gles_is_software(gl)){
+                fprintf(stderr,"[Backend] %s resolved to software; trying next fallback\n",demo_gpu_choice_name(choice));
+                pso_gles_destroy(gl);gl=NULL;
+            }
+            if(gl&&args.backend==BACKEND_AUTO&&choice==GPU_PRIMARY&&demo_gles_is_integrated(gl)){
+                fprintf(stderr,"[Backend] primary renderer is integrated; checking PRIME alternate GPU\n");
+                pso_gles_destroy(gl);gl=NULL;
+            }
+            if(gl){
+                surface=SDL_CreateRGBSurfaceWithFormat(0,args.w,args.h,32,SDL_PIXELFORMAT_RGBA32);
+                if(surface)r=SDL_CreateSoftwareRenderer(surface);
+                if(r){
+                    fprintf(stderr,"[Backend] GLES selected: %s (%s)\n",args.backend==BACKEND_AUTO?(choice==GPU_LLVMPIPE?"software GLES":demo_gles_gpu_class(gl)):"requested renderer",args.backend==BACKEND_AUTO?demo_gpu_choice_name(choice):"explicit backend");
+                    break;
+                }
+                SDL_FreeSurface(surface);surface=NULL;pso_gles_destroy(gl);gl=NULL;
+            }
+            SDL_DestroyWindow(w);w=NULL;
+        }
+        if(!r){
+            if (args.gl_smoke||args.tuned_smoke||args.fx_smoke||(args.benchmark_frames&&args.backend==BACKEND_GLES)) goto cleanup;
+            fprintf(stderr,"[Backend] GLES unavailable; falling back to SDL Software\n");
+            w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
+                               args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
+            if(w)r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);
+        }
     }
     if (!r || SDL_RenderSetLogicalSize(r,1920,1080)<0) goto cleanup;
     p=pso_create(r,font,36);
