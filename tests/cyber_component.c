@@ -1,6 +1,7 @@
 #include "pso_cyber.h"
 #include <SDL_ttf.h>
 #include <assert.h>
+#include <stdio.h>
 
 int main(void){
     assert(SDL_Init(SDL_INIT_VIDEO)==0);
@@ -39,6 +40,17 @@ int main(void){
     pso_cyber_stats(cyber,&second);
     assert(second.geometry_rebuilds==first.geometry_rebuilds+1);
     assert(pso_cyber_render_layers(cyber,.3,PSO_CYBER_LAYER_GLYPHS));
+    char atlas_path[128];
+    snprintf(atlas_path,sizeof atlas_path,"/tmp/pso-cyber-component-%u.bmp",SDL_GetTicks());
+    SDL_Surface *atlas=SDL_CreateRGBSurfaceWithFormat(0,192,192,32,SDL_PIXELFORMAT_RGBA32);
+    assert(atlas);
+    SDL_FillRect(atlas,NULL,SDL_MapRGBA(atlas->format,255,255,255,255));
+    assert(SDL_SaveBMP(atlas,atlas_path)==0);SDL_FreeSurface(atlas);
+    assert(pso_cyber_load_atlas(cyber,atlas_path));
+    PsoCyberGlyphBatch glyphs={0};
+    assert(pso_cyber_glyph_batch(cyber,.4,&glyphs));
+    assert(glyphs.atlas&&glyphs.vertices&&glyphs.indices&&glyphs.vertex_count>0&&glyphs.index_count>0);
+    assert(remove(atlas_path)==0);
     pso_cyber_destroy(cyber);
     SDL_DestroyRenderer(renderer);SDL_FreeSurface(surface);TTF_Quit();SDL_Quit();
     return 0;

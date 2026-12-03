@@ -204,10 +204,13 @@ static bool draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,PsoG
         pso_cyber_configure(cyber,&s->cyber);
         pso_cyber_palette(cyber,&(PsoCyberPalette){s->cyber_background,s->cyber_grid,s->cyber_glyph});
         if(!pso_cyber_grid(cyber,&grid)||!pso_gles_cyber_begin(gl,&grid,s->cyber_background))return false;
-        /* The GLES scene owns the opaque grid.  SDL retains only atlas glyphs
-         * and widgets so the exact local PSO glyph resource is preserved. */
+        /* The GLES scene owns the opaque lattice and, when available, the
+         * locally supplied PSO atlas.  Keep the font fallback in SDL: its
+         * broader character set has no guaranteed atlas layout. */
         SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);
-        if(!pso_cyber_render_layers(cyber,seconds,PSO_CYBER_LAYER_GLYPHS))return false;
+        PsoCyberGlyphBatch glyphs={0};
+        if(!pso_cyber_glyph_batch(cyber,seconds,&glyphs)||!pso_gles_cyber_glyphs(gl,&glyphs))
+            if(!pso_cyber_render_layers(cyber,seconds,PSO_CYBER_LAYER_GLYPHS))return false;
         if(gpu_cyber)*gpu_cyber=true;
     } else {
     SDL_SetRenderDrawColor(r,5,14,23,255);

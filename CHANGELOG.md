@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The GLES Cyber compositor now batches the local 36-cell PSO glyph atlas on
+  the GPU as well as the cached grid. The font fallback remains on SDL by
+  design. On the development RX 6600, the complete 1080p Cyber/UI benchmark
+  measured 3.492 ms/frame (286.38 FPS, VSync disabled).
+
 - The demo's automatic backend now selects the system hardware GPU first,
   then the Mesa PRIME alternate GPU, llvmpipe, and finally SDL Software.
 

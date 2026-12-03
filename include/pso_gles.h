@@ -27,6 +27,7 @@ bool pso_gles_present(PsoGles *g, SDL_Surface *surface, bool enabled, float scan
  * scene, then composite the transparent SDL glyph/UI layer and run the same
  * presenter/CRT path as pso_gles_present. */
 bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background);
+bool pso_gles_cyber_glyphs(PsoGles *g,const PsoCyberGlyphBatch *glyphs);
 bool pso_gles_cyber_present(PsoGles *g,SDL_Surface *overlay,bool enabled,float scan,
                             float mask,const PsoGlesTuning *tuning);
 /* Composites an RGBA32 UI layer over the host's currently bound framebuffer.

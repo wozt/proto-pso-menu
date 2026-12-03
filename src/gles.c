@@ -8,7 +8,7 @@ typedef struct {
  GLuint program; GLint texture,output_size,texture_size,input_size,mvp,scan,mask,frame_direction,frame_count,vertex,texcoord;
  GLint warp_x,warp_y,vignette,corner,gamma,sharpness,phosphor,compensation,flicker,time,virtual_lines,cross_strength,cross_frequency,cross_softness;
 } PsoGlesLocations;
-struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,overlay,tex,vbo,flip_vbo,tuned,overlay_fbo,overlay_tex,cyber,cyber_vbo,cyber_fbo,cyber_tex; PsoGlesLocations shader_locations,copy_locations,overlay_locations,tuned_locations; GLint overlay_color,overlay_alpha,cyber_position,cyber_color,cyber_size; int w,h; unsigned cyber_revision; int cyber_vertices; bool cyber_active,rendered;
+struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,overlay,tex,vbo,flip_vbo,tuned,overlay_fbo,overlay_tex,cyber,cyber_vbo,cyber_fbo,cyber_tex,glyph,glyph_vbo,glyph_tex; PsoGlesLocations shader_locations,copy_locations,overlay_locations,tuned_locations; GLint overlay_color,overlay_alpha,cyber_position,cyber_color,cyber_size,glyph_position,glyph_color,glyph_uv,glyph_size,glyph_atlas; int w,h,glyph_capacity,glyph_w,glyph_h; unsigned cyber_revision,glyph_revision; int cyber_vertices; bool cyber_active,rendered;
  PsoRetroFx fx; GLuint fx_fbo,fx_tex[5],fx_blur,fx_history,fx_final;
  int fx_w,fx_h,fx_div,fx_ping,fx_jitter_sign; bool fx_history_valid,fx_failed;
  uint32_t fx_last,fx_rng,fx_next_jitter,fx_jitter_until;
@@ -38,11 +38,14 @@ static const char *overlay_src =
 "#if defined(VERTEX)\nattribute vec4 VertexCoord; attribute vec4 TexCoord; varying mediump vec2 vTexCoord; void main(){gl_Position=VertexCoord;vTexCoord=TexCoord.xy;}\n"
 "#else\nprecision mediump float; uniform sampler2D Color; uniform sampler2D Alpha; varying mediump vec2 vTexCoord; void main(){vec3 color=texture2D(Color,vTexCoord).rgb;float alpha=texture2D(Alpha,vTexCoord).a;gl_FragColor=vec4(color,alpha);}\n#endif\n";
 /* The projected lattice is CPU-cached by PsoCyber, then rasterised in one
- * GLES draw.  Glyphs intentionally remain in the SDL layer so a host's local
- * PSO atlas is never replaced or redistributed. */
+ * GLES draw.  A host-supplied local PSO atlas may use the adjacent glyph
+ * program; neither asset is bundled or replaced by this renderer. */
 static const char *cyber_src =
 "#if defined(VERTEX)\nattribute vec2 Position; attribute vec4 Color; uniform vec2 ScreenSize; varying lowp vec4 vColor; void main(){vec2 p=Position/ScreenSize*2.0-1.0;gl_Position=vec4(p.x,-p.y,0.0,1.0);vColor=Color;}\n"
 "#else\nprecision mediump float; varying lowp vec4 vColor; void main(){gl_FragColor=vColor;}\n#endif\n";
+static const char *glyph_src =
+"#if defined(VERTEX)\nattribute vec2 Position; attribute vec4 Color; attribute vec2 UV; uniform vec2 ScreenSize; varying lowp vec4 vColor; varying mediump vec2 vUV; void main(){vec2 p=Position/ScreenSize*2.0-1.0;gl_Position=vec4(p.x,-p.y,0.0,1.0);vColor=Color;vUV=UV;}\n"
+"#else\nprecision mediump float; uniform sampler2D Atlas; varying lowp vec4 vColor; varying mediump vec2 vUV; void main(){float a=texture2D(Atlas,vUV).a;gl_FragColor=vec4(vColor.rgb,vColor.a*a);}\n#endif\n";
 static char *read_source(const char *path){
  FILE *f=fopen(path,"rb"); if(!f)return NULL;
  if(fseek(f,0,SEEK_END)){fclose(f);return NULL;} long n=ftell(f);
@@ -61,15 +64,17 @@ static GLuint stage(const char *src, GLenum type){
 }
 static GLuint program(const char *src){GLuint v=stage(src,GL_VERTEX_SHADER),f=stage(src,GL_FRAGMENT_SHADER),p=0;if(v&&f){p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){char log[2048]={0};glGetProgramInfoLog(p,sizeof log,NULL,log);fprintf(stderr,"GLSL link: %s\n",log);glDeleteProgram(p);p=0;}}if(v)glDeleteShader(v);if(f)glDeleteShader(f);return p;}
 static void view(PsoGles *g,int *x,int *y,int *w,int *h){int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);*w=dw;*h=(int)((double)dw*g->h/g->w);if(*h>dh){*h=dh;*w=(int)((double)dh*g->w/g->h);}*x=(dw-*w)/2;*y=(dh-*h)/2;}
-void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->fx_fbo||g->fx_final||g->fx_blur||g->fx_history)retro_release(g);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->overlay)glDeleteProgram(g->overlay);if(g->cyber)glDeleteProgram(g->cyber);if(g->overlay_fbo)glDeleteFramebuffers(1,&g->overlay_fbo);if(g->overlay_tex)glDeleteTextures(1,&g->overlay_tex);if(g->cyber_fbo)glDeleteFramebuffers(1,&g->cyber_fbo);if(g->cyber_tex)glDeleteTextures(1,&g->cyber_tex);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);if(g->flip_vbo)glDeleteBuffers(1,&g->flip_vbo);if(g->cyber_vbo)glDeleteBuffers(1,&g->cyber_vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
+void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->fx_fbo||g->fx_final||g->fx_blur||g->fx_history)retro_release(g);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->overlay)glDeleteProgram(g->overlay);if(g->cyber)glDeleteProgram(g->cyber);if(g->glyph)glDeleteProgram(g->glyph);if(g->overlay_fbo)glDeleteFramebuffers(1,&g->overlay_fbo);if(g->overlay_tex)glDeleteTextures(1,&g->overlay_tex);if(g->cyber_fbo)glDeleteFramebuffers(1,&g->cyber_fbo);if(g->cyber_tex)glDeleteTextures(1,&g->cyber_tex);if(g->glyph_tex)glDeleteTextures(1,&g->glyph_tex);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);if(g->flip_vbo)glDeleteBuffers(1,&g->flip_vbo);if(g->cyber_vbo)glDeleteBuffers(1,&g->cyber_vbo);if(g->glyph_vbo)glDeleteBuffers(1,&g->glyph_vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
 PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
- char *src=read_source(path);if(!src){fprintf(stderr,"Cannot read shader: %s\n",path);goto fail;}g->shader=program(src);free(src);g->copy=program(copy_src);g->overlay=program(overlay_src);g->cyber=program(cyber_src);if(!g->shader||!g->copy||!g->overlay||!g->cyber)goto fail;
+ char *src=read_source(path);if(!src){fprintf(stderr,"Cannot read shader: %s\n",path);goto fail;}g->shader=program(src);free(src);g->copy=program(copy_src);g->overlay=program(overlay_src);g->cyber=program(cyber_src);g->glyph=program(glyph_src);if(!g->shader||!g->copy||!g->overlay||!g->cyber||!g->glyph)goto fail;
  g->shader_locations=locations(g->shader);g->copy_locations=locations(g->copy);g->overlay_locations=locations(g->overlay);g->overlay_color=glGetUniformLocation(g->overlay,"Color");g->overlay_alpha=glGetUniformLocation(g->overlay,"Alpha");
  if(g->shader_locations.mvp<0||g->shader_locations.scan<0||g->shader_locations.mask<0){fprintf(stderr,"Dogway shader missing required uniforms\n");goto fail;}
  if(g->overlay_locations.vertex<0||g->overlay_locations.texcoord<0||g->overlay_color<0||g->overlay_alpha<0){fprintf(stderr,"Overlay shader missing required interface\n");goto fail;}
  g->cyber_position=glGetAttribLocation(g->cyber,"Position");g->cyber_color=glGetAttribLocation(g->cyber,"Color");g->cyber_size=glGetUniformLocation(g->cyber,"ScreenSize");
  if(g->cyber_position<0||g->cyber_color<0||g->cyber_size<0)goto fail;
+ g->glyph_position=glGetAttribLocation(g->glyph,"Position");g->glyph_color=glGetAttribLocation(g->glyph,"Color");g->glyph_uv=glGetAttribLocation(g->glyph,"UV");g->glyph_size=glGetUniformLocation(g->glyph,"ScreenSize");g->glyph_atlas=glGetUniformLocation(g->glyph,"Atlas");
+ if(g->glyph_position<0||g->glyph_color<0||g->glyph_uv<0||g->glyph_size<0||g->glyph_atlas<0)goto fail;
  fprintf(stderr,"[CRT] Compiled and linked: %s\n",path);
  static const GLfloat verts[]={-1,1,0,0,-1,-1,0,1,1,1,1,0,1,-1,1,1};
  glGenBuffers(1,&g->vbo);glBindBuffer(GL_ARRAY_BUFFER,g->vbo);glBufferData(GL_ARRAY_BUFFER,sizeof verts,verts,GL_STATIC_DRAW);
@@ -77,6 +82,7 @@ PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  glGenBuffers(1,&g->flip_vbo);glBindBuffer(GL_ARRAY_BUFFER,g->flip_vbo);glBufferData(GL_ARRAY_BUFFER,sizeof flipped_verts,flipped_verts,GL_STATIC_DRAW);
  glGenTextures(1,&g->tex);glBindTexture(GL_TEXTURE_2D,g->tex);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);if(glGetError()!=GL_NO_ERROR)goto fail;
  glGenBuffers(1,&g->cyber_vbo);if(!g->cyber_vbo)goto fail;
+ glGenBuffers(1,&g->glyph_vbo);if(!g->glyph_vbo)goto fail;
  SDL_GL_SetSwapInterval(1);fprintf(stderr,"GLES CRT active: %s\n",(const char*)glGetString(GL_VERSION));return g;
  fail:pso_gles_destroy(g);return NULL;
 }
@@ -184,6 +190,28 @@ bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *grid,SDL_Color backgrou
   glDisableVertexAttribArray(g->cyber_position);glDisableVertexAttribArray(g->cyber_color);
  }
  g->cyber_active=glGetError()==GL_NO_ERROR;return g->cyber_active;
+}
+typedef struct { GLfloat x,y,r,g,b,a,u,v; } GlyphVertex;
+bool pso_gles_cyber_glyphs(PsoGles *g,const PsoCyberGlyphBatch *batch){
+ if(!g||!g->cyber_active||!batch||!batch->atlas||!batch->vertices||!batch->indices||batch->index_count<=0||batch->logical_width<=0||batch->logical_height<=0)return false;
+ SDL_Surface *atlas=(SDL_Surface *)batch->atlas;
+ if(atlas->format->format!=SDL_PIXELFORMAT_RGBA32||atlas->pitch!=atlas->w*4)return false;
+ if(SDL_GL_MakeCurrent(g->window,g->ctx))return false;
+ if(!g->glyph_tex||g->glyph_revision!=batch->atlas_revision||g->glyph_w!=atlas->w||g->glyph_h!=atlas->h){
+  if(!g->glyph_tex)glGenTextures(1,&g->glyph_tex);
+  if(!g->glyph_tex)return false;
+  glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,g->glyph_tex);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+  if(SDL_MUSTLOCK(atlas)&&SDL_LockSurface(atlas))return false;
+  glPixelStorei(GL_UNPACK_ALIGNMENT,4);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,atlas->w,atlas->h,0,GL_RGBA,GL_UNSIGNED_BYTE,atlas->pixels);
+  if(SDL_MUSTLOCK(atlas))SDL_UnlockSurface(atlas);
+  if(glGetError()!=GL_NO_ERROR)return false;
+  g->glyph_revision=batch->atlas_revision;g->glyph_w=atlas->w;g->glyph_h=atlas->h;
+ }
+ size_t count=(size_t)batch->index_count;GlyphVertex *vertices=malloc(count*sizeof *vertices);if(!vertices)return false;
+ for(size_t i=0;i<count;i++){int index=batch->indices[i];if(index<0||index>=batch->vertex_count){free(vertices);return false;}const SDL_Vertex *in=&batch->vertices[index];vertices[i]=(GlyphVertex){in->position.x,in->position.y,in->color.r/255.f,in->color.g/255.f,in->color.b/255.f,in->color.a/255.f,in->tex_coord.x,in->tex_coord.y};}
+ glBindFramebuffer(GL_FRAMEBUFFER,g->cyber_fbo);glViewport(0,0,g->w,g->h);glUseProgram(g->glyph);glUniform2f(g->glyph_size,(float)batch->logical_width,(float)batch->logical_height);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,g->glyph_tex);glUniform1i(g->glyph_atlas,0);glBindBuffer(GL_ARRAY_BUFFER,g->glyph_vbo);glBufferData(GL_ARRAY_BUFFER,count*sizeof *vertices,vertices,GL_STREAM_DRAW);free(vertices);
+ glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glEnableVertexAttribArray(g->glyph_position);glEnableVertexAttribArray(g->glyph_color);glEnableVertexAttribArray(g->glyph_uv);glVertexAttribPointer(g->glyph_position,2,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),0);glVertexAttribPointer(g->glyph_color,4,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),(void *)(2*sizeof(GLfloat)));glVertexAttribPointer(g->glyph_uv,2,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),(void *)(6*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLES,0,(GLsizei)count);glDisableVertexAttribArray(g->glyph_position);glDisableVertexAttribArray(g->glyph_color);glDisableVertexAttribArray(g->glyph_uv);
+ return glGetError()==GL_NO_ERROR;
 }
 static bool copy_to_cyber(PsoGles *g){
  const PsoGlesLocations *l=&g->copy_locations;

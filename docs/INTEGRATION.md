@@ -135,8 +135,11 @@ it from `PsoCyberSettings`, call `pso_cyber_render` to clear and render the
 background, then draw the application UI. The projected grid and glyph geometry
 are cached until logical size or a geometry setting changes; phase and opacity
 continue to update per frame. `pso_cyber_set_messages` copies application-owned
-hidden messages. `PSO_GLYPH_FONT` and `PSO_GLYPH_ATLAS` remain optional external
-resources; the project does not distribute the unlicensed PSO atlas.
+hidden messages. A GLES host may obtain the immutable grid through
+`pso_cyber_grid` and, when using a local 36-cell atlas, its time-varying quads
+through `pso_cyber_glyph_batch`; submit them with the GLES Cyber functions.
+`PSO_GLYPH_FONT` and `PSO_GLYPH_ATLAS` remain optional external resources; the
+project does not distribute the unlicensed PSO atlas.
 
 The Legacy SDL path in `pso_crt.h` is available without GLES. It supports an
 alpha-preserving UI target: call `pso_post_begin_ui`, draw UI only if it returns

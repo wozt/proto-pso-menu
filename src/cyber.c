@@ -14,7 +14,7 @@ typedef struct {
 } CyberGlyphGeometry;
 struct PsoCyber {
     SDL_Renderer *renderer;
-    SDL_Texture *glyphs[PSO_CYBER_MAX_GLYPHS],*atlas; int width[PSO_CYBER_MAX_GLYPHS],height[PSO_CYBER_MAX_GLYPHS],glyph_count;
+    SDL_Texture *glyphs[PSO_CYBER_MAX_GLYPHS],*atlas; SDL_Surface *atlas_surface; unsigned atlas_revision; int width[PSO_CYBER_MAX_GLYPHS],height[PSO_CYBER_MAX_GLYPHS],glyph_count;
     PsoCyberSettings settings, geometry_settings; int logical_w,logical_h;
     int gx,gy,h_count,v_count,h_rows,v_cols; SDL_Point *horizontal,*vertical;
     CyberGlyphGeometry *glyph_geometry; SDL_Vertex *batch_vertices; int *batch_indices; size_t glyph_capacity,glyph_count_cached;
@@ -29,6 +29,7 @@ static const char *const default_messages[]={"DISPLAY SYSTEM ONLINE","PIONEER 2 
 static void glyphs_destroy(PsoCyber *c){
     for(int i=0;i<PSO_CYBER_MAX_GLYPHS;i++){SDL_DestroyTexture(c->glyphs[i]);c->glyphs[i]=NULL;c->width[i]=c->height[i]=0;}
     SDL_DestroyTexture(c->atlas);c->atlas=NULL;
+    SDL_FreeSurface(c->atlas_surface);c->atlas_surface=NULL;
     c->glyph_count=0;
 }
 static void cache_destroy(PsoCyber *c){
@@ -42,10 +43,10 @@ static bool atlas_load(PsoCyber *c,const char *path){
     SDL_Surface *src=SDL_ConvertSurfaceFormat(bmp,SDL_PIXELFORMAT_RGBA32,0);SDL_FreeSurface(bmp);if(!src)return false;
     if(SDL_LockSurface(src)<0){SDL_FreeSurface(src);return false;}
     for(int y=0;y<src->h;y++){Uint8 *row=(Uint8 *)src->pixels+y*src->pitch;for(int x=0;x<src->w;x++){Uint8 alpha=row[x*4];row[x*4]=row[x*4+1]=row[x*4+2]=255;row[x*4+3]=alpha;}}
-    SDL_UnlockSurface(src);SDL_Texture *atlas=SDL_CreateTextureFromSurface(c->renderer,src);SDL_FreeSurface(src);
-    if(!atlas)return false;
+    SDL_UnlockSurface(src);SDL_Texture *atlas=SDL_CreateTextureFromSurface(c->renderer,src);
+    if(!atlas){SDL_FreeSurface(src);return false;}
     SDL_SetTextureBlendMode(atlas,SDL_BLENDMODE_BLEND);
-    glyphs_destroy(c);c->atlas=atlas;for(int i=0;i<PSO_CYBER_ATLAS_GLYPHS;i++)c->width[i]=c->height[i]=32;c->glyph_count=PSO_CYBER_ATLAS_GLYPHS;c->cache_valid=false;return true;
+    glyphs_destroy(c);c->atlas=atlas;c->atlas_surface=src;c->atlas_revision++;for(int i=0;i<PSO_CYBER_ATLAS_GLYPHS;i++)c->width[i]=c->height[i]=32;c->glyph_count=PSO_CYBER_ATLAS_GLYPHS;c->cache_valid=false;return true;
 }
 static bool font_load(PsoCyber *c,const char *path){
     static const char characters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{};:,.?/\\|<>~`";
@@ -161,6 +162,33 @@ bool pso_cyber_grid(PsoCyber *c,PsoCyberGrid *out){
         .logical_width=w,.logical_height=h,
         .color=c->palette.grid,.intensity=c->settings.grid_intensity,
         .revision=c->grid_revision};
+    return true;
+}
+
+static size_t glyph_batch_build(PsoCyber *c,double seconds){
+    if(!c||!c->atlas||!c->atlas_surface||!c->settings.glyphs)return 0;
+    double cycle=fmod(seconds*1000.0/(c->settings.refresh_ms>=60?c->settings.refresh_ms:320),1048576.0);
+    const int indices[]={0,1,2,0,2,3};size_t batched=0;
+    for(size_t n=0;n<c->glyph_count_cached;n++){
+        CyberGlyphGeometry *g=&c->glyph_geometry[n];double t=cycle+(g->seed&65535u)/65536.0;
+        uint32_t epoch=(uint32_t)floor(t);CyberPhase phase=cyber_phase(t-floor(t),c->settings.hold_percent,c->settings.blank_percent);
+        int index=glyph_index(c,g,epoch+(uint32_t)phase.next);if(phase.alpha<=0)continue;
+        float visibility=cyber_visibility(g->center.x,g->center.y,c->settings.center_visibility);
+        int alpha=(int)lroundf(255.f*c->settings.glyph_intensity/100.f*visibility*phase.alpha);if(alpha<=0)continue;
+        float u=(index%6)/6.f,v=(index/6)/6.f;
+        for(int i=0;i<4;i++){c->batch_vertices[batched*4+i]=g->vertices[i];c->batch_vertices[batched*4+i].color=(SDL_Color){c->palette.glyph.r,c->palette.glyph.g,c->palette.glyph.b,(Uint8)alpha};c->batch_vertices[batched*4+i].tex_coord.x=u+g->vertices[i].tex_coord.x/6.f;c->batch_vertices[batched*4+i].tex_coord.y=v+g->vertices[i].tex_coord.y/6.f;}
+        for(int i=0;i<6;i++)c->batch_indices[batched*6+i]=(int)(batched*4+indices[i]);
+        batched++;
+    }
+    return batched;
+}
+
+bool pso_cyber_glyph_batch(PsoCyber *c,double seconds,PsoCyberGlyphBatch *out){
+    int w=0,h=0;if(out)*out=(PsoCyberGlyphBatch){0};
+    if(!out||!cache_ensure(c,&w,&h))return false;
+    size_t count=glyph_batch_build(c,seconds);if(!count)return false;
+    *out=(PsoCyberGlyphBatch){.atlas=c->atlas_surface,.vertices=c->batch_vertices,.indices=c->batch_indices,
+        .vertex_count=(int)(count*4),.index_count=(int)(count*6),.logical_width=w,.logical_height=h,.atlas_revision=c->atlas_revision};
     return true;
 }
 

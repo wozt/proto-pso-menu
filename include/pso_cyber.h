@@ -26,6 +26,18 @@ typedef struct {
     unsigned revision;
 } PsoCyberGrid;
 
+/* A local reference atlas and its projected, time-varying glyph quads. This
+ * view is optional: it is unavailable for the font fallback, whose larger
+ * character set remains rendered by SDL. */
+typedef struct {
+    const SDL_Surface *atlas;
+    const SDL_Vertex *vertices;
+    const int *indices;
+    int vertex_count, index_count;
+    int logical_width, logical_height;
+    unsigned atlas_revision;
+} PsoCyberGlyphBatch;
+
 typedef enum {
     PSO_CYBER_LAYER_CLEAR  = 1u << 0,
     PSO_CYBER_LAYER_GRID   = 1u << 1,
@@ -75,6 +87,7 @@ bool pso_cyber_render(PsoCyber *cyber, double seconds);
 bool pso_cyber_render_layers(PsoCyber *cyber, double seconds, unsigned layers);
 /* Ensures and exposes the cached grid without drawing it. */
 bool pso_cyber_grid(PsoCyber *cyber, PsoCyberGrid *out);
+bool pso_cyber_glyph_batch(PsoCyber *cyber,double seconds,PsoCyberGlyphBatch *out);
 void pso_cyber_stats(const PsoCyber *cyber, PsoCyberStats *out);
 
 #ifdef __cplusplus
