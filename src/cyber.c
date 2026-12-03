@@ -18,6 +18,7 @@ struct PsoCyber {
     PsoCyberSettings settings, geometry_settings; int logical_w,logical_h;
     int gx,gy,h_count,v_count,h_rows,v_cols; SDL_Point *horizontal,*vertical;
     CyberGlyphGeometry *glyph_geometry; SDL_Vertex *batch_vertices; int *batch_indices; size_t glyph_capacity,glyph_count_cached;
+    SDL_Texture *grid_cache; int grid_w,grid_h,grid_intensity; SDL_Color grid_color; bool grid_cache_valid;
     char messages[PSO_CYBER_MESSAGES][PSO_CYBER_MESSAGE_BYTES]; size_t message_count;
     bool cache_valid,ttf_owned; PsoCyberPalette palette; PsoCyberStats stats;
 };
@@ -31,6 +32,7 @@ static void glyphs_destroy(PsoCyber *c){
 }
 static void cache_destroy(PsoCyber *c){
     free(c->horizontal);free(c->vertical);free(c->glyph_geometry);free(c->batch_vertices);free(c->batch_indices);
+    SDL_DestroyTexture(c->grid_cache);c->grid_cache=NULL;c->grid_cache_valid=false;
     c->horizontal=NULL;c->vertical=NULL;c->glyph_geometry=NULL;c->batch_vertices=NULL;c->batch_indices=NULL;c->glyph_capacity=c->glyph_count_cached=0;c->cache_valid=false;
 }
 static bool atlas_load(PsoCyber *c,const char *path){
@@ -92,9 +94,9 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer,const char *fallback_font){
 void pso_cyber_destroy(PsoCyber *c){if(!c)return;cache_destroy(c);glyphs_destroy(c);if(c->ttf_owned)TTF_Quit();free(c);}
 bool pso_cyber_load_atlas(PsoCyber *c,const char *path){return c&&path&&atlas_load(c,path);}
 bool pso_cyber_load_font(PsoCyber *c,const char *path){return c&&path&&font_load(c,path);}
-void pso_cyber_configure(PsoCyber *c,const PsoCyberSettings *settings){if(!c||!settings)return;c->settings=*settings;}
+void pso_cyber_configure(PsoCyber *c,const PsoCyberSettings *settings){if(!c||!settings)return;if(c->settings.grid_intensity!=settings->grid_intensity)c->grid_cache_valid=false;c->settings=*settings;}
 const PsoCyberSettings *pso_cyber_settings(const PsoCyber *c){return c?&c->settings:NULL;}
-void pso_cyber_palette(PsoCyber *c,const PsoCyberPalette *palette){if(c&&palette)c->palette=*palette;}
+void pso_cyber_palette(PsoCyber *c,const PsoCyberPalette *palette){if(!c||!palette)return;if(SDL_memcmp(&c->palette.grid,&palette->grid,sizeof palette->grid)!=0)c->grid_cache_valid=false;c->palette=*palette;}
 void pso_cyber_get_palette(const PsoCyber *c,PsoCyberPalette *out){if(out)*out=c?c->palette:(PsoCyberPalette){{2,7,13,255},{13,72,168,255},{26,128,112,255}};}
 static bool same_geometry(const PsoCyberSettings *a,const PsoCyberSettings *b){return a->cell==b->cell&&a->curvature==b->curvature&&a->vertical_curvature==b->vertical_curvature&&a->vertical_fov==b->vertical_fov&&a->glyph_scale==b->glyph_scale;}
 static bool project(const PsoCyber *c,float x,float y,SDL_Point *out){float px,py;if(!cyber_project_reference_fov(x,y,c->settings.curvature,c->settings.vertical_curvature,c->settings.vertical_fov,&px,&py))return false;*out=(SDL_Point){(int)lroundf(px),(int)lroundf(py)};return true;}
@@ -124,6 +126,16 @@ static bool cache_build(PsoCyber *c){
 static void draw_grid_line(PsoCyber *c,const SDL_Point *points,int count){
     for(int i=0;i<count-1;i+=5){int end=i+5;if(end>=count)end=count-1;if(abs(points[i].x)>5000||abs(points[i].y)>5000||abs(points[end].x)>5000||abs(points[end].y)>5000)continue;const SDL_Point m=points[(i+end)/2];int a=(int)lroundf(c->settings.grid_intensity*2.55f*cyber_grid_visibility(m.x,m.y));if(a<=0)continue;SDL_SetRenderDrawColor(c->renderer,c->palette.grid.r,c->palette.grid.g,c->palette.grid.b,(Uint8)a);SDL_RenderDrawLines(c->renderer,points+i,end-i+1);}
 }
+static unsigned draw_grid(PsoCyber *c){unsigned calls=0;for(int row=0;row<c->h_rows;row++){draw_grid_line(c,c->horizontal+(size_t)row*c->h_count,c->h_count);calls+=(unsigned)((c->h_count-1+4)/5);}for(int col=0;col<c->v_cols;col++){draw_grid_line(c,c->vertical+(size_t)col*c->v_count,c->v_count);calls+=(unsigned)((c->v_count-1+4)/5);}return calls;}
+static bool draw_cached_grid(PsoCyber *c,int w,int h,unsigned *calls){
+    SDL_RendererInfo info={0};SDL_GetRendererInfo(c->renderer,&info);
+    if((info.flags&SDL_RENDERER_SOFTWARE)||!SDL_RenderTargetSupported(c->renderer)||w<1||h<1)return false;
+    if(!c->grid_cache||c->grid_w!=w||c->grid_h!=h){SDL_DestroyTexture(c->grid_cache);c->grid_cache=SDL_CreateTexture(c->renderer,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,w,h);c->grid_w=w;c->grid_h=h;c->grid_cache_valid=false;if(!c->grid_cache)return false;SDL_SetTextureBlendMode(c->grid_cache,SDL_BLENDMODE_BLEND);}
+    if(!c->grid_cache_valid){SDL_Texture *target=SDL_GetRenderTarget(c->renderer);Uint8 r,g,b,a;SDL_BlendMode blend;SDL_GetRenderDrawColor(c->renderer,&r,&g,&b,&a);SDL_GetRenderDrawBlendMode(c->renderer,&blend);if(SDL_SetRenderTarget(c->renderer,c->grid_cache)!=0)return false;SDL_SetRenderDrawBlendMode(c->renderer,SDL_BLENDMODE_NONE);SDL_SetRenderDrawColor(c->renderer,0,0,0,0);SDL_RenderClear(c->renderer);SDL_SetRenderDrawBlendMode(c->renderer,SDL_BLENDMODE_BLEND);*calls+=draw_grid(c);SDL_SetRenderTarget(c->renderer,target);SDL_SetRenderDrawColor(c->renderer,r,g,b,a);SDL_SetRenderDrawBlendMode(c->renderer,blend);c->grid_intensity=c->settings.grid_intensity;c->grid_color=c->palette.grid;c->grid_cache_valid=true;}
+    if(SDL_RenderCopy(c->renderer,c->grid_cache,NULL,NULL)!=0)return false;
+    (*calls)++;
+    return true;
+}
 static int character_index(char c){return c>='A'&&c<='Z'?c-'A':c>='0'&&c<='9'?26+c-'0':-1;}
 static int glyph_index(const PsoCyber *c,const CyberGlyphGeometry *g,uint32_t epoch){
     if(c->settings.messages&&g->row%5==1&&c->message_count){const char *text=c->messages[(unsigned)(g->row/5)%c->message_count];size_t pos=((size_t)g->col+(size_t)(epoch/12))%strlen(text);int i=character_index(text[pos]);if(i>=0&&i<c->glyph_count)return i;}
@@ -135,8 +147,7 @@ bool pso_cyber_render(PsoCyber *c,double seconds){
     if(!c->cache_valid||!same_geometry(&c->settings,&c->geometry_settings)||w!=c->logical_w||h!=c->logical_h){c->logical_w=w;c->logical_h=h;if(!cache_build(c))return false;}
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(c->renderer,&blend);SDL_SetRenderDrawBlendMode(c->renderer,SDL_BLENDMODE_BLEND);SDL_SetRenderDrawColor(c->renderer,c->palette.background.r,c->palette.background.g,c->palette.background.b,255);SDL_RenderClear(c->renderer);
     c->stats.last_draw_calls=0;c->stats.last_glyph_draws=0;
-    for(int row=0;row<c->h_rows;row++){draw_grid_line(c,c->horizontal+(size_t)row*c->h_count,c->h_count);c->stats.last_draw_calls+=(unsigned)((c->h_count-1+4)/5);}
-    for(int col=0;col<c->v_cols;col++){draw_grid_line(c,c->vertical+(size_t)col*c->v_count,c->v_count);c->stats.last_draw_calls+=(unsigned)((c->v_count-1+4)/5);}
+    if(!draw_cached_grid(c,w,h,&c->stats.last_draw_calls))c->stats.last_draw_calls+=draw_grid(c);
     if(c->settings.glyphs&&c->glyph_count){double cycle=fmod(seconds*1000.0/(c->settings.refresh_ms>=60?c->settings.refresh_ms:320),1048576.0);const int indices[]={0,1,2,0,2,3};size_t batched=0;
         for(size_t n=0;n<c->glyph_count_cached;n++){CyberGlyphGeometry *g=&c->glyph_geometry[n];double t=cycle+(g->seed&65535u)/65536.0;uint32_t epoch=(uint32_t)floor(t);CyberPhase phase=cyber_phase(t-floor(t),c->settings.hold_percent,c->settings.blank_percent);int index=glyph_index(c,g,epoch+(uint32_t)phase.next);SDL_Texture *tex=c->glyphs[index];if((!c->atlas&&!tex)||phase.alpha<=0)continue;float visibility=cyber_visibility(g->center.x,g->center.y,c->settings.center_visibility);int alpha=(int)lroundf(255.f*c->settings.glyph_intensity/100.f*visibility*phase.alpha);if(alpha<=0)continue;
             if(c->atlas){
