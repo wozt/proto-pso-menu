@@ -462,7 +462,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         }
         case APPEARANCE:
             OPEN("Panel material", MATERIAL);
-            OPEN("Colors & opacity", COLORS);
+            OPEN("UI Theme", COLORS);
             OPEN("Frame geometry", FRAME);
             if (pso_button(p,row(&layout),"Reset appearance")) demo_reset_appearance(s);
             RETURN();
