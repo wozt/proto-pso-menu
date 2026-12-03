@@ -690,7 +690,11 @@ int main(int argc, char **argv)
                 }
             }
         }
-        if(smoke) demo_menu_smoke_page(&s,p,frames);
+        if(smoke){demo_menu_smoke_page(&s,p,frames);if(gl)ui_cache_dirty=true;}
+        /* Held keyboard/controller actions can emit repeat navigation without
+         * a new SDL event. Rebuild the cached UI for those frames so controls
+         * retain their usual repeat semantics. */
+        if(gl&&s.visible&&input.held)ui_cache_dirty=true;
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
         SDL_ShowCursor(s.pso_cursor?SDL_DISABLE:SDL_ENABLE);
         double seconds=capture?0.0:SDL_GetTicks()/1000.0;

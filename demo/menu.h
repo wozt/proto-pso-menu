@@ -100,8 +100,10 @@ void demo_menu_shutdown(DemoMenu *s);
 void demo_menu_capabilities(DemoMenu *s, PsoGles *gl);
 void demo_menu_set_gallery_image(DemoMenu *s, SDL_Texture *texture);
 void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds);
-/* Main-menu UI has no time-based content apart from the demo diagnostics and
- * pointer, so a GLES host may reuse its rendered layer between invalidations. */
+/* State-driven pages have no time-based pixels apart from the demo diagnostics
+ * and pointer, so a GLES host may reuse their rendered layer between input
+ * invalidations. Pages with text editing, terminal output, toasts or animation
+ * deliberately return false. */
 bool demo_menu_static_frame(const DemoMenu *s);
 bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned);
 PsoGlesTuning demo_menu_tuning(const DemoMenu *s);

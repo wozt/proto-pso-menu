@@ -1081,8 +1081,23 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
 
 bool demo_menu_static_frame(const DemoMenu *s)
 {
-    return s&&s->visible&&pso_nav_page(&s->nav)==MAIN&&!s->terminal_open&&
-           !s->binding_capture&&!s->binding_capture_controller;
+    if(!s||!s->visible||s->terminal_open||s->binding_capture||s->binding_capture_controller)return false;
+    /* These views either animate independently, accept live text/terminal
+     * input, or can contain a fading toast/modal. Every other menu page is
+     * state-driven and may safely reuse the cached GPU texture until input or
+     * a diagnostics/cursor refresh invalidates it. */
+    switch((Page)pso_nav_page(&s->nav)){
+    case EXTENDED:
+    case TEXT_INPUT:
+    case EXTRA_INPUT:
+    case EXTRA_FILTERS:
+    case EXTRA_TERMINAL:
+    case EXTRA_DIALOGS:
+    case EXTRA_FILES:
+        return false;
+    default:
+        return true;
+    }
 }
 
 int demo_menu_smoke_count(void) { return PAGE_COUNT; }

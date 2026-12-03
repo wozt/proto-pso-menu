@@ -7,7 +7,11 @@ int main(void){
     assert(SDL_RenderSetLogicalSize(renderer,1920,1080)==0);
     Pso *ui=pso_create(renderer,"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",36);assert(ui);
     DemoMenu menu;demo_menu_init(&menu,false);
+    assert(demo_menu_static_frame(&menu));
+    demo_menu_smoke_page(&menu,ui,2); /* Appearance is state-driven. */
+    assert(demo_menu_static_frame(&menu));
     demo_menu_smoke_page(&menu,ui,demo_menu_smoke_count()-1);
+    assert(!demo_menu_static_frame(&menu));
     demo_menu_draw(&menu,ui,NULL,0);assert(menu.terminal_open&&menu.terminal);
     assert(!pso_terminal_running(menu.terminal));
     SDL_setenv("SHELL","/bin/sh",1);
