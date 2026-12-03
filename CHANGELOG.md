@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added Forest, Matrix and Mint themes, each with a matching Cyber Background
+  palette. Theme choice changes only Cyber colors, never its frozen geometry.
+
 - Added six complete file-backed UI themes: Silver, Gold, Crimson, Cobalt,
   Copper and Ice.
 

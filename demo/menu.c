@@ -68,8 +68,8 @@ static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILES] = {"FILE BROWSER", "Files", "Select a directory to open it. No files are modified.", 0},
 };
 
-static const char *const theme_names[]={"PSO Cyan","Azure","Emerald","Amber","Violet","Monochrome","Silver","Gold","Crimson","Cobalt","Copper","Ice"};
-static const char *const theme_files[]={"themes/pso-cyan.theme","themes/azure.theme","themes/emerald.theme","themes/amber.theme","themes/violet.theme","themes/monochrome.theme","themes/silver.theme","themes/gold.theme","themes/crimson.theme","themes/cobalt.theme","themes/copper.theme","themes/ice.theme"};
+static const char *const theme_names[]={"PSO Cyan","Azure","Emerald","Amber","Violet","Monochrome","Silver","Gold","Crimson","Cobalt","Copper","Ice","Forest","Matrix","Mint"};
+static const char *const theme_files[]={"themes/pso-cyan.theme","themes/azure.theme","themes/emerald.theme","themes/amber.theme","themes/violet.theme","themes/monochrome.theme","themes/silver.theme","themes/gold.theme","themes/crimson.theme","themes/cobalt.theme","themes/copper.theme","themes/ice.theme","themes/forest.theme","themes/matrix.theme","themes/mint.theme"};
 static const PsoTheme theme_presets[]={
  {{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}},
  {{8,22,55,225},{100,180,255,240},{39,72,150,255},{236,246,255,255},{255,190,76,255},{4,10,30,225}},
@@ -83,8 +83,15 @@ static const PsoTheme theme_presets[]={
  {{12,20,62,232},{112,151,255,245},{49,75,168,255},{239,244,255,255},{255,185,76,255},{5,9,34,232}},
  {{52,25,13,232},{232,151,96,245},{142,67,39,255},{255,241,231,255},{101,220,242,255},{28,12,6,232}},
  {{8,35,49,232},{137,235,255,245},{50,139,167,255},{238,253,255,255},{255,177,80,255},{3,19,28,232}}
+ ,{{9,39,24,232},{111,224,144,245},{38,119,68,255},{235,255,240,255},{255,196,82,255},{3,20,11,232}}
+ ,{{2,31,12,232},{77,255,126,245},{21,151,57,255},{225,255,231,255},{239,255,92,255},{1,15,5,232}}
+ ,{{8,47,43,232},{122,255,224,245},{42,148,126,255},{236,255,251,255},{255,184,75,255},{3,23,21,232}}
 };
-static void apply_theme_preset(DemoMenu *s){if(!s)return;if(s->theme_preset<0||s->theme_preset>=(int)SDL_arraysize(theme_presets))s->theme_preset=0;s->ui_theme=theme_presets[s->theme_preset];char path[4096];if(demo_asset_path(path,sizeof path,theme_files[s->theme_preset]))pso_theme_load_file(path,&s->ui_theme);s->red=s->ui_theme.fill.r;s->green=s->ui_theme.fill.g;s->blue=s->ui_theme.fill.b;s->opacity=s->ui_theme.fill.a*100/255;s->theme_applied=s->theme_preset;}
+typedef struct { SDL_Color background,grid,glyph; } CyberPalette;
+static const CyberPalette cyber_palettes[]={
+ {{2,7,13,255},{13,72,168,255},{26,128,112,255}},{{2,6,18,255},{24,85,205,255},{52,145,220,255}},{{2,13,9,255},{18,112,64,255},{35,174,100,255}},{{18,10,2,255},{152,100,18,255},{228,164,48,255}},{{13,4,20,255},{100,45,160,255},{176,91,230,255}},{{5,6,7,255},{86,96,106,255},{175,185,194,255}},{{8,10,12,255},{95,109,123,255},{180,194,205,255}},{{18,12,1,255},{153,113,29,255},{239,198,73,255}},{{20,2,6,255},{150,28,45,255},{232,76,95,255}},{{2,5,22,255},{38,72,175,255},{84,128,242,255}},{{17,6,2,255},{134,60,26,255},{220,122,63,255}},{{2,12,18,255},{32,119,148,255},{88,205,232,255}},{{2,13,6,255},{19,101,45,255},{53,174,88,255}},{{0,10,2,255},{7,121,31,255},{39,239,75,255}},{{2,16,15,255},{20,116,99,255},{71,215,184,255}}
+};
+static void apply_theme_preset(DemoMenu *s){if(!s)return;if(s->theme_preset<0||s->theme_preset>=(int)SDL_arraysize(theme_presets))s->theme_preset=0;s->ui_theme=theme_presets[s->theme_preset];char path[4096];if(demo_asset_path(path,sizeof path,theme_files[s->theme_preset]))pso_theme_load_file(path,&s->ui_theme);CyberPalette palette=cyber_palettes[s->theme_preset];s->cyber_background=palette.background;s->cyber_grid=palette.grid;s->cyber_glyph=palette.glyph;s->red=s->ui_theme.fill.r;s->green=s->ui_theme.fill.g;s->blue=s->ui_theme.fill.b;s->opacity=s->ui_theme.fill.a*100/255;s->theme_applied=s->theme_preset;}
 static SDL_Color *theme_color(DemoMenu *s){SDL_Color *colors[]={&s->ui_theme.fill,&s->ui_theme.edge,&s->ui_theme.inner,&s->ui_theme.text,&s->ui_theme.selected,&s->ui_theme.track};if(s->theme_color<0||s->theme_color>=6)s->theme_color=0;return colors[s->theme_color];}
 
 void demo_menu_init(DemoMenu *s, bool has_gl)

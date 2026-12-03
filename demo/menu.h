@@ -77,6 +77,7 @@ typedef struct {
     int opacity, red, green, blue;
     PsoTheme ui_theme;
     int theme_preset, theme_color, theme_applied;
+    SDL_Color cyber_background, cyber_grid, cyber_glyph;
     int scan, mask, jitter;
     int cross, frequency, softness, lines, sharpness;
     int warp_x, warp_y, vignette, corner, gamma, phosphor, compensation, flicker;

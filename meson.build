@@ -58,7 +58,7 @@ test('searchable-lists',filter_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRI
 image_test=executable('image-test','tests/image.c',dependencies:pso_dep)
 test('image-widgets',image_test,args:[join_paths(meson.current_source_dir(),'assets','pso-demo-icon.png')],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 install_data('presets/sweetspot.conf',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','presets'))
-install_data('themes/pso-cyan.theme','themes/azure.theme','themes/emerald.theme','themes/amber.theme','themes/violet.theme','themes/monochrome.theme','themes/silver.theme','themes/gold.theme','themes/crimson.theme','themes/cobalt.theme','themes/copper.theme','themes/ice.theme',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','themes'))
+install_data('themes/pso-cyan.theme','themes/azure.theme','themes/emerald.theme','themes/amber.theme','themes/violet.theme','themes/monochrome.theme','themes/silver.theme','themes/gold.theme','themes/crimson.theme','themes/cobalt.theme','themes/copper.theme','themes/ice.theme','themes/forest.theme','themes/matrix.theme','themes/mint.theme',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','themes'))
 install_data('shaders/zfast_crt_geo.glsl','shaders/zfast_crt_geo_tuned.glsl','shaders/zfast_crt_geo_terminal.glsl',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','shaders'))
 test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 foreach resolution : ['480p','720p','1440p']

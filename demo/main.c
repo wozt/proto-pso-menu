@@ -104,7 +104,7 @@ static int cyber_glyph(int row,int col,uint32_t epoch,uint32_t seed,int messages
 }
 /* Draw every half-pitch line, not merely half-pitch vertices on coarse lines.
  * Short polylines allow a gradual blue-grid attenuation at the perimeter. */
-static void cyber_grid_line(SDL_Renderer *r,const SDL_Point *points,int count,int intensity)
+static void cyber_grid_line(SDL_Renderer *r,const SDL_Point *points,int count,int intensity,SDL_Color color)
 {
     for(int i=0;i<count-1;i+=5){
         int end=i+5;if(end>=count)end=count-1;
@@ -112,12 +112,12 @@ static void cyber_grid_line(SDL_Renderer *r,const SDL_Point *points,int count,in
         const SDL_Point m=points[(i+end)/2];
         int a=(int)lroundf(intensity*2.55f*cyber_grid_visibility(m.x,m.y));
         if(a<=0)continue;
-        SDL_SetRenderDrawColor(r,13,72,168,(Uint8)a);
+        SDL_SetRenderDrawColor(r,color.r,color.g,color.b,(Uint8)a);
         SDL_RenderDrawLines(r,points+i,end-i+1);
     }
 }
 static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
-                             float x,float y,const PsoCyberSettings *q,int alpha)
+                             float x,float y,const PsoCyberSettings *q,int alpha,SDL_Color tint)
 {
     int cell=q->cell>=24&&q->cell<=80?q->cell:64;
     float glyph_scale=q->glyph_scale>=20&&q->glyph_scale<=100?q->glyph_scale/100.f:.45f;
@@ -127,7 +127,7 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
     /* Project all four corners using exactly the lattice transform. This
        includes local scale, orientation and shear, not just centre/angle. */
     SDL_Vertex v[4];const float u[4]={0,1,1,0},t[4]={0,0,1,1};
-    const SDL_Color color={26,128,112,(Uint8)alpha};
+    const SDL_Color color={tint.r,tint.g,tint.b,(Uint8)alpha};
     for(int i=0;i<4;i++){
         if(!cyber_project_float(q,x+(u[i]-.5f)*gw,y+(t[i]-.5f)*gh,&v[i].position.x,&v[i].position.y))return;
         v[i].color=color;v[i].tex_coord=(SDL_FPoint){u[i],t[i]};
@@ -142,7 +142,7 @@ static void cyber_draw_glyph(SDL_Renderer *r,SDL_Texture *tex,int w,int h,
     int dw=(int)lroundf(gw*hypotf(xx,xy)),dh=(int)lroundf(gh*hypotf(yx,yy));
     if(dw<1)dw=1;
     if(dh<1)dh=1;
-    SDL_SetTextureColorMod(tex,26,128,112);SDL_SetTextureAlphaMod(tex,(Uint8)alpha);
+    SDL_SetTextureColorMod(tex,tint.r,tint.g,tint.b);SDL_SetTextureAlphaMod(tex,(Uint8)alpha);
     SDL_RenderCopyEx(r,tex,NULL,&(SDL_Rect){p.x-dw/2,p.y-dh/2,dw,dh},atan2f(xy,xx)*57.2957795f,NULL,SDL_FLIP_NONE);
 }
 static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,double seconds)
@@ -156,17 +156,17 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
     int gx=(int)ceilf(1440.f/pitch),gy=(int)ceilf(810.f/pitch);
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(r,&blend);
     SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r,2,7,13,255);SDL_RenderClear(r);
+    SDL_SetRenderDrawColor(r,s->cyber_background.r,s->cyber_background.g,s->cyber_background.b,255);SDL_RenderClear(r);
     SDL_Point line[513]; /* ratio 4 at cell 24 requires 481 horizontal points */
     for(int row=-gy;row<=gy;row++){
         float y=540.f+row*pitch;
         for(int i=-gx;i<=gx;i++)if(!cyber_project(q,960.f+i*pitch,y,&line[i+gx]))line[i+gx]=(SDL_Point){-9999,-9999};
-        cyber_grid_line(r,line,2*gx+1,q->grid_intensity);
+        cyber_grid_line(r,line,2*gx+1,q->grid_intensity,s->cyber_grid);
     }
     for(int col=-gx;col<=gx;col++){
         float x=960.f+col*pitch;
         for(int i=-gy;i<=gy;i++)if(!cyber_project(q,x,540.f+i*pitch,&line[i+gy]))line[i+gy]=(SDL_Point){-9999,-9999};
-        cyber_grid_line(r,line,2*gy+1,q->grid_intensity);
+        cyber_grid_line(r,line,2*gy+1,q->grid_intensity,s->cyber_grid);
     }
     if(q->glyphs){
         double cycle=fmod(seconds*1000.0/(q->refresh_ms>=60?q->refresh_ms:320),1048576.0);
@@ -188,7 +188,7 @@ static void draw_cyber(SDL_Renderer *r,const DemoMenu *s,const CyberGlyphs *g,do
             float visibility=cyber_visibility(p.x,p.y,q->center_visibility);
             int alpha=(int)lroundf(255.f*q->glyph_intensity/100.f*visibility*phase.alpha);
             if(alpha<=0)continue;
-            cyber_draw_glyph(r,tex,w,h,x,y,q,alpha);
+            cyber_draw_glyph(r,tex,w,h,x,y,q,alpha,s->cyber_glyph);
         }
     }
     SDL_SetRenderDrawBlendMode(r,blend);
@@ -274,7 +274,7 @@ static void demo_fps_preference(DemoMenu *menu,bool save)
     if(n<0||(size_t)n>=sizeof path)return;
     if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\nui_scale=%d\npso_cursor=%d\ntheme_preset=%d\n",menu->show_fps?1:0,menu->frame_limit,menu->ui_scale,menu->pso_cursor?1:0,menu->theme_preset);fclose(file);return;}
     FILE *file=fopen(path,"r");if(!file)return;char header[64],line[64];
-    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}else if(!strncmp(line,"pso_cursor=",11))menu->pso_cursor=line[11]!='0';else if(!strncmp(line,"theme_preset=",13)){int value=atoi(line+13);if(value>=0&&value<12){menu->theme_preset=value;menu->theme_applied=-1;}}}
+    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}else if(!strncmp(line,"pso_cursor=",11))menu->pso_cursor=line[11]!='0';else if(!strncmp(line,"theme_preset=",13)){int value=atoi(line+13);if(value>=0&&value<15){menu->theme_preset=value;menu->theme_applied=-1;}}}
     fclose(file);
 }
 static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,Uint64 now,Uint64 frequency)
