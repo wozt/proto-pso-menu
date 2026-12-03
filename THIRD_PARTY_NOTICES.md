@@ -14,5 +14,7 @@ they are not bundled by this repository. Distributors must satisfy the terms
 of the copies they package.
 
 The project does not install or redistribute a verified original PSO glyph
-atlas. `PSO_GLYPH_ATLAS` is an optional host-local path. The demonstration
-fallback glyph source is not represented as an original game asset.
+atlas. `PSO_GLYPH_ATLAS` is an optional host-local path. The installed
+`pso-glyph-demo-atlas.bmp` is instead an original procedural GPL-3.0-only
+replacement generated from `tools/generate_demo_glyph_atlas.c`; it is not
+represented as an original game asset.

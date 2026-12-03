@@ -1,3 +1,8 @@
 /build/
 /build-*/
 __pycache__/
+
+# User-supplied PSO reference art: useful for local visual comparison but its
+# redistribution licence is not established. The tracked demo atlas is an
+# original procedural replacement in assets/pso-glyph-demo-atlas.bmp.
+/assets/local/

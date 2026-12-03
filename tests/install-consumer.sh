@@ -7,6 +7,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 
 meson install -C "$build" --destdir "$stage" >/dev/null
+test -n "$(find "$stage" -path '*/share/proto-pso-menu/assets/pso-glyph-demo-atlas.bmp' -print -quit)"
 pc=$(find "$stage" -name psomenu.pc -print -quit)
 test -n "$pc"
 pkgdir=$(dirname "$pc")

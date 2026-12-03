@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a tracked, original procedural 36-cell demo glyph atlas for public
+  builds. Private PSO reference art now belongs in ignored `assets/local/` and
+  is preferred by the development demo without ever being committed.
+
 - The GLES Cyber compositor now batches the local 36-cell PSO glyph atlas on
   the GPU as well as the cached grid. The font fallback remains on SDL by
   design. On the development RX 6600, the complete 1080p Cyber/UI benchmark

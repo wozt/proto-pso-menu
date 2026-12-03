@@ -29,8 +29,11 @@ The optional local BMP contains 36 glyphs cropped from the user's supplied
 low-resolution correspondence sheet (first rounded variant). Tiles are arranged
 in a 6x6 lattice in A-Z, 0-9 order, white coverage on black. This is a private
 reference asset, not a verified original game font or a redistribution license.
-The patch installs it into SDL's user preference directory (normally
-`~/.local/share/wozt/proto-pso-menu/`), never into tracked repository files.
+For private development it may also live at
+`assets/local/pso-glyph-reference-0948.bmp`, which is ignored by Git. The
+repository ships a separate original procedural replacement,
+`assets/pso-glyph-demo-atlas.bmp`, for public builds; it is intentionally not
+presented as original PSO artwork.
 
 `PSO_GLYPH_FONT` still overrides the atlas; `PSO_GLYPH_ATLAS` can explicitly
 point to another compatible BMP. If neither is usable, a Latin fallback is

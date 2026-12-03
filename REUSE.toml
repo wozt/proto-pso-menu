@@ -6,7 +6,7 @@ SPDX-FileCopyrightText = "2026 wozt"
 SPDX-License-Identifier = "GPL-3.0-only"
 
 [[annotations]]
-path = "assets/pso-demo-icon.png"
+path = ["assets/pso-demo-icon.png", "assets/pso-glyph-demo-atlas.bmp", "assets/README.md"]
 SPDX-FileCopyrightText = "2026 wozt"
 SPDX-License-Identifier = "GPL-3.0-only"
 

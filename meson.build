@@ -54,6 +54,8 @@ if have_gles
 endif
 configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:true)
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
+configure_file(input:'assets/pso-glyph-demo-atlas.bmp',output:'pso-glyph-demo-atlas.bmp',copy:true)
+install_data('assets/pso-glyph-demo-atlas.bmp',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 filter_test=executable('filter-test','tests/filter.c',dependencies:pso_dep)
 test('searchable-lists',filter_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 image_test=executable('image-test','tests/image.c',dependencies:pso_dep)

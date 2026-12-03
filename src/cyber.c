@@ -90,7 +90,7 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer,const char *fallback_font){
     if(font&&*font)fprintf(stderr,"[Cyber] Cannot open glyph font: %s\n",font);
     const char *atlas=SDL_getenv("PSO_GLYPH_ATLAS");char local[4096];char *pref=NULL;
     if(!atlas||!*atlas){pref=SDL_GetPrefPath("wozt","proto-pso-menu");if(pref){int n=SDL_snprintf(local,sizeof local,"%spso-glyph-reference-0948.bmp",pref);if(n>=0&&(size_t)n<sizeof local)atlas=local;}}
-    bool loaded=atlas&&*atlas&&atlas_load(c,atlas);if(loaded)fprintf(stderr,"[Cyber] Reference glyph atlas loaded: %s\n",atlas);SDL_free(pref);
+    bool loaded=atlas&&*atlas&&atlas_load(c,atlas);if(loaded)fprintf(stderr,"[Cyber] Glyph atlas loaded: %s\n",atlas);SDL_free(pref);
     if(!loaded&&!font_load(c,fallback_font)){pso_cyber_destroy(c);return NULL;}if(!loaded)fprintf(stderr,"[Cyber] Reference atlas unavailable; using font fallback\n");return c;
 }
 void pso_cyber_destroy(PsoCyber *c){if(!c)return;cache_destroy(c);glyphs_destroy(c);if(c->ttf_owned)TTF_Quit();free(c);}

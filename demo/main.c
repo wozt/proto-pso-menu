@@ -238,6 +238,16 @@ static bool draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,PsoG
     return true;
 }
 
+static void demo_select_glyph_atlas(void){
+    const char *configured=SDL_getenv("PSO_GLYPH_ATLAS");
+    if(configured&&*configured)return;
+    char path[4096];
+    if(!demo_asset_path(path,sizeof path,"assets/local/pso-glyph-reference-0948.bmp")&&
+       !demo_asset_path(path,sizeof path,"assets/pso-glyph-demo-atlas.bmp"))return;
+    if(SDL_setenv("PSO_GLYPH_ATLAS",path,0)==0)
+        fprintf(stderr,"[Cyber] Demo glyph atlas selected: %s\n",path);
+}
+
 static SDL_Texture *create_gallery_image(SDL_Renderer *r)
 {
     SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,64,64,32,SDL_PIXELFORMAT_RGBA32);
@@ -532,6 +542,7 @@ int main(int argc, char **argv)
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
     gallery_image=create_gallery_image(ui_renderer);
+    demo_select_glyph_atlas();
     cyber=pso_cyber_create(r,font);
     if(!cyber)goto cleanup;
     demo_menu_set_gallery_image(&s,gallery_image);

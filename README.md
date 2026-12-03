@@ -18,6 +18,11 @@ The canonical factory appearance is [Sweet Spot](SWEETSPOT.md), loaded from
 is intentionally preserved; this release adds library foundations rather than
 new visual effects.
 
+The demo ships an original procedural glyph atlas for a working out-of-the-box
+Cyber Background. It is not PSO artwork. A separately acquired private
+reference atlas may be placed at `assets/local/pso-glyph-reference-0948.bmp`
+(ignored by Git) or selected with `PSO_GLYPH_ATLAS=/path/to/atlas.bmp`.
+
 ## Build
 
 ```sh
