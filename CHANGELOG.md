@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Started the use-case module layout: navigation/list/tabs now live in
+  `src/ui_navigation.c`, compact feedback/confirmation in `src/ui_feedback.c`,
+  and a reusable `PsoSettingsView` provides toggle, stepped-number, choice and
+  action preference rows. `pso_ui.h` and focused installed headers document
+  the stable adoption boundary while preserving `psomenu.h` compatibility.
+
 ## 1.0.0-rc1 — release candidate preparation
 
 - Licensed original project code and the bundled demo icon under GPL-3.0-only;

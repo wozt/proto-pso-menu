@@ -22,9 +22,9 @@ if host_machine.system() == 'linux' and vterm.found()
   terminal_deps += [vterm,util]
   terminal_args += '-DPSO_HAVE_TERMINAL=1'
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/advanced.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
-install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h')
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h','include/pso_settings.h','include/pso_ui.h','include/pso_ui_controls.h','include/pso_ui_forms.h','include/pso_ui_navigation.h','include/pso_ui_content.h','include/pso_ui_feedback.h','include/pso_ui_data.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
 gles_sources=['src/retro_settings.c']
@@ -82,6 +82,9 @@ test('input-adapter',input_test)
 
 widgets_test=executable('widgets-test','tests/widgets.c',dependencies:pso_dep)
 test('basic-widgets',widgets_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+
+settings_test=executable('settings-test','tests/settings.c',dependencies:pso_dep)
+test('settings-use-case',settings_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 
 ui_scale_test=executable('ui-scale-test','tests/ui_scale.c',dependencies:pso_dep)
 test('ui-scale',ui_scale_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])

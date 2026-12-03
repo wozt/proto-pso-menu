@@ -59,6 +59,9 @@ completion.
 
 ## Basic widgets
 
+- [x] Public UI use-case entry points and reusable scrollable settings-page
+  composition (`pso_ui.h`, `pso_settings.h`, `PsoSettingsView`; settings test).
+
 - [x] Existing panel, label, button, toggle, slider, stepper, dropdown, tabs,
   list, scrollbar, progress, badge, key/value and confirmation dialog.
 - [x] Checkbox, radio/group, icon button, image, readonly/aligned/wrapped/

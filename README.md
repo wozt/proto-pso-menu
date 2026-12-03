@@ -63,7 +63,10 @@ pso_end(ui);
 /* Host presents; destroy ui before renderer. */
 ```
 
-`psomenu.h` is the umbrella header. `pso_config.h` supplies validated V1-V10
+`psomenu.h` is the backwards-compatible umbrella header. `pso_ui.h` and the
+focused headers documented in [UI modules](docs/UI_MODULES.md) let hosts adopt
+navigation, controls, forms, data, feedback or reusable settings pages by use
+case. `pso_config.h` supplies validated V1-V10
 configuration I/O and atomic saves; `pso_input.h` adapts keyboard, controller,
 mouse, wheel and touch events; `pso_layout.h` supplies reusable box/grid/overlay
 geometry. See [integration guidance](docs/INTEGRATION.md),

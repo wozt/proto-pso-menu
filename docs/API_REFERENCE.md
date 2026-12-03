@@ -7,6 +7,10 @@ caller-owned SDL renderers, textures, windows and event loops.
 | Header | Scope |
 | --- | --- |
 | `psomenu.h` | UI context, widgets, text buffers, virtual keyboard, focus, modal and scrolling |
+| `pso_ui.h` | use-case umbrella for controls, forms, navigation, content, data and feedback |
+| `pso_ui_controls.h`, `pso_ui_forms.h`, `pso_ui_navigation.h`, `pso_ui_content.h` | focused API entry points for those UI responsibilities |
+| `pso_settings.h` | reusable focus-aware and scrollable settings/preferences pages |
+| `pso_ui_data.h`, `pso_ui_feedback.h` | focused entry points for data browsing and user feedback |
 | `pso_config.h` | V1–V10 compatible profile I/O and the V10 configuration contract |
 | `pso_input.h` | keyboard, remote and persistent V2 controller bindings |
 | `pso_extra.h` | data views, optional image icons, dialogs, filtering, files and graphs |
@@ -52,6 +56,14 @@ virtual keyboard. Start a transactional `PsoVirtualKeyboardSession` with
 `pso_virtual_keyboard_session_begin_entry`; commit happens only on result `1`,
 and result `-1` leaves the caller buffer unchanged. Password sessions retain
 their masked state and never render their draft on the keyboard surface.
+
+## UI use-case modules
+
+The source layout now separates navigation (`src/ui_navigation.c`) and compact
+feedback (`src/ui_feedback.c`) from the generic widgets. `PsoSettingsView`
+adds a reusable settings-page composition for toggle, stepped-number, choice
+and action rows without taking ownership of host values. See
+[`UI_MODULES.md`](UI_MODULES.md) for module selection and an example.
 
 ## Optional icons
 

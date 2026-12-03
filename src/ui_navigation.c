@@ -1,7 +1,8 @@
-/* 0935: bounded text and explicit pointer focus */
+/* Navigation use-case: page stacks, browsable lists, tabs and scrollbars. */
 #include "internal.h"
 #include <stdio.h>
 #include <string.h>
+
 void pso_nav_init(PsoNav *n,int root){memset(n,0,sizeof *n);n->page[0]=root;}
 int pso_nav_page(const PsoNav *n){return n->page[n->depth];}
 bool pso_nav_push(Pso *p,PsoNav *n,int page){if(n->depth>=15)return false;n->focus[n->depth]=pso_focus_index(p);n->page[++n->depth]=page;pso_focus_reset(p);return true;}
@@ -13,7 +14,3 @@ static bool list_impl(Pso *p,SDL_Rect r,const char *const *items,SDL_Texture *co
 bool pso_list(Pso *p,SDL_Rect r,const char *const *items,int count,int visible,PsoList *s){return list_impl(p,r,items,NULL,count,visible,s);}
 bool pso_list_icons(Pso *p,SDL_Rect r,const char *const *items,SDL_Texture *const *images,int count,int visible,PsoList *s){return list_impl(p,r,items,images,count,visible,s);}
 bool pso_tabs(Pso *p,SDL_Rect r,const char *const *items,int count,int *selected){if(!items||!selected||count<=0||r.w<count||r.h<=0)return false;int old=*selected,id=p->count++;pso_register_focusable(p,id);pso_register_widget(p,id,r);pso_reserve_navigation(p,id,PSO_NAV_HORIZONTAL);if(*selected<0||*selected>=count)*selected=0;if(p->pointer_click&&p->open<0&&list_hit(p,r,p->pointer_x,p->pointer_y)){pso_focus_widget(p,id);if(p->pointer_click){*selected=(int)((long long)(p->pointer_x-r.x-p->dx)*count/r.w);p->pointer_click=false;}}bool focus=p->enabled&&p->focus==id&&p->open<0;if(focus){if(pso_has(p,PSO_LEFT))*selected=(*selected+count-1)%count;if(pso_has(p,PSO_RIGHT))*selected=(*selected+1)%count;}for(int i=0;i<count;i++){SDL_Rect b={r.x+i*r.w/count,r.y,(i+1)*r.w/count-i*r.w/count-4,r.h};pso_fill(p,b,i==*selected?p->theme.inner:p->theme.track);pso_fill(p,(SDL_Rect){b.x,b.y+b.h-3,b.w,3},i==*selected?p->theme.edge:p->theme.inner);pso_label(p,b.x+12,b.y+6,items[i],i==*selected&&focus?p->theme.selected:p->theme.text);}return old!=*selected;}
-void pso_badge(Pso *p,SDL_Rect r,const char *text,SDL_Color c){pso_fill(p,r,p->theme.track);pso_fill(p,(SDL_Rect){r.x,r.y,5,r.h},c);pso_label(p,r.x+16,r.y+4,text,c);}
-static void panel_variant_accent(Pso *p,SDL_Rect r,bool accent){if(!accent||r.w<160||r.h<90)return;pso_fill(p,(SDL_Rect){r.x+28,r.y+70,r.w-56,2},p->theme.inner);pso_fill(p,(SDL_Rect){r.x+28,r.y+70,r.w/3,3},p->theme.edge);for(int i=0;i<3;i++)pso_fill(p,(SDL_Rect){r.x+r.w-72+i*14,r.y+26,8,22},p->theme.inner);}
-void pso_panel_variant(Pso *p,SDL_Rect r,const char *title,bool accent){pso_panel(p,r,title);panel_variant_accent(p,r,accent);}
-int pso_confirm(Pso *p,SDL_Rect r,const char *title,const char *message){pso_panel_light(p,r,title);panel_variant_accent(p,r,true);pso_text(p,r.x+36,r.y+100,message);if(pso_back(p))return -1;if(pso_button(p,(SDL_Rect){r.x+36,r.y+r.h-148,r.w-72,60},"Cancel"))return -1;if(pso_button(p,(SDL_Rect){r.x+36,r.y+r.h-80,r.w-72,60},"Confirm"))return 1;return 0;}
