@@ -199,7 +199,9 @@ static bool draw_pattern(SDL_Renderer *r, const DemoMenu *s,PsoCyber *cyber,PsoG
                          double seconds,bool *gpu_cyber)
 {
     if(gpu_cyber)*gpu_cyber=false;
-    if(s->pattern==3&&gl){
+    /* Keep the new compositor opt-in until it has passed target-GPU visual
+     * validation.  The established presenter remains the safe default. */
+    if(s->pattern==3&&gl&&SDL_getenv("PSO_EXPERIMENTAL_GLES_CYBER")){
         PsoCyberGrid grid={0};
         pso_cyber_configure(cyber,&s->cyber);
         pso_cyber_palette(cyber,&(PsoCyberPalette){s->cyber_background,s->cyber_grid,s->cyber_glyph});
