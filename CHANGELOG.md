@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added reusable bounded draggable/resizable PSO windows and a vector PSO-style
+  pointer with move and resize states. The demo exposes a live window test in
+  Extended controls and a default-on pointer preference that fades after five
+  seconds of mouse inactivity.
+
 - Started the use-case module layout: navigation/list/tabs now live in
   `src/ui_navigation.c`, compact feedback/confirmation in `src/ui_feedback.c`,
   and a reusable `PsoSettingsView` provides toggle, stepped-number, choice and

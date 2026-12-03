@@ -63,6 +63,10 @@ typedef struct {
     /* 0/1/2 = 30/60/120, 3 = unlimited, 4 = VSync. Demo-only preference. */
     int frame_limit;
     int ui_scale;
+    bool pso_cursor;
+    SDL_Point cursor_point;
+    double cursor_last_motion;
+    PsoWindow gallery_window;
     bool frame_limit_dirty, ui_scale_dirty, vsync_active;
     const char *frame_pacing_status;
     bool gallery_toggle, gallery_extended_open;

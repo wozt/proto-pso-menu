@@ -576,6 +576,7 @@ int main(int argc, char **argv)
                 if(e.type==SDL_MOUSEWHEEL){int steps=e.wheel.y;if(e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED)steps=-steps;pso_wheel(p,x,y,steps);}
                 else if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){if(e.button.button==SDL_BUTTON_LEFT)pso_pointer_button(p,x,y,e.type==SDL_MOUSEBUTTONDOWN);else pso_pointer(p,x,y,false);}
                 else pso_pointer(p,x,y,false);
+                s.cursor_point=(SDL_Point){x,y};s.cursor_last_motion=SDL_GetTicks()/1000.0;
             } else if ((s.visible||e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONUP) &&
                        (e.type==SDL_KEYDOWN||e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONDOWN||
                         e.type==SDL_CONTROLLERBUTTONUP||e.type==SDL_CONTROLLERAXISMOTION||
@@ -591,6 +592,7 @@ int main(int argc, char **argv)
         }
         if(smoke) demo_menu_smoke_page(&s,p,frames);
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
+        SDL_ShowCursor(s.pso_cursor?SDL_DISABLE:SDL_ENABLE);
         /* Comparison captures must use an identical glyph phase. */
         draw_pattern(r,&s,cyber,capture?0.0:SDL_GetTicks()/1000.0);
         if(capture){

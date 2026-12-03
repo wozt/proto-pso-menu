@@ -8,4 +8,5 @@
 #include "pso_ui_feedback.h"
 #include "pso_ui_data.h"
 #include "pso_settings.h"
+#include "pso_window.h"
 #endif

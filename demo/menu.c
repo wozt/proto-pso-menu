@@ -22,7 +22,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
-    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 8},
+    [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 9},
     [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 5},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"COLORS & OPACITY", "Colors", "Change panel fill, without touching the shader.", 6},
@@ -102,7 +102,8 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     demo_sweetspot(s,has_gl); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->ui_scale=100;s->frame_pacing_status="60 FPS software limiter";
     s->gallery_level = 60;
     s->gallery_extended_open=true;
-    s->gallery_range_low=25;s->gallery_range_high=75;
+    s->gallery_range_low=25;s->gallery_range_high=75;s->pso_cursor=true;s->cursor_point=(SDL_Point){-1,-1};
+    pso_window_init(&s->gallery_window,(SDL_Rect){800,288,440,568},(SDL_Point){300,260});
 
     s->profile_status = has_gl ? "Original ready" : "SDL test mode";
     s->dialog_status = "Not tested";
@@ -367,6 +368,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             static const char *const limits[]={"30 FPS","60 FPS","120 FPS","Unlimited","VSync"};
             pso_choice(p,row(&layout),"Pattern",patterns,4,&s->pattern);
             pso_toggle(p,row(&layout),"Grid overlay",&s->grid);
+            pso_toggle(p,row(&layout),"Show PSO pointer",&s->pso_cursor);
             bool show_fps=s->show_fps;
             pso_toggle(p,row(&layout),"Show FPS counter",&s->show_fps);
             if(show_fps!=s->show_fps)s->fps_dirty=true;
@@ -627,15 +629,15 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_text_aligned(p,(SDL_Rect){76,690,620,40},"Centered aligned text",PSO_TEXT_CENTER);
             pso_range_slider(p,(SDL_Rect){76,740,620,48},"Range",&s->gallery_range,&s->gallery_range_low,&s->gallery_range_high,0,100);
             if (pso_button(p,(SDL_Rect){76,796,620,48},"Return")) back=true;
-            pso_panel(p,(SDL_Rect){800,288,440,568},NULL);
-            pso_collapsible(p,(SDL_Rect){812,316,416,48},"Display primitives",&s->gallery_extended_open);
-            pso_spinner(p,(SDL_Rect){812,374,416,48},"Spinner",&s->gallery_spinner,0,99,1);
-            if(s->gallery_extended_open){pso_panel_variant(p,(SDL_Rect){808,432,424,408},"DISPLAY PRIMITIVES",true);
-            pso_image(p,(SDL_Rect){830,518,140,88},s->gallery_image);
-            pso_text_ellipsis(p,(SDL_Rect){830,616,378,44},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
-            pso_text_wrapped(p,(SDL_Rect){830,662,378,86},"Wrapped status text stays inside its declared display rectangle.",24,2);
-            pso_progress_indeterminate(p,(SDL_Rect){830,756,378,24},seconds,(SDL_Color){227,221,81,255});
-            pso_status(p,(SDL_Rect){830,786,378,44},"Connected status",(SDL_Color){120,230,150,255});}
+            SDL_Rect window_content;
+            pso_window_begin(p,&s->gallery_window,(SDL_Rect){800,288,440,568},"DRAG / RESIZE TEST",&window_content);
+            pso_collapsible(p,(SDL_Rect){window_content.x,window_content.y,window_content.w,48},"Display primitives",&s->gallery_extended_open);
+            pso_spinner(p,(SDL_Rect){window_content.x,window_content.y+58,window_content.w,48},"Spinner",&s->gallery_spinner,0,99,1);
+            if(s->gallery_extended_open){pso_image(p,(SDL_Rect){window_content.x+18,window_content.y+130,140,88},s->gallery_image);
+            pso_text_ellipsis(p,(SDL_Rect){window_content.x+18,window_content.y+228,window_content.w-36,44},"Ellipsis preserves UTF-8: Phantasy Star Online",PSO_TEXT_LEFT);
+            pso_text_wrapped(p,(SDL_Rect){window_content.x+18,window_content.y+278,window_content.w-36,86},"Drag the title bar. Resize from edges or corners. The layout responds without clipping.",24,3);
+            pso_progress_indeterminate(p,(SDL_Rect){window_content.x+18,window_content.y+376,window_content.w-36,24},seconds,(SDL_Color){227,221,81,255});
+            pso_status(p,(SDL_Rect){window_content.x+18,window_content.y+410,window_content.w-36,44},"Connected status",(SDL_Color){120,230,150,255});}
             inspector(p,"EXTENDED STATUS");
             char value[32]; snprintf(value,sizeof value,"%d",s->gallery_icon_clicks);
             pso_key_value(p,(SDL_Rect){1310,392,532,48},"Icon clicks",value);
@@ -1033,6 +1035,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         snprintf(fps,sizeof fps,"FPS: %.1f | %.1f ms",s->fps_display,s->frame_ms_display);
         pso_text_ellipsis(p,(SDL_Rect){1240,56,632,52},fps,PSO_TEXT_RIGHT);
     }
+    if(s->pso_cursor&&s->cursor_point.x>=0&&seconds-s->cursor_last_motion<5.0)
+        pso_cursor_draw(p,s->cursor_point,s->gallery_window.cursor);
     pso_end(p);
     if(back||next>=0)s->filtered.entry.active=false;
     if(back||next>=0){s->text_entry.active=false;s->search_entry.active=false;s->numeric_entry.active=false;s->notes_area.entry.active=false;s->text_keyboard.open=false;pso_virtual_keyboard_session_dispose(&s->text_session);pso_virtual_keyboard_session_dispose(&s->extra_session);if(page==EXTRA_TERMINAL){s->terminal_open=false;s->terminal_close_requested=false;pso_virtual_keyboard_session_dispose(&s->terminal_session);pso_terminal_stop(s->terminal);}}
