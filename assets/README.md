@@ -8,3 +8,11 @@ It is not extracted PSO art and is safe to redistribute with the demo.
 For private visual comparison, a user may place a separately acquired reference
 atlas at `assets/local/pso-glyph-reference-0948.bmp`. That directory is ignored
 by Git. `PSO_GLYPH_ATLAS=/path/to/atlas.bmp` always takes precedence.
+
+## Bundled Latin fonts
+
+`fonts/` contains three optional, unmodified Latin UI fonts: Oxanium (futuristic
+HUD), Rajdhani (condensed UI), and Share Tech Mono (technical terminal). They
+are all under SIL OFL-1.1; each retains a separate upstream `OFL-*.txt` notice.
+Use them with `pso-demo --font oxanium`, `--font rajdhani`, or `--font
+share-tech-mono`. They are not original PSO font files.

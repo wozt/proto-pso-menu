@@ -41,6 +41,13 @@ libraries, public headers and `psomenu.pc` are installed by `meson install`.
 The demo accepts `--resolution 480p|720p|1080p|1440p`, `--smoke`,
 `--gl-smoke`, `--gl-tuned-smoke` and `--gl-fx-smoke`. Resolution selection is
 runtime-only and never changes a saved visual configuration.
+The approved default typeface remains unchanged. Three bundled, redistributable
+Latin alternatives can be selected at startup with `--font oxanium`, `--font
+rajdhani`, or `--font share-tech-mono`; a custom `.ttf` path remains accepted.
+Community documentation identifies Tahoma as the PC Blue Burst default Latin
+font; use `--font pso` with `PSO_TAHOMA_FONT=/path/to/tahoma.ttf` when it is
+legitimately installed locally. Tahoma is not bundled because it is a Microsoft
+proprietary font. See `assets/fonts/` and the third-party notices.
 With its default `--backend auto`, the demo tries the system-selected hardware
 GPU first (the discrete GPU on this development PC), then Mesa's PRIME
 alternate GPU, then llvmpipe, and finally the SDL Software backend. Explicit

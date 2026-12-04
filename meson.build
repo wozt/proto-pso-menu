@@ -56,6 +56,9 @@ configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 configure_file(input:'assets/pso-glyph-demo-atlas.bmp',output:'pso-glyph-demo-atlas.bmp',copy:true)
 install_data('assets/pso-glyph-demo-atlas.bmp',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
+install_data('assets/fonts/Oxanium-Variable.ttf','assets/fonts/Rajdhani-Regular.ttf','assets/fonts/ShareTechMono-Regular.ttf',
+             'assets/fonts/OFL-Oxanium.txt','assets/fonts/OFL-Rajdhani.txt','assets/fonts/OFL-ShareTechMono.txt','assets/fonts/SOURCES.md',
+             install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets','fonts'))
 filter_test=executable('filter-test','tests/filter.c',dependencies:pso_dep)
 test('searchable-lists',filter_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 image_test=executable('image-test','tests/image.c',dependencies:pso_dep)
@@ -68,6 +71,9 @@ foreach resolution : ['480p','720p','1440p']
   test('demo-smoke-'+resolution,demo,args:['--smoke','--resolution',resolution],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 endforeach
 test('demo-smoke-ui-scale-200',demo,args:['--smoke','--ui-scale','200'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
+test('demo-smoke-font-oxanium',demo,args:['--smoke','--font','oxanium'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_MENU_ASSET_DIR='+meson.project_source_root()],timeout:120)
+test('demo-smoke-font-rajdhani',demo,args:['--smoke','--font','rajdhani'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_MENU_ASSET_DIR='+meson.project_source_root()],timeout:120)
+test('demo-smoke-font-share-tech-mono',demo,args:['--smoke','--font','share-tech-mono'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_MENU_ASSET_DIR='+meson.project_source_root()],timeout:120)
 test('demo-smoke-ui-scale-50',demo,args:['--smoke','--ui-scale','50'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 test('demo-smoke-ui-scale-150',demo,args:['--smoke','--ui-scale','150'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 example_env=['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software','PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added three optional SIL OFL-1.1 Latin UI fonts (Oxanium, Rajdhani and Share
+  Tech Mono), including installed license notices and SDL_ttf smoke coverage.
+  The demo keeps its approved default face; use `--font` to opt in. A local,
+  unbundled Tahoma may be selected with `--font pso` for Blue Burst
+  compatibility.
+
 - Corrected the demo software limiter's final millisecond scheduling. The
   30/60/120 FPS caps now use coarse sleeping followed by a bounded
   high-resolution wait; `--benchmark-limit` measures each cap reproducibly.

@@ -267,6 +267,40 @@ typedef struct { int w,h; bool smoke,gl_smoke,tuned_smoke,fx_smoke; Backend back
 typedef struct { Uint64 samples[120],last_update; int count,next; } DemoFrameMeter;
 typedef enum { GPU_PRIMARY, GPU_ALTERNATE, GPU_LLVMPIPE } DemoGpuChoice;
 
+/* The bundled faces are deliberately opt-in: changing the default typeface
+ * would alter the approved PSO presentation. "pso" is also opt-in because
+ * Tahoma is a Microsoft font and must come from the user's local system. */
+static bool demo_resolve_font(const char *requested,char *path,size_t path_size,
+                              const char **font)
+{
+    struct DemoFont { const char *name,*asset; };
+    static const struct DemoFont bundled[]={
+        {"oxanium","assets/fonts/Oxanium-Variable.ttf"},
+        {"rajdhani","assets/fonts/Rajdhani-Regular.ttf"},
+        {"share-tech-mono","assets/fonts/ShareTechMono-Regular.ttf"},
+    };
+    if(!requested||!path||!font)return false;
+    if(!strcmp(requested,"pso")){
+        const char *tahoma=SDL_getenv("PSO_TAHOMA_FONT");
+        if(!tahoma||!*tahoma){
+            fprintf(stderr,"[Font] Blue Burst compatibility needs local Tahoma; set PSO_TAHOMA_FONT=/path/to/tahoma.ttf\n");
+            return false;
+        }
+        *font=tahoma;
+        return true;
+    }
+    for(size_t i=0;i<SDL_arraysize(bundled);i++)if(!strcmp(requested,bundled[i].name)){
+        if(!demo_asset_path(path,path_size,bundled[i].asset)){
+            fprintf(stderr,"[Font] Bundled font unavailable: %s\n",bundled[i].asset);
+            return false;
+        }
+        *font=path;
+        return true;
+    }
+    *font=requested;
+    return true;
+}
+
 static void demo_gpu_select(DemoGpuChoice choice){
 #ifdef __linux__
     /* Primary deliberately preserves the user's/display GPU selection. Mesa
@@ -440,6 +474,14 @@ static int parse_args(int argc,char **argv,DemoArgs *a)
             else if(!strcmp(b,"gles"))a->backend=BACKEND_GLES;
             else return -1;
         }
+        else if(!strcmp(arg,"--font")){
+            if(++i>=argc||font_set)return -1;
+            a->font=argv[i];font_set=true;
+        }
+        else if(!strncmp(arg,"--font=",7)){
+            if(font_set||!arg[7])return -1;
+            a->font=arg+7;font_set=true;
+        }
         else if(arg[0]!='-'&&!font_set){a->font=arg;font_set=true;}
         else return -1;
         if(res){
@@ -460,11 +502,13 @@ int main(int argc, char **argv)
     DemoArgs args;
     int parsed=parse_args(argc,argv,&args);
     if(parsed){
-        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--ui-scale 50..200] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-limit 30|60|120] [--benchmark-scene ui-cyber|ui|cyber] [font.ttf]\n",argv[0]);
+        fprintf(parsed>0?stdout:stderr,"Usage: %s [--backend auto|software|legacy|gles] [--resolution 480p|720p|1080p|1440p] [--ui-scale 50..200] [--cyber-capture file.bmp] [--smoke|--gl-smoke|--gl-tuned-smoke|--gl-fx-smoke] [--benchmark-frames N] [--benchmark-vsync on|off] [--benchmark-limit 30|60|120] [--benchmark-scene ui-cyber|ui|cyber] [--font oxanium|rajdhani|share-tech-mono|pso|font.ttf]\n",argv[0]);
         return parsed>0?0:2;
     }
     bool smoke=args.smoke,gl_smoke=args.gl_smoke,tuned_smoke=args.tuned_smoke,fx_smoke=args.fx_smoke,capture=args.cyber_capture!=NULL;
-    const char *font=args.font;
+    char resolved_font[4096];
+    const char *font=NULL;
+    if(!demo_resolve_font(args.font,resolved_font,sizeof resolved_font,&font))return 1;
     fprintf(stderr,"[Display] Native render target: %dx%d (logical UI 1920x1080)\n",args.w,args.h);
     SDL_Window *w=NULL;
     SDL_Renderer *r=NULL;
