@@ -15,7 +15,11 @@ typedef struct {
 struct PsoCyber {
     SDL_Renderer *renderer;
     SDL_Texture *glyphs[PSO_CYBER_MAX_GLYPHS],*atlas; SDL_Surface *atlas_surface; unsigned atlas_revision; int width[PSO_CYBER_MAX_GLYPHS],height[PSO_CYBER_MAX_GLYPHS],glyph_count;
-    PsoCyberSettings settings, geometry_settings; float glyph_alpha_gain; int logical_w,logical_h;
+    PsoCyberSettings settings, geometry_settings;
+    /* Font glyphs have a smaller opaque core than the authored atlas.  Keep
+       centre falloff perceptually aligned without changing the public
+       profile value. */
+    float glyph_alpha_gain,glyph_center_visibility_scale; int logical_w,logical_h;
     int gx,gy,h_count,v_count,h_rows,v_cols; SDL_Point *horizontal,*vertical;
     CyberGlyphGeometry *glyph_geometry; SDL_Vertex *batch_vertices; int *batch_indices; size_t glyph_capacity,glyph_count_cached;
     SDL_Texture *grid_cache; int grid_w,grid_h,grid_intensity; SDL_Color grid_color; bool grid_cache_valid;
@@ -46,7 +50,7 @@ static bool atlas_load(PsoCyber *c,const char *path){
     SDL_UnlockSurface(src);SDL_Texture *atlas=SDL_CreateTextureFromSurface(c->renderer,src);
     if(!atlas){SDL_FreeSurface(src);return false;}
     SDL_SetTextureBlendMode(atlas,SDL_BLENDMODE_BLEND);
-    glyphs_destroy(c);c->atlas=atlas;c->atlas_surface=src;c->glyph_alpha_gain=1.f;c->atlas_revision++;for(int i=0;i<PSO_CYBER_ATLAS_GLYPHS;i++)c->width[i]=c->height[i]=32;c->glyph_count=PSO_CYBER_ATLAS_GLYPHS;c->cache_valid=false;return true;
+    glyphs_destroy(c);c->atlas=atlas;c->atlas_surface=src;c->glyph_alpha_gain=1.f;c->glyph_center_visibility_scale=1.f;c->atlas_revision++;for(int i=0;i<PSO_CYBER_ATLAS_GLYPHS;i++)c->width[i]=c->height[i]=32;c->glyph_count=PSO_CYBER_ATLAS_GLYPHS;c->cache_valid=false;return true;
 }
 static const char *const glyph_set_text[PSO_CYBER_GLYPH_SET_COUNT]={
     [PSO_CYBER_GLYPH_SET_LATIN]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{};:,.?/\\|<>~`",
@@ -82,7 +86,8 @@ static size_t utf8_next(const char *text,char out[5],Uint32 *codepoint){
  * atlas source. */
 static void glyph_tile_embolden(SDL_Surface *tile,int stroke_weight){
     if(!tile||tile->w!=32||tile->h!=32||SDL_LockSurface(tile)<0)return;
-    if(stroke_weight<0)stroke_weight=0;if(stroke_weight>100)stroke_weight=100;
+    if(stroke_weight<0)stroke_weight=0;
+    if(stroke_weight>100)stroke_weight=100;
     int edge_percent=stroke_weight<=50?0:(stroke_weight-50)*2;
     Uint8 alpha[32*32];
     for(int y=0;y<32;y++)for(int x=0;x<32;x++)alpha[y*32+x]=((Uint8 *)tile->pixels)[y*tile->pitch+x*4+3];
@@ -101,8 +106,10 @@ static void glyph_tile_embolden(SDL_Surface *tile,int stroke_weight){
 
 static bool font_load_text(PsoCyber *c,const char *path,const char *characters,int stroke_weight,int unicode_gain){
     TTF_Font *font=path&&*path?TTF_OpenFont(path,30):NULL;if(!font||!characters){if(font)TTF_CloseFont(font);return false;}
-    if(stroke_weight<0)stroke_weight=0;if(stroke_weight>100)stroke_weight=100;
-    if(unicode_gain<100)unicode_gain=100;if(unicode_gain>300)unicode_gain=300;
+    if(stroke_weight<0)stroke_weight=0;
+    if(stroke_weight>100)stroke_weight=100;
+    if(unicode_gain<100)unicode_gain=100;
+    if(unicode_gain>300)unicode_gain=300;
     TTF_SetFontStyle(font,stroke_weight>=50?TTF_STYLE_BOLD:TTF_STYLE_NORMAL);
     SDL_Texture *next[PSO_CYBER_MAX_GLYPHS]={0};int widths[PSO_CYBER_MAX_GLYPHS]={0},heights[PSO_CYBER_MAX_GLYPHS]={0};int count=0;
     for(const char *s=characters;*s&&count<PSO_CYBER_MAX_GLYPHS;){
@@ -129,7 +136,12 @@ static bool font_load_text(PsoCyber *c,const char *path,const char *characters,i
     /* Font rasters cover fewer opaque pixels than the hand-authored atlas.
      * Normalize the source gain so one Glyph intensity setting has a similar
      * perceived brightness for every selectable alphabet. */
-    c->glyph_alpha_gain=unicode_gain/100.f;c->cache_valid=false;return true;
+    c->glyph_alpha_gain=unicode_gain/100.f;
+    /* Measurement against the two sources: atlas centre visibility 15 is
+       equivalent to 38 for a font raster.  Apply the source correction here,
+       so a profile retains one stable user-facing value across glyph sets. */
+    c->glyph_center_visibility_scale=38.f/15.f;
+    c->cache_valid=false;return true;
 }
 static bool font_load(PsoCyber *c,const char *path){return font_load_text(c,path,glyph_set_text[PSO_CYBER_GLYPH_SET_LATIN],75,210);}
 bool pso_cyber_set_messages(PsoCyber *c,const char *const *messages,size_t count){
@@ -145,7 +157,7 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer,const char *fallback_font){
     if(!c)return NULL;
     c->ttf_owned=TTF_WasInit()==0;
     if(c->ttf_owned&&TTF_Init()<0){free(c);return NULL;}
-    c->renderer=renderer;c->settings=pso_cyber_defaults();c->glyph_alpha_gain=1.f;c->palette=(PsoCyberPalette){{2,7,13,255},{13,72,168,255},{26,128,112,255}};
+    c->renderer=renderer;c->settings=pso_cyber_defaults();c->glyph_alpha_gain=1.f;c->glyph_center_visibility_scale=1.f;c->palette=(PsoCyberPalette){{2,7,13,255},{13,72,168,255},{26,128,112,255}};
     pso_cyber_set_messages(c,NULL,0);const char *font=SDL_getenv("PSO_GLYPH_FONT");
     if(font&&*font&&font_load(c,font))return c;
     if(font&&*font)fprintf(stderr,"[Cyber] Cannot open glyph font: %s\n",font);
@@ -232,6 +244,10 @@ bool pso_cyber_grid(PsoCyber *c,PsoCyberGrid *out){
     return true;
 }
 
+static int glyph_center_visibility(const PsoCyber *c){
+    int center=(int)lroundf(c->settings.center_visibility*c->glyph_center_visibility_scale);
+    return center<1?1:(center>100?100:center);
+}
 static size_t glyph_batch_build(PsoCyber *c,double seconds){
     if(!c||!c->atlas||!c->atlas_surface||!c->settings.glyphs)return 0;
     double cycle=fmod(seconds*1000.0/(c->settings.refresh_ms>=60?c->settings.refresh_ms:320),1048576.0);
@@ -240,7 +256,7 @@ static size_t glyph_batch_build(PsoCyber *c,double seconds){
         CyberGlyphGeometry *g=&c->glyph_geometry[n];double t=cycle+(g->seed&65535u)/65536.0;
         uint32_t epoch=(uint32_t)floor(t);CyberPhase phase=cyber_phase(t-floor(t),c->settings.hold_percent,c->settings.blank_percent);
         int index=glyph_index(c,g,epoch+(uint32_t)phase.next);if(phase.alpha<=0)continue;
-        float visibility=cyber_visibility(g->center.x,g->center.y,c->settings.center_visibility);
+        float visibility=cyber_visibility(g->center.x,g->center.y,glyph_center_visibility(c));
         float opacity=c->settings.glyph_intensity/100.f*c->glyph_alpha_gain;if(opacity>1.f)opacity=1.f;
         int alpha=(int)lroundf(255.f*opacity*visibility*phase.alpha);if(alpha<=0)continue;
         float u=(index%6)/6.f,v=(index/6)/6.f;
@@ -269,7 +285,7 @@ bool pso_cyber_render_layers(PsoCyber *c,double seconds,unsigned layers){
     c->stats.last_draw_calls=0;c->stats.last_glyph_draws=0;
     if(layers&PSO_CYBER_LAYER_GRID){if(!draw_cached_grid(c,w,h,&c->stats.last_draw_calls))c->stats.last_draw_calls+=draw_grid(c);}
     if((layers&PSO_CYBER_LAYER_GLYPHS)&&c->settings.glyphs&&c->glyph_count){double cycle=fmod(seconds*1000.0/(c->settings.refresh_ms>=60?c->settings.refresh_ms:320),1048576.0);const int indices[]={0,1,2,0,2,3};size_t batched=0;float opacity=c->settings.glyph_intensity/100.f*c->glyph_alpha_gain;if(opacity>1.f)opacity=1.f;
-        for(size_t n=0;n<c->glyph_count_cached;n++){CyberGlyphGeometry *g=&c->glyph_geometry[n];double t=cycle+(g->seed&65535u)/65536.0;uint32_t epoch=(uint32_t)floor(t);CyberPhase phase=cyber_phase(t-floor(t),c->settings.hold_percent,c->settings.blank_percent);int index=glyph_index(c,g,epoch+(uint32_t)phase.next);SDL_Texture *tex=c->glyphs[index];if((!c->atlas&&!tex)||phase.alpha<=0)continue;float visibility=cyber_visibility(g->center.x,g->center.y,c->settings.center_visibility);int alpha=(int)lroundf(255.f*opacity*visibility*phase.alpha);if(alpha<=0)continue;
+        for(size_t n=0;n<c->glyph_count_cached;n++){CyberGlyphGeometry *g=&c->glyph_geometry[n];double t=cycle+(g->seed&65535u)/65536.0;uint32_t epoch=(uint32_t)floor(t);CyberPhase phase=cyber_phase(t-floor(t),c->settings.hold_percent,c->settings.blank_percent);int index=glyph_index(c,g,epoch+(uint32_t)phase.next);SDL_Texture *tex=c->glyphs[index];if((!c->atlas&&!tex)||phase.alpha<=0)continue;float visibility=cyber_visibility(g->center.x,g->center.y,glyph_center_visibility(c));int alpha=(int)lroundf(255.f*opacity*visibility*phase.alpha);if(alpha<=0)continue;
             if(c->atlas){
                 float u=(index%6)/6.f,v=(index/6)/6.f;
                 for(int i=0;i<4;i++){c->batch_vertices[batched*4+i]=g->vertices[i];c->batch_vertices[batched*4+i].color=(SDL_Color){c->palette.glyph.r,c->palette.glyph.g,c->palette.glyph.b,(Uint8)alpha};c->batch_vertices[batched*4+i].tex_coord.x=u+g->vertices[i].tex_coord.x/6.f;c->batch_vertices[batched*4+i].tex_coord.y=v+g->vertices[i].tex_coord.y/6.f;}
