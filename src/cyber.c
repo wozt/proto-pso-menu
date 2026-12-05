@@ -76,8 +76,28 @@ static size_t utf8_next(const char *text,char out[5],Uint32 *codepoint){
     SDL_memcpy(out,text,n);out[n]='\0';if(codepoint)*codepoint=cp;return n;
 }
 
+/* Projected font glyphs get much smaller at the centre of the Cyber surface.
+ * SDL_ttf bolding establishes the main weight; this one-pixel orthogonal
+ * alpha expansion keeps thin bitmap strokes legible after projection without
+ * changing either atlas source. */
+static void glyph_tile_embolden(SDL_Surface *tile){
+    if(!tile||tile->w!=32||tile->h!=32||SDL_LockSurface(tile)<0)return;
+    Uint8 alpha[32*32];
+    for(int y=0;y<32;y++)for(int x=0;x<32;x++)alpha[y*32+x]=((Uint8 *)tile->pixels)[y*tile->pitch+x*4+3];
+    for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+        Uint8 a=alpha[y*32+x];
+        if(x>0&&alpha[y*32+x-1]>a)a=alpha[y*32+x-1];
+        if(x<31&&alpha[y*32+x+1]>a)a=alpha[y*32+x+1];
+        if(y>0&&alpha[(y-1)*32+x]>a)a=alpha[(y-1)*32+x];
+        if(y<31&&alpha[(y+1)*32+x]>a)a=alpha[(y+1)*32+x];
+        if(a){Uint8 *pixel=(Uint8 *)tile->pixels+y*tile->pitch+x*4;pixel[0]=pixel[1]=pixel[2]=255;pixel[3]=a;}
+    }
+    SDL_UnlockSurface(tile);
+}
+
 static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
     TTF_Font *font=path&&*path?TTF_OpenFont(path,30):NULL;if(!font||!characters){if(font)TTF_CloseFont(font);return false;}
+    TTF_SetFontStyle(font,TTF_STYLE_BOLD);
     SDL_Texture *next[PSO_CYBER_MAX_GLYPHS]={0};int widths[PSO_CYBER_MAX_GLYPHS]={0},heights[PSO_CYBER_MAX_GLYPHS]={0};int count=0;
     for(const char *s=characters;*s&&count<PSO_CYBER_MAX_GLYPHS;){
         char text[5]={0};Uint32 codepoint=0;size_t n=utf8_next(s,text,&codepoint);if(!n)break;s+=n;
@@ -90,6 +110,7 @@ static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
         SDL_Rect destination={(32-surface->w)/2,(32-surface->h)/2,surface->w,surface->h};
         SDL_BlitSurface(surface,NULL,tile,&destination);
         SDL_FreeSurface(surface);
+        glyph_tile_embolden(tile);
         next[count]=SDL_CreateTextureFromSurface(c->renderer,tile);
         SDL_FreeSurface(tile);
         if(!next[count])continue;
