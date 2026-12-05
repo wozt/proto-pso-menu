@@ -72,6 +72,19 @@ and action rows without taking ownership of host values. See
 `pso_search_combo_icon_button` accept optional caller-owned texture arrays.
 Pass `NULL` to preserve the non-icon rendering of the original APIs.
 
+## Cyber glyph sources
+
+`pso_cyber_load_atlas(cyber, path)` remains the opt-in route for a host-local
+192×192, 36-cell atlas. `pso_cyber_load_font` loads the Latin fallback, while
+`pso_cyber_load_glyph_set(cyber, set, font_path)` loads one of the fourteen
+`PsoCyberGlyphSet` Unicode script collections. The API renders representative
+characters, not localized UI strings, and skips code points absent from the
+supplied font. A successful glyph-set load requires at least sixteen glyphs.
+
+The demo bundles GNU Unifont for these sets; SDK hosts may instead provide a
+font of their choice. Changing a glyph resource invalidates only glyph cache
+resources. It never changes the frozen Cyber projection or any UI font.
+
 ## Demo-only diagnostics
 
 The `pso-demo` FPS counter is not an SDK widget or profile field. It samples

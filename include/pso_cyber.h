@@ -13,6 +13,27 @@ extern "C" {
 typedef struct PsoCyber PsoCyber;
 typedef struct { SDL_Color background, grid, glyph; } PsoCyberPalette;
 
+/* Script collections used by pso_cyber_load_glyph_set().  They contain
+ * representative Unicode characters rather than translated UI text, so the
+ * Cyber Background remains decorative and language-neutral. */
+typedef enum {
+    PSO_CYBER_GLYPH_SET_LATIN,
+    PSO_CYBER_GLYPH_SET_CYRILLIC,
+    PSO_CYBER_GLYPH_SET_GREEK,
+    PSO_CYBER_GLYPH_SET_JAPANESE,
+    PSO_CYBER_GLYPH_SET_CHINESE,
+    PSO_CYBER_GLYPH_SET_KOREAN,
+    PSO_CYBER_GLYPH_SET_THAI,
+    PSO_CYBER_GLYPH_SET_ARABIC,
+    PSO_CYBER_GLYPH_SET_HEBREW,
+    PSO_CYBER_GLYPH_SET_DEVANAGARI,
+    PSO_CYBER_GLYPH_SET_ARMENIAN,
+    PSO_CYBER_GLYPH_SET_GEORGIAN,
+    PSO_CYBER_GLYPH_SET_ETHIOPIC,
+    PSO_CYBER_GLYPH_SET_RUNIC,
+    PSO_CYBER_GLYPH_SET_COUNT
+} PsoCyberGlyphSet;
+
 /* Read-only cached lattice used by an optional hardware compositor.  The
  * points remain owned by PsoCyber and stay valid until the next configure,
  * palette or render call.  `revision` changes whenever the line geometry or
@@ -74,6 +95,11 @@ void pso_cyber_get_palette(const PsoCyber *cyber,PsoCyberPalette *out);
  * replace the current glyph resources only after successful loading. */
 bool pso_cyber_load_atlas(PsoCyber *cyber, const char *path);
 bool pso_cyber_load_font(PsoCyber *cyber, const char *path);
+/* Loads the selected representative Unicode script from `font_path`. Missing
+ * code points are skipped; the call fails if fewer than 16 glyphs are present.
+ * GNU Unifont is bundled by the demo for its broad Unicode coverage. */
+bool pso_cyber_load_glyph_set(PsoCyber *cyber, PsoCyberGlyphSet set,
+                              const char *font_path);
 
 /* Copies up to eight UTF-8 messages (95 bytes each). Passing NULL or zero
  * restores the built-in hidden messages. */

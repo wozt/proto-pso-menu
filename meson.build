@@ -56,8 +56,8 @@ configure_file(input:'assets/pso-demo-icon.png',output:'pso-demo-icon.png',copy:
 install_data('assets/pso-demo-icon.png',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 configure_file(input:'assets/pso-glyph-demo-atlas.bmp',output:'pso-glyph-demo-atlas.bmp',copy:true)
 install_data('assets/pso-glyph-demo-atlas.bmp',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
-install_data('assets/fonts/Oxanium-Variable.ttf','assets/fonts/Rajdhani-Regular.ttf','assets/fonts/ShareTechMono-Regular.ttf',
-             'assets/fonts/OFL-Oxanium.txt','assets/fonts/OFL-Rajdhani.txt','assets/fonts/OFL-ShareTechMono.txt','assets/fonts/SOURCES.md',
+install_data('assets/fonts/Oxanium-Variable.ttf','assets/fonts/Rajdhani-Regular.ttf','assets/fonts/ShareTechMono-Regular.ttf','assets/fonts/Unifont-18.0.02.otf',
+             'assets/fonts/OFL-Oxanium.txt','assets/fonts/OFL-Rajdhani.txt','assets/fonts/OFL-ShareTechMono.txt','assets/fonts/OFL-Unifont.txt','assets/fonts/SOURCES.md',
              install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets','fonts'))
 filter_test=executable('filter-test','tests/filter.c',dependencies:pso_dep)
 test('searchable-lists',filter_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
@@ -124,7 +124,7 @@ test('configuration',config_test,args:[join_paths(meson.current_source_dir(),'pr
 cyber_test=executable('cyber-test','tests/cyber.c',dependencies:[m])
 test('cyber-cell-timing',cyber_test)
 cyber_component_test=executable('cyber-component-test','tests/cyber_component.c',dependencies:pso_dep)
-test('cyber-component-cache',cyber_component_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+test('cyber-component-cache',cyber_component_test,args:[join_paths(meson.current_source_dir(),'assets','fonts','Unifont-18.0.02.otf')],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 if terminal_sources[0] == 'src/terminal.c'
   terminal_test=executable('terminal-test','tests/terminal.c',dependencies:pso_dep)
   test('pty-terminal',terminal_test)

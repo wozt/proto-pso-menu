@@ -138,6 +138,9 @@ continue to update per frame. `pso_cyber_set_messages` copies application-owned
 hidden messages. A GLES host may obtain the immutable grid through
 `pso_cyber_grid` and, when using a local 36-cell atlas, its time-varying quads
 through `pso_cyber_glyph_batch`; submit them with the GLES Cyber functions.
+`pso_cyber_load_glyph_set` can instead load a representative Unicode script
+set from a host-owned font path. Font-backed sets deliberately stay on the SDL
+glyph path; atlas-backed sets retain the optional GLES glyph batching path.
 `PSO_GLYPH_FONT` and `PSO_GLYPH_ATLAS` remain optional external resources; the
 project does not distribute the unlicensed PSO atlas.
 

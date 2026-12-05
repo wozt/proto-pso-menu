@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-int main(void){
+int main(int argc,char **argv){
     assert(SDL_Init(SDL_INIT_VIDEO)==0);
     assert(TTF_Init()==0);
     SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
@@ -40,6 +40,12 @@ int main(void){
     pso_cyber_stats(cyber,&second);
     assert(second.geometry_rebuilds==first.geometry_rebuilds+1);
     assert(pso_cyber_render_layers(cyber,.3,PSO_CYBER_LAYER_GLYPHS));
+    assert(argc==2);
+    for(int set=PSO_CYBER_GLYPH_SET_LATIN;set<PSO_CYBER_GLYPH_SET_COUNT;set++){
+        assert(pso_cyber_load_glyph_set(cyber,(PsoCyberGlyphSet)set,argv[1]));
+        assert(pso_cyber_render_layers(cyber,.35+set*.01,PSO_CYBER_LAYER_GLYPHS));
+        pso_cyber_stats(cyber,&second);assert(second.glyphs>0);
+    }
     char atlas_path[128];
     snprintf(atlas_path,sizeof atlas_path,"/tmp/pso-cyber-component-%u.bmp",SDL_GetTicks());
     SDL_Surface *atlas=SDL_CreateRGBSurfaceWithFormat(0,192,192,32,SDL_PIXELFORMAT_RGBA32);

@@ -33,3 +33,9 @@ Community documentation identifies Tahoma as the local default Latin font for
 Phantasy Star Online Blue Burst, but Tahoma is a proprietary Microsoft font.
 It is neither included nor installed by this project. The `--font pso`
 convenience selector uses only a user-supplied path in `PSO_TAHOMA_FONT`.
+
+`assets/fonts/Unifont-18.0.02.otf` is an unmodified GNU Unifont release from
+Unifoundry. It is dual-licensed under SIL OFL-1.1 and GPL-2.0-or-later with
+the GNU font embedding exception; this repository distributes it under the
+included SIL OFL-1.1 option (`OFL-Unifont.txt`). It supplies decorative
+Unicode glyphs for the Cyber Background only, not translated UI text.

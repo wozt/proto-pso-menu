@@ -55,6 +55,12 @@ typedef struct {
     PsoTextBuffer terminal_buffer;
     char terminal_input[256];
     PsoCyberSettings cyber;
+    /* Glyph source is demo-only: -2 local original atlas, -1 generated atlas,
+     * otherwise a PsoCyberGlyphSet value rendered through bundled Unifont. */
+    int cyber_glyph_set, cyber_glyph_applied;
+    bool cyber_original_available;
+    char cyber_original_atlas[4096];
+    const char *cyber_glyph_status;
     char text_storage[128];
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;
     /* Demo-only preference: never written to SDK profiles or Cyber captures. */

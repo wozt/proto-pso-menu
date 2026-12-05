@@ -48,6 +48,13 @@ Community documentation identifies Tahoma as the PC Blue Burst default Latin
 font; use `--font pso` with `PSO_TAHOMA_FONT=/path/to/tahoma.ttf` when it is
 legitimately installed locally. Tahoma is not bundled because it is a Microsoft
 proprietary font. See `assets/fonts/` and the third-party notices.
+
+**Cyber Background → Glyph alphabet** switches independently between the
+generated public symbol atlas, a local original PSO atlas when one is actually
+present, and Unicode script collections (Latin, Cyrillic, Greek, Japanese,
+Chinese, Korean, Thai, Arabic, Hebrew, Devanagari, Armenian, Georgian,
+Ethiopic and Runic). It changes glyph resources only: the approved Cyber
+geometry, themes and UI typeface are unaffected.
 With its default `--backend auto`, the demo tries the system-selected hardware
 GPU first (the discrete GPU on this development PC), then Mesa's PRIME
 alternate GPU, then llvmpipe, and finally the SDL Software backend. Explicit

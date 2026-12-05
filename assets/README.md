@@ -16,3 +16,9 @@ HUD), Rajdhani (condensed UI), and Share Tech Mono (technical terminal). They
 are all under SIL OFL-1.1; each retains a separate upstream `OFL-*.txt` notice.
 Use them with `pso-demo --font oxanium`, `--font rajdhani`, or `--font
 share-tech-mono`. They are not original PSO font files.
+
+`fonts/Unifont-18.0.02.otf` is an optional Unicode glyph source for the Cyber
+Background selector. It is not used for the UI typeface. Its SIL OFL-1.1 notice
+is retained as `fonts/OFL-Unifont.txt`; it provides the shipped representative
+sets for Latin, Cyrillic, Greek, Japanese, Chinese, Korean, Thai, Arabic,
+Hebrew, Devanagari, Armenian, Georgian, Ethiopic and Runic.

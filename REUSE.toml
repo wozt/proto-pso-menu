@@ -11,7 +11,7 @@ SPDX-FileCopyrightText = "2026 wozt"
 SPDX-License-Identifier = "GPL-3.0-only"
 
 [[annotations]]
-path = ["assets/fonts/Oxanium-Variable.ttf", "assets/fonts/Rajdhani-Regular.ttf", "assets/fonts/ShareTechMono-Regular.ttf", "assets/fonts/OFL-Oxanium.txt", "assets/fonts/OFL-Rajdhani.txt", "assets/fonts/OFL-ShareTechMono.txt"]
+path = ["assets/fonts/Oxanium-Variable.ttf", "assets/fonts/Rajdhani-Regular.ttf", "assets/fonts/ShareTechMono-Regular.ttf", "assets/fonts/Unifont-18.0.02.otf", "assets/fonts/OFL-Oxanium.txt", "assets/fonts/OFL-Rajdhani.txt", "assets/fonts/OFL-ShareTechMono.txt", "assets/fonts/OFL-Unifont.txt"]
 SPDX-License-Identifier = "OFL-1.1"
 
 [[annotations]]

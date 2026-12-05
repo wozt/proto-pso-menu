@@ -48,12 +48,41 @@ static bool atlas_load(PsoCyber *c,const char *path){
     SDL_SetTextureBlendMode(atlas,SDL_BLENDMODE_BLEND);
     glyphs_destroy(c);c->atlas=atlas;c->atlas_surface=src;c->atlas_revision++;for(int i=0;i<PSO_CYBER_ATLAS_GLYPHS;i++)c->width[i]=c->height[i]=32;c->glyph_count=PSO_CYBER_ATLAS_GLYPHS;c->cache_valid=false;return true;
 }
-static bool font_load(PsoCyber *c,const char *path){
-    static const char characters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{};:,.?/\\|<>~`";
-    TTF_Font *font=path&&*path?TTF_OpenFont(path,30):NULL;if(!font)return false;
+static const char *const glyph_set_text[PSO_CYBER_GLYPH_SET_COUNT]={
+    [PSO_CYBER_GLYPH_SET_LATIN]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{};:,.?/\\|<>~`",
+    [PSO_CYBER_GLYPH_SET_CYRILLIC]="АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+    [PSO_CYBER_GLYPH_SET_GREEK]="ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψω",
+    [PSO_CYBER_GLYPH_SET_JAPANESE]="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン",
+    [PSO_CYBER_GLYPH_SET_CHINESE]="天地玄黃宇宙洪荒日月盈昃辰宿列張寒來暑往秋收冬藏龍鳳虎龜山川河海風雲雷電星辰光明未來世界和平資訊系統網絡能量機械探索軌道",
+    [PSO_CYBER_GLYPH_SET_KOREAN]="가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후",
+    [PSO_CYBER_GLYPH_SET_THAI]="กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮกางขาวคมดาวดินฟ้าลมไฟน้ำใจไทยรัก",
+    [PSO_CYBER_GLYPH_SET_ARABIC]="ابتثجحخدذرزسشصضطظعغفقكلمنهويشمسقمرنجمةفضاءنظامشبكةطاقة",
+    [PSO_CYBER_GLYPH_SET_HEBREW]="אבגדהוזחטיכלמנסעפצקרשתשלוםאורכוכבמערכתרשתאנרגיהעולם",
+    [PSO_CYBER_GLYPH_SET_DEVANAGARI]="अआइईउऊऋएऐओऔकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहभारतआकाशताराजालऊर्जा",
+    [PSO_CYBER_GLYPH_SET_ARMENIAN]="ԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖՀայաստանաստղերկինքնաշխարհ",
+    [PSO_CYBER_GLYPH_SET_GEORGIAN]="აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰსაქართველოვარსკვლავიცაენერგია",
+    [PSO_CYBER_GLYPH_SET_ETHIOPIC]="ሀለሐመሠረሰሸቀበተቸኀነኘአከኸወዐዘዠየደጀገጠጨጰጸፀፈፐኢትዮጵያሰማይኮከብኃይል",
+    [PSO_CYBER_GLYPH_SET_RUNIC]="ᚠᚢᚦᚩᚱᚳᚷᚹᚻᚾᛁᛄᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚪᚫᚣᚤᛡᛠ",
+};
+
+static size_t utf8_next(const char *text,char out[5],Uint32 *codepoint){
+    const unsigned char *s=(const unsigned char *)text;size_t n=0;Uint32 cp=0;
+    if(!s[0])return 0;
+    if(s[0]<0x80){n=1;cp=s[0];}
+    else if((s[0]&0xe0)==0xc0&&(s[1]&0xc0)==0x80){n=2;cp=((Uint32)(s[0]&0x1f)<<6)|(s[1]&0x3f);}
+    else if((s[0]&0xf0)==0xe0&&(s[1]&0xc0)==0x80&&(s[2]&0xc0)==0x80){n=3;cp=((Uint32)(s[0]&0x0f)<<12)|((Uint32)(s[1]&0x3f)<<6)|(s[2]&0x3f);}
+    else if((s[0]&0xf8)==0xf0&&(s[1]&0xc0)==0x80&&(s[2]&0xc0)==0x80&&(s[3]&0xc0)==0x80){n=4;cp=((Uint32)(s[0]&0x07)<<18)|((Uint32)(s[1]&0x3f)<<12)|((Uint32)(s[2]&0x3f)<<6)|(s[3]&0x3f);}
+    else return 1;
+    SDL_memcpy(out,text,n);out[n]='\0';if(codepoint)*codepoint=cp;return n;
+}
+
+static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
+    TTF_Font *font=path&&*path?TTF_OpenFont(path,30):NULL;if(!font||!characters){if(font)TTF_CloseFont(font);return false;}
     SDL_Texture *next[PSO_CYBER_MAX_GLYPHS]={0};int widths[PSO_CYBER_MAX_GLYPHS]={0},heights[PSO_CYBER_MAX_GLYPHS]={0};int count=0;
-    for(const char *s=characters;*s&&count<PSO_CYBER_MAX_GLYPHS;s++){
-        char text[2]={*s,0};SDL_Surface *surface=TTF_RenderUTF8_Blended(font,text,(SDL_Color){255,255,255,255});
+    for(const char *s=characters;*s&&count<PSO_CYBER_MAX_GLYPHS;){
+        char text[5]={0};Uint32 codepoint=0;size_t n=utf8_next(s,text,&codepoint);if(!n)break;s+=n;
+        if(!codepoint||!TTF_GlyphIsProvided32(font,codepoint))continue;
+        SDL_Surface *surface=TTF_RenderUTF8_Blended(font,text,(SDL_Color){255,255,255,255});
         if(!surface)continue;
         SDL_Surface *tile=SDL_CreateRGBSurfaceWithFormat(0,32,32,32,SDL_PIXELFORMAT_RGBA32);
         if(!tile){SDL_FreeSurface(surface);continue;}
@@ -68,9 +97,10 @@ static bool font_load(PsoCyber *c,const char *path){
         widths[count]=heights[count]=32;
         count++;
     }
-    TTF_CloseFont(font);if(count<PSO_CYBER_ATLAS_GLYPHS){for(int i=0;i<count;i++)SDL_DestroyTexture(next[i]);return false;}
+    TTF_CloseFont(font);if(count<16){for(int i=0;i<count;i++)SDL_DestroyTexture(next[i]);return false;}
     glyphs_destroy(c);for(int i=0;i<count;i++){c->glyphs[i]=next[i];c->width[i]=widths[i];c->height[i]=heights[i];}c->glyph_count=count;c->cache_valid=false;return true;
 }
+static bool font_load(PsoCyber *c,const char *path){return font_load_text(c,path,glyph_set_text[PSO_CYBER_GLYPH_SET_LATIN]);}
 bool pso_cyber_set_messages(PsoCyber *c,const char *const *messages,size_t count){
     if(!c)return false;
     if(!messages||count==0){messages=default_messages;count=PSO_CYBER_MESSAGES;}
@@ -96,6 +126,9 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer,const char *fallback_font){
 void pso_cyber_destroy(PsoCyber *c){if(!c)return;cache_destroy(c);glyphs_destroy(c);if(c->ttf_owned)TTF_Quit();free(c);}
 bool pso_cyber_load_atlas(PsoCyber *c,const char *path){return c&&path&&atlas_load(c,path);}
 bool pso_cyber_load_font(PsoCyber *c,const char *path){return c&&path&&font_load(c,path);}
+bool pso_cyber_load_glyph_set(PsoCyber *c,PsoCyberGlyphSet set,const char *path){
+    return c&&path&&set>=PSO_CYBER_GLYPH_SET_LATIN&&set<PSO_CYBER_GLYPH_SET_COUNT&&font_load_text(c,path,glyph_set_text[set]);
+}
 void pso_cyber_configure(PsoCyber *c,const PsoCyberSettings *settings){if(!c||!settings)return;if(c->settings.grid_intensity!=settings->grid_intensity){c->grid_cache_valid=false;c->grid_revision++;}c->settings=*settings;}
 const PsoCyberSettings *pso_cyber_settings(const PsoCyber *c){return c?&c->settings:NULL;}
 void pso_cyber_palette(PsoCyber *c,const PsoCyberPalette *palette){if(!c||!palette)return;if(SDL_memcmp(&c->palette.grid,&palette->grid,sizeof palette->grid)!=0){c->grid_cache_valid=false;c->grid_revision++;}c->palette=*palette;}

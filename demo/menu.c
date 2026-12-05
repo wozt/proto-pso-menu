@@ -18,7 +18,7 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
     [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start opens the terminal popup. F4 closes it; Escape is sent to the shell.", 2},
-    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "PSO reference curvature; 85 degrees is neutral FOV.", 11},
+    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "Choose a glyph source; local PSO art is never bundled.", 12},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
@@ -125,6 +125,7 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     PsoTreeNode demo_nodes[]={{"Configuration",0,true,true},{"Display",1,false,false},{"CRT",1,true,false},{"Original",2,false,false},{"Tunable",2,false,false},{"Widgets",0,true,true},{"Gallery",1,false,false}};
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
     s->cyber=pso_cyber_defaults();
+    s->cyber_glyph_set=-99;s->cyber_glyph_applied=-99;
     demo_sweetspot(s,has_gl);apply_theme_preset(s); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->ui_scale=100;s->frame_pacing_status="60 FPS software limiter";
     s->gallery_level = 60;
     s->gallery_extended_open=true;
@@ -235,6 +236,24 @@ static SDL_Rect row(PsoLayout *layout)
     bool ok = pso_layout_next(layout, &rect);
     SDL_assert(ok);
     return rect;
+}
+
+enum { DEMO_CYBER_GLYPH_ORIGINAL=-2, DEMO_CYBER_GLYPH_GENERATED=-1 };
+static void cyber_glyph_choice(Pso *p,PsoLayout *layout,DemoMenu *s)
+{
+    static const char *const scripts[]={"Latin","Cyrillic","Greek","Japanese","Chinese","Korean","Thai","Arabic","Hebrew","Devanagari","Armenian","Georgian","Ethiopic","Runic"};
+    const char *choices[SDL_arraysize(scripts)+2];int count=0;
+    if(s->cyber_original_available)choices[count++]="Original PSO (local)";
+    choices[count++]="Generated symbols";
+    for(size_t i=0;i<SDL_arraysize(scripts);i++)choices[count++]=scripts[i];
+    int selected=s->cyber_original_available?
+        (s->cyber_glyph_set==DEMO_CYBER_GLYPH_ORIGINAL?0:s->cyber_glyph_set==DEMO_CYBER_GLYPH_GENERATED?1:s->cyber_glyph_set+2):
+        (s->cyber_glyph_set==DEMO_CYBER_GLYPH_GENERATED?0:s->cyber_glyph_set+1);
+    if(selected<0||selected>=count)selected=s->cyber_original_available?1:0;
+    pso_choice(p,row(layout),"Glyph alphabet",choices,count,&selected);
+    int next=s->cyber_original_available?(selected==0?DEMO_CYBER_GLYPH_ORIGINAL:selected==1?DEMO_CYBER_GLYPH_GENERATED:selected-2):
+        (selected==0?DEMO_CYBER_GLYPH_GENERATED:selected-1);
+    if(next!=s->cyber_glyph_set){s->cyber_glyph_set=next;s->cyber_glyph_status="Loading glyph set...";s->fps_dirty=true;}
 }
 
 static void inspector(Pso *p, const char *title)
@@ -420,6 +439,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         case CYBER_SETTINGS: {
             /* Entering this page previews the decorative background. */
             s->pattern=3;
+            cyber_glyph_choice(p,&layout,s);
             STEP("Density %",cyber.grid_ratio,0,100,5);s->cyber.cell=80-s->cyber.grid_ratio*56/100;
             /* The profile keeps real units. Only quantize on user edits. */
             int curvature=((s->cyber.curvature<0?-s->cyber.curvature:s->cyber.curvature)*100+140)/280;
@@ -438,6 +458,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Glyph timing",CYBER_TIMING);
             if(pso_button(p,row(&layout),"Restore PSO defaults"))s->cyber=pso_cyber_defaults();
             RETURN();
+            inspector(p,"GLYPH SOURCE");
+            pso_text_ellipsis(p,(SDL_Rect){1310,392,532,48},s->cyber_glyph_status?s->cyber_glyph_status:"Ready",PSO_TEXT_LEFT);
             break;
         }
         case CYBER_TIMING: {

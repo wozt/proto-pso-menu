@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added a Cyber Background glyph-source selector: locally supplied original
+  PSO atlas when available, the tracked generated atlas, plus fourteen
+  decorative Unicode script sets backed by bundled GNU Unifont. The selector
+  never changes Cyber geometry or the UI typeface.
+
 - Added three optional SIL OFL-1.1 Latin UI fonts (Oxanium, Rajdhani and Share
   Tech Mono), including installed license notices and SDL_ttf smoke coverage.
   The demo keeps its approved default face; use `--font` to opt in. A local,
