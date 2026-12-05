@@ -272,6 +272,15 @@ static void draw_help(Pso *p, const DemoMenu *s, Page page)
         if (used < sizeof path - 1)
             snprintf(path + used, sizeof path - used, "%s%s", i ? " / " : "", pages[id].crumb);
     }
+    /* Cyber Background has fourteen live controls.  Keep their normal, readable
+       row height and compact only its otherwise two-line footer, so the last
+       controls never sit underneath the navigation/help panel. */
+    if(page==CYBER_SETTINGS){
+        pso_panel(p,(SDL_Rect){48,964,1140,92},NULL);
+        pso_text_ellipsis(p,(SDL_Rect){72,972,1092,36},path,PSO_TEXT_LEFT);
+        pso_text_ellipsis(p,(SDL_Rect){72,1010,1092,36},pages[page].help,PSO_TEXT_LEFT);
+        return;
+    }
     pso_panel(p, (SDL_Rect){48,868,1140,152}, NULL);
     pso_text_ellipsis(p,(SDL_Rect){72,880,1092,44},path,PSO_TEXT_LEFT);
     pso_text_wrapped(p,(SDL_Rect){72,926,1092,86},pages[page].help,42,2);
@@ -392,6 +401,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
         int n = page==TEXT_INPUT&&s->text_session.active?1:pages[page].rows;
         int row_height=page==CYBER_SETTINGS?40:(page==FRAME||page==EXTRA_DIALOGS||page==EXTRA_ROOT)?44:56;
         int panel_height=116+n*row_height;
+        /* Leave a visual gap before Cyber's compact footer.  The normal
+           header spacing is retained while the 14th row stays inside. */
+        if(page==CYBER_SETTINGS)panel_height=664;
         if(page==LAYOUTS||page==EXTENDED||page==EXTRA_INPUT||page==EXTRA_FILES)panel_height=568;
         pso_panel_variant(p, (SDL_Rect){48,288,740,panel_height}, pages[page].title, true);
         PsoLayout layout;
