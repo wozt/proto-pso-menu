@@ -384,7 +384,13 @@ static bool choice_impl(Pso *p,SDL_Rect r,const char *s,const char *const *items
    if(pso_has(p,PSO_OK)||pso_has(p,PSO_BACK)){p->open=-1;p->actions&=~((1u<<PSO_OK)|(1u<<PSO_BACK));}
  }else if(p->open<0){int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);*v=((*v-delta)%n+n)%n;}if(focus&&pso_has(p,PSO_OK)){p->open=id;p->actions&=~(1u<<PSO_OK);}}
  int icon=images&&images[*v]?24:0;if(icon)pso_image(p,(SDL_Rect){r.x+r.w/2,r.y+(r.h-icon)/2,icon,icon},images[*v]);pso_text(p,r.x+r.w/2+icon,r.y+6,items[*v]);pso_text(p,r.x+r.w-44,r.y+6,p->open==id?"-":"+");
- if(p->open==id){p->popup.pending=true;p->popup.rect=pop;p->popup.items=items;p->popup.images=images;p->popup.count=n;p->popup.selected=*v;}
+ if(p->open==id){
+  const char **copy=malloc((size_t)n*sizeof *copy);
+  if(copy){
+   memcpy(copy,items,(size_t)n*sizeof *copy);free(p->popup.owned_items);p->popup.owned_items=copy;
+   p->popup.pending=true;p->popup.rect=pop;p->popup.items=(const char *const *)copy;p->popup.images=images;p->popup.count=n;p->popup.selected=*v;
+  }
+ }
  return old!=*v;
 }
 bool pso_choice(Pso *p,SDL_Rect r,const char *s,const char *const *items,int n,int *v){return choice_impl(p,r,s,items,NULL,n,v);}

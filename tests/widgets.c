@@ -2,6 +2,12 @@
 #include "psomenu.h"
 #include <assert.h>
 
+/* A popup is drawn by pso_end(), after this helper has returned. */
+static void stack_choice(Pso *ui,int *selected){
+    const char *items[]={"Stack first","Stack second","Stack third"};
+    assert(!pso_choice(ui,(SDL_Rect){8,8,200,32},"Stack choice",items,3,selected));
+}
+
 int main(void){
     assert(SDL_Init(SDL_INIT_VIDEO)==0);
     SDL_Surface *surface=SDL_CreateRGBSurfaceWithFormat(0,320,240,32,SDL_PIXELFORMAT_RGBA32);
@@ -24,6 +30,7 @@ int main(void){
     pso_begin(ui,1.5);pso_focus_set(ui,1);assert(!pso_text_entry(ui,(SDL_Rect){8,184,280,32},"Name",&entry,&input));assert(!entry.active);pso_end(ui);
     PsoVirtualKeyboard keyboard;pso_virtual_keyboard_init(&keyboard,PSO_KEYBOARD_QWERTY);pso_begin(ui,2);pso_focus_set(ui,0);pso_action(ui,PSO_OK);assert(pso_virtual_keyboard(ui,(SDL_Rect){8,8,300,180},&keyboard,&input,NULL,NULL)==0);assert(!strcmp(input_storage,"hi!1"));pso_end(ui);
     const char *choices[]={"First","Second"};int selected_choice=0;pso_begin(ui,3);pso_focus_set(ui,0);pso_action(ui,PSO_OK);assert(!pso_choice(ui,(SDL_Rect){8,8,200,32},"Choice",choices,2,&selected_choice));assert(!pso_button(ui,(SDL_Rect){236,88,100,48},"Under popup"));pso_end(ui);
+    int stack_selected=0;pso_begin(ui,3.5);pso_focus_set(ui,0);pso_action(ui,PSO_OK);stack_choice(ui,&stack_selected);volatile char overwrite_stack[4096]={0};(void)overwrite_stack;pso_end(ui);
     pso_pointer(ui,240,90,true);pso_begin(ui,4);assert(pso_choice(ui,(SDL_Rect){8,8,200,32},"Choice",choices,2,&selected_choice));assert(selected_choice==1);assert(!pso_button(ui,(SDL_Rect){236,88,100,48},"Under popup"));pso_end(ui);
     pso_begin(ui,5);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(!pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);assert(pso_focus_index(ui)==1);
     pso_action(ui,PSO_OK);pso_begin(ui,6);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);

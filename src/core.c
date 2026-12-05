@@ -39,7 +39,7 @@ Pso *pso_create(SDL_Renderer *r,const char *path,int size){
  p->theme=(PsoTheme){{5,38,47,218},{113,239,243,235},{39,111,125,255},{231,250,247,255},{255,157,83,255},{5,18,26,220}};
  p->rng=SDL_GetTicks() ^ 0x9e3779b9u; p->crt=(PsoCrt){.35f,.015f,.12f};return p;
 }
-void pso_destroy(Pso *p){if(!p)return;clear_text_cache(p);TTF_CloseFont(p->font);free(p->font_path);if(p->ttf_owned)TTF_Quit();free(p);}
+void pso_destroy(Pso *p){if(!p)return;clear_text_cache(p);free(p->popup.owned_items);TTF_CloseFont(p->font);free(p->font_path);if(p->ttf_owned)TTF_Quit();free(p);}
 void pso_set_ui_scale(Pso *p,float scale){
  if(!p)return;
  scale=normalize_scale(scale);
@@ -94,7 +94,8 @@ static unsigned random_u(Pso *p){p->rng=p->rng*1664525u+1013904223u;return p->rn
 void pso_begin(Pso *p,double t){
  if(t<p->time||p->next_glitch==0){p->next_glitch=t+8+(random_u(p)%9000)/1000.0; p->glitch_until=0;}
  p->focus_navigated=false;update_canvas(p);
- p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->enabled=true;p->input_clip_enabled=false;p->next_widget_id=0;p->scope=NULL;memset(p->focusable,1,sizeof p->focusable);memset(p->ids,0,sizeof p->ids);memset(p->rects,0,sizeof p->rects);memset(p->nav_axes,0,sizeof p->nav_axes);
+ free(p->popup.owned_items);p->popup.owned_items=NULL;
+ p->time=t;p->count=0;p->dx=0;p->popup.pending=false;p->popup.items=NULL;p->enabled=true;p->input_clip_enabled=false;p->next_widget_id=0;p->scope=NULL;memset(p->focusable,1,sizeof p->focusable);memset(p->ids,0,sizeof p->ids);memset(p->rects,0,sizeof p->rects);memset(p->nav_axes,0,sizeof p->nav_axes);
  if(p->crt.jitter>0){
   if(t>=p->next_glitch){p->glitch_dx=(random_u(p)&0x80000000u)?1:-1; p->glitch_until=t+.025; p->next_glitch=t+3+(random_u(p)%7000)/1000.0+(1-p->crt.jitter)*8;}
   if(t<p->glitch_until)p->dx=p->glitch_dx;
@@ -110,6 +111,7 @@ SDL_GetRenderDrawColor(p->r,&p->old_color.r,&p->old_color.g,&p->old_color.b,&p->
 }
 void pso_end(Pso *p){
  if(p->popup.pending)pso_draw_deferred(p);else if(p->open>=0)p->open=-1;
+ free(p->popup.owned_items);p->popup.owned_items=NULL;p->popup.items=NULL;
  p->previous_count=p->count>128?128:p->count;
  memcpy(p->previous_focusable,p->focusable,sizeof p->focusable);
  memcpy(p->previous_ids,p->ids,sizeof p->ids);

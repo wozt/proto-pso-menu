@@ -241,11 +241,10 @@ static SDL_Rect row(PsoLayout *layout)
 enum { DEMO_CYBER_GLYPH_ORIGINAL=-2, DEMO_CYBER_GLYPH_GENERATED=-1 };
 static void cyber_glyph_choice(Pso *p,PsoLayout *layout,DemoMenu *s)
 {
-    static const char *const scripts[]={"Latin","Cyrillic","Greek","Japanese","Chinese","Korean","Thai","Arabic","Hebrew","Devanagari","Armenian","Georgian","Ethiopic","Runic"};
-    const char *choices[SDL_arraysize(scripts)+2];int count=0;
-    if(s->cyber_original_available)choices[count++]="Original PSO (local)";
-    choices[count++]="Generated symbols";
-    for(size_t i=0;i<SDL_arraysize(scripts);i++)choices[count++]=scripts[i];
+    static const char *const choices_with_original[]={"Original PSO (local)","Generated symbols","Latin","Cyrillic","Greek","Japanese","Chinese","Korean","Thai","Arabic","Hebrew","Devanagari","Armenian","Georgian","Ethiopic","Runic"};
+    static const char *const choices_without_original[]={"Generated symbols","Latin","Cyrillic","Greek","Japanese","Chinese","Korean","Thai","Arabic","Hebrew","Devanagari","Armenian","Georgian","Ethiopic","Runic"};
+    const char *const *choices=s->cyber_original_available?choices_with_original:choices_without_original;
+    int count=s->cyber_original_available?(int)SDL_arraysize(choices_with_original):(int)SDL_arraysize(choices_without_original);
     int selected=s->cyber_original_available?
         (s->cyber_glyph_set==DEMO_CYBER_GLYPH_ORIGINAL?0:s->cyber_glyph_set==DEMO_CYBER_GLYPH_GENERATED?1:s->cyber_glyph_set+2):
         (s->cyber_glyph_set==DEMO_CYBER_GLYPH_GENERATED?0:s->cyber_glyph_set+1);
