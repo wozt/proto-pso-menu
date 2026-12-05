@@ -58,6 +58,8 @@ typedef struct {
     /* Glyph source is demo-only: -2 local original atlas, -1 generated atlas,
      * otherwise a PsoCyberGlyphSet value rendered through bundled Unifont. */
     int cyber_glyph_set, cyber_glyph_applied;
+    int cyber_glyph_weight, cyber_glyph_weight_applied;
+    int cyber_unicode_gain, cyber_unicode_gain_applied;
     bool cyber_original_available;
     char cyber_original_atlas[4096];
     const char *cyber_glyph_status;

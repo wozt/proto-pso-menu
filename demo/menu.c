@@ -18,7 +18,7 @@ static const char *const filter_items[]={"1920 x 1080 Full HD","1280 x 720 HD","
 static const PageInfo pages[PAGE_COUNT] = {
     [EXTRA_FILTERS] = {"SEARCHABLE LISTS", "Filters", "Enter edits; Up/Down changes focus; Left/Right selects results.", 2},
     [EXTRA_TERMINAL] = {"INTERACTIVE TERMINAL", "Terminal", "Start opens the terminal popup. F4 closes it; Escape is sent to the shell.", 2},
-    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "Choose a glyph source; local PSO art is never bundled.", 12},
+    [CYBER_SETTINGS] = {"CYBER BACKGROUND", "Cyber background", "Choose a glyph source; local PSO art is never bundled.", 14},
     [CYBER_TIMING] = {"GLYPH TIMING", "Timing", "Fade out and fade in share the remaining cycle equally.", 6},
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
@@ -126,6 +126,8 @@ void demo_menu_init(DemoMenu *s, bool has_gl)
     memcpy(s->tree_nodes,demo_nodes,sizeof demo_nodes);
     s->cyber=pso_cyber_defaults();
     s->cyber_glyph_set=-99;s->cyber_glyph_applied=-99;
+    s->cyber_glyph_weight=75;s->cyber_glyph_weight_applied=-1;
+    s->cyber_unicode_gain=210;s->cyber_unicode_gain_applied=-1;
     demo_sweetspot(s,has_gl);apply_theme_preset(s); s->visible = true; s->run = true;s->show_fps=true;s->frame_limit=1;s->ui_scale=100;s->frame_pacing_status="60 FPS software limiter";
     s->gallery_level = 60;
     s->gallery_extended_open=true;
@@ -439,6 +441,12 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             /* Entering this page previews the decorative background. */
             s->pattern=3;
             cyber_glyph_choice(p,&layout,s);
+            int glyph_weight=s->cyber_glyph_weight;
+            pso_stepper(p,row(&layout),"Font stroke weight %",&s->cyber_glyph_weight,0,100,5);
+            if(glyph_weight!=s->cyber_glyph_weight)s->fps_dirty=true;
+            int unicode_gain=s->cyber_unicode_gain;
+            pso_stepper(p,row(&layout),"Unicode gain %",&s->cyber_unicode_gain,100,300,10);
+            if(unicode_gain!=s->cyber_unicode_gain)s->fps_dirty=true;
             STEP("Density %",cyber.grid_ratio,0,100,5);s->cyber.cell=80-s->cyber.grid_ratio*56/100;
             /* The profile keeps real units. Only quantize on user edits. */
             int curvature=((s->cyber.curvature<0?-s->cyber.curvature:s->cyber.curvature)*100+140)/280;

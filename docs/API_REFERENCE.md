@@ -84,6 +84,8 @@ supplied font. A successful glyph-set load requires at least sixteen glyphs.
 The demo bundles GNU Unifont for these sets; SDK hosts may instead provide a
 font of their choice. Changing a glyph resource invalidates only glyph cache
 resources. It never changes the frozen Cyber projection or any UI font.
+`pso_cyber_load_glyph_set_tuned` additionally accepts an independent 0–100
+stroke weight and 100–300 Unicode gain, matching the live demo controls.
 
 ## Demo-only diagnostics
 

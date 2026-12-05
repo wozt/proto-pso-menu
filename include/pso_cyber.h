@@ -100,6 +100,12 @@ bool pso_cyber_load_font(PsoCyber *cyber, const char *path);
  * GNU Unifont is bundled by the demo for its broad Unicode coverage. */
 bool pso_cyber_load_glyph_set(PsoCyber *cyber, PsoCyberGlyphSet set,
                               const char *font_path);
+/* Advanced form for font-backed glyph sets. `stroke_weight` is 0..100 and
+ * changes only the rasterized stroke; `unicode_gain` is 100..300 percent and
+ * changes only the font-source opacity calibration. Atlas sources are fixed. */
+bool pso_cyber_load_glyph_set_tuned(PsoCyber *cyber, PsoCyberGlyphSet set,
+                                    const char *font_path, int stroke_weight,
+                                    int unicode_gain);
 
 /* Copies up to eight UTF-8 messages (95 bytes each). Passing NULL or zero
  * restores the built-in hidden messages. */

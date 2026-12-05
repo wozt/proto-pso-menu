@@ -77,27 +77,33 @@ static size_t utf8_next(const char *text,char out[5],Uint32 *codepoint){
 }
 
 /* Projected font glyphs get much smaller at the centre of the Cyber surface.
- * SDL_ttf bolding establishes the main weight; this one-pixel orthogonal
- * alpha expansion keeps thin bitmap strokes legible after projection without
- * changing either atlas source. */
-static void glyph_tile_embolden(SDL_Surface *tile){
+ * SDL_ttf establishes the main weight; a configurable one-pixel orthogonal
+ * alpha expansion keeps thin bitmap strokes legible without changing either
+ * atlas source. */
+static void glyph_tile_embolden(SDL_Surface *tile,int stroke_weight){
     if(!tile||tile->w!=32||tile->h!=32||SDL_LockSurface(tile)<0)return;
+    if(stroke_weight<0)stroke_weight=0;if(stroke_weight>100)stroke_weight=100;
+    int edge_percent=stroke_weight<=50?0:(stroke_weight-50)*2;
     Uint8 alpha[32*32];
     for(int y=0;y<32;y++)for(int x=0;x<32;x++)alpha[y*32+x]=((Uint8 *)tile->pixels)[y*tile->pitch+x*4+3];
     for(int y=0;y<32;y++)for(int x=0;x<32;x++){
         Uint8 a=alpha[y*32+x];
-        if(x>0&&alpha[y*32+x-1]>a)a=alpha[y*32+x-1];
-        if(x<31&&alpha[y*32+x+1]>a)a=alpha[y*32+x+1];
-        if(y>0&&alpha[(y-1)*32+x]>a)a=alpha[(y-1)*32+x];
-        if(y<31&&alpha[(y+1)*32+x]>a)a=alpha[(y+1)*32+x];
+        Uint8 edge=0;
+        if(x>0&&alpha[y*32+x-1]>edge)edge=alpha[y*32+x-1];
+        if(x<31&&alpha[y*32+x+1]>edge)edge=alpha[y*32+x+1];
+        if(y>0&&alpha[(y-1)*32+x]>edge)edge=alpha[(y-1)*32+x];
+        if(y<31&&alpha[(y+1)*32+x]>edge)edge=alpha[(y+1)*32+x];
+        edge=(Uint8)((edge*edge_percent+50)/100);if(edge>a)a=edge;
         if(a){Uint8 *pixel=(Uint8 *)tile->pixels+y*tile->pitch+x*4;pixel[0]=pixel[1]=pixel[2]=255;pixel[3]=a;}
     }
     SDL_UnlockSurface(tile);
 }
 
-static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
+static bool font_load_text(PsoCyber *c,const char *path,const char *characters,int stroke_weight,int unicode_gain){
     TTF_Font *font=path&&*path?TTF_OpenFont(path,30):NULL;if(!font||!characters){if(font)TTF_CloseFont(font);return false;}
-    TTF_SetFontStyle(font,TTF_STYLE_BOLD);
+    if(stroke_weight<0)stroke_weight=0;if(stroke_weight>100)stroke_weight=100;
+    if(unicode_gain<100)unicode_gain=100;if(unicode_gain>300)unicode_gain=300;
+    TTF_SetFontStyle(font,stroke_weight>=50?TTF_STYLE_BOLD:TTF_STYLE_NORMAL);
     SDL_Texture *next[PSO_CYBER_MAX_GLYPHS]={0};int widths[PSO_CYBER_MAX_GLYPHS]={0},heights[PSO_CYBER_MAX_GLYPHS]={0};int count=0;
     for(const char *s=characters;*s&&count<PSO_CYBER_MAX_GLYPHS;){
         char text[5]={0};Uint32 codepoint=0;size_t n=utf8_next(s,text,&codepoint);if(!n)break;s+=n;
@@ -110,7 +116,7 @@ static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
         SDL_Rect destination={(32-surface->w)/2,(32-surface->h)/2,surface->w,surface->h};
         SDL_BlitSurface(surface,NULL,tile,&destination);
         SDL_FreeSurface(surface);
-        glyph_tile_embolden(tile);
+        glyph_tile_embolden(tile,stroke_weight);
         next[count]=SDL_CreateTextureFromSurface(c->renderer,tile);
         SDL_FreeSurface(tile);
         if(!next[count])continue;
@@ -123,9 +129,9 @@ static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
     /* Font rasters cover fewer opaque pixels than the hand-authored atlas.
      * Normalize the source gain so one Glyph intensity setting has a similar
      * perceived brightness for every selectable alphabet. */
-    c->glyph_alpha_gain=1.8f;c->cache_valid=false;return true;
+    c->glyph_alpha_gain=unicode_gain/100.f;c->cache_valid=false;return true;
 }
-static bool font_load(PsoCyber *c,const char *path){return font_load_text(c,path,glyph_set_text[PSO_CYBER_GLYPH_SET_LATIN]);}
+static bool font_load(PsoCyber *c,const char *path){return font_load_text(c,path,glyph_set_text[PSO_CYBER_GLYPH_SET_LATIN],75,210);}
 bool pso_cyber_set_messages(PsoCyber *c,const char *const *messages,size_t count){
     if(!c)return false;
     if(!messages||count==0){messages=default_messages;count=PSO_CYBER_MESSAGES;}
@@ -152,7 +158,10 @@ void pso_cyber_destroy(PsoCyber *c){if(!c)return;cache_destroy(c);glyphs_destroy
 bool pso_cyber_load_atlas(PsoCyber *c,const char *path){return c&&path&&atlas_load(c,path);}
 bool pso_cyber_load_font(PsoCyber *c,const char *path){return c&&path&&font_load(c,path);}
 bool pso_cyber_load_glyph_set(PsoCyber *c,PsoCyberGlyphSet set,const char *path){
-    return c&&path&&set>=PSO_CYBER_GLYPH_SET_LATIN&&set<PSO_CYBER_GLYPH_SET_COUNT&&font_load_text(c,path,glyph_set_text[set]);
+    return pso_cyber_load_glyph_set_tuned(c,set,path,75,210);
+}
+bool pso_cyber_load_glyph_set_tuned(PsoCyber *c,PsoCyberGlyphSet set,const char *path,int stroke_weight,int unicode_gain){
+    return c&&path&&set>=PSO_CYBER_GLYPH_SET_LATIN&&set<PSO_CYBER_GLYPH_SET_COUNT&&font_load_text(c,path,glyph_set_text[set],stroke_weight,unicode_gain);
 }
 void pso_cyber_configure(PsoCyber *c,const PsoCyberSettings *settings){if(!c||!settings)return;if(c->settings.grid_intensity!=settings->grid_intensity){c->grid_cache_valid=false;c->grid_revision++;}c->settings=*settings;}
 const PsoCyberSettings *pso_cyber_settings(const PsoCyber *c){return c?&c->settings:NULL;}

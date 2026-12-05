@@ -9,6 +9,8 @@
 
 - Normalized the Unicode font-glyph opacity against the PSO/generated atlas
   coverage, so a given Glyph intensity setting has comparable brightness.
+- Added independent live Font stroke weight and Unicode gain controls for
+  Unicode glyph sets; the two atlas sources retain their authored appearance.
 
 - Added three optional SIL OFL-1.1 Latin UI fonts (Oxanium, Rajdhani and Share
   Tech Mono), including installed license notices and SDL_ttf smoke coverage.

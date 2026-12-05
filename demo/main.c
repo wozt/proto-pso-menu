@@ -265,7 +265,9 @@ static bool demo_select_glyph_atlas(char *original,size_t original_size){
 static bool demo_apply_cyber_glyph_set(PsoCyber *cyber,DemoMenu *menu)
 {
     enum { DEMO_CYBER_GLYPH_ORIGINAL=-2, DEMO_CYBER_GLYPH_GENERATED=-1 };
-    if(!cyber||!menu||menu->cyber_glyph_applied==menu->cyber_glyph_set)return true;
+    if(!cyber||!menu)return true;
+    bool unicode=menu->cyber_glyph_set>=PSO_CYBER_GLYPH_SET_LATIN&&menu->cyber_glyph_set<PSO_CYBER_GLYPH_SET_COUNT;
+    if(menu->cyber_glyph_applied==menu->cyber_glyph_set&&(!unicode||(menu->cyber_glyph_weight_applied==menu->cyber_glyph_weight&&menu->cyber_unicode_gain_applied==menu->cyber_unicode_gain)))return true;
     bool ok=false;char path[4096];
     if(menu->cyber_glyph_set==DEMO_CYBER_GLYPH_ORIGINAL){
         ok=menu->cyber_original_available&&pso_cyber_load_atlas(cyber,menu->cyber_original_atlas);
@@ -275,10 +277,10 @@ static bool demo_apply_cyber_glyph_set(PsoCyber *cyber,DemoMenu *menu)
         menu->cyber_glyph_status=ok?"Generated symbol atlas active":"Generated atlas unavailable";
     }else if(menu->cyber_glyph_set>=PSO_CYBER_GLYPH_SET_LATIN&&menu->cyber_glyph_set<PSO_CYBER_GLYPH_SET_COUNT){
         ok=demo_asset_path(path,sizeof path,"assets/fonts/Unifont-18.0.02.otf")&&
-           pso_cyber_load_glyph_set(cyber,(PsoCyberGlyphSet)menu->cyber_glyph_set,path);
+           pso_cyber_load_glyph_set_tuned(cyber,(PsoCyberGlyphSet)menu->cyber_glyph_set,path,menu->cyber_glyph_weight,menu->cyber_unicode_gain);
         menu->cyber_glyph_status=ok?"Unicode glyph set active":"Unicode font unavailable";
     }
-    if(ok)menu->cyber_glyph_applied=menu->cyber_glyph_set;
+    if(ok){menu->cyber_glyph_applied=menu->cyber_glyph_set;menu->cyber_glyph_weight_applied=menu->cyber_glyph_weight;menu->cyber_unicode_gain_applied=menu->cyber_unicode_gain;}
     return true; /* A bad optional source must never stop the demo. */
 }
 
@@ -399,9 +401,9 @@ static void demo_fps_preference(DemoMenu *menu,bool save)
     char *base=SDL_GetPrefPath("wozt","proto-pso-menu");if(!base)return;
     char path[4096];int n=SDL_snprintf(path,sizeof path,"%spso-demo-preferences-v1",base);SDL_free(base);
     if(n<0||(size_t)n>=sizeof path)return;
-    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\nui_scale=%d\npso_cursor=%d\ntheme_preset=%d\ncyber_glyph_set=%d\n",menu->show_fps?1:0,menu->frame_limit,menu->ui_scale,menu->pso_cursor?1:0,menu->theme_preset,menu->cyber_glyph_set);fclose(file);return;}
+    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\nui_scale=%d\npso_cursor=%d\ntheme_preset=%d\ncyber_glyph_set=%d\ncyber_glyph_weight=%d\ncyber_unicode_gain=%d\n",menu->show_fps?1:0,menu->frame_limit,menu->ui_scale,menu->pso_cursor?1:0,menu->theme_preset,menu->cyber_glyph_set,menu->cyber_glyph_weight,menu->cyber_unicode_gain);fclose(file);return;}
     FILE *file=fopen(path,"r");if(!file)return;char header[64],line[64];
-    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}else if(!strncmp(line,"pso_cursor=",11))menu->pso_cursor=line[11]!='0';else if(!strncmp(line,"theme_preset=",13)){int value=atoi(line+13);if(value>=0&&value<15){menu->theme_preset=value;menu->theme_applied=-1;}}else if(!strncmp(line,"cyber_glyph_set=",16)){int value=atoi(line+16);if(value>=-2&&value<PSO_CYBER_GLYPH_SET_COUNT)menu->cyber_glyph_set=value;}}
+    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}else if(!strncmp(line,"pso_cursor=",11))menu->pso_cursor=line[11]!='0';else if(!strncmp(line,"theme_preset=",13)){int value=atoi(line+13);if(value>=0&&value<15){menu->theme_preset=value;menu->theme_applied=-1;}}else if(!strncmp(line,"cyber_glyph_set=",16)){int value=atoi(line+16);if(value>=-2&&value<PSO_CYBER_GLYPH_SET_COUNT)menu->cyber_glyph_set=value;}else if(!strncmp(line,"cyber_glyph_weight=",20)){int value=atoi(line+20);if(value>=0&&value<=100)menu->cyber_glyph_weight=value;}else if(!strncmp(line,"cyber_unicode_gain=",19)){int value=atoi(line+19);if(value>=100&&value<=300)menu->cyber_unicode_gain=value;}}
     fclose(file);
 }
 static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,Uint64 now,Uint64 frequency)
@@ -641,6 +643,7 @@ int main(int argc, char **argv)
     if(s.cyber_glyph_set<-2||s.cyber_glyph_set>=PSO_CYBER_GLYPH_SET_COUNT)s.cyber_glyph_set=s.cyber_original_available?-2:-1;
     if(s.cyber_glyph_set==-2&&!s.cyber_original_available)s.cyber_glyph_set=-1;
     s.cyber_glyph_applied=-99;
+    s.cyber_glyph_weight_applied=-1;s.cyber_unicode_gain_applied=-1;
     s.cyber_glyph_status=s.cyber_original_available?"Local original atlas active":"Generated symbol atlas active";
     demo_menu_set_gallery_image(&s,gallery_image);
     images=pso_image_cache_create(ui_renderer,16);
@@ -799,7 +802,7 @@ int main(int argc, char **argv)
         if(gl&&s.visible&&s.pso_cursor&&s.cursor_point.x>=0&&seconds-s.cursor_last_motion<5.2&&seconds-ui_cache_at>=.2)ui_cache_dirty=true;
         /* Comparison captures must use an identical glyph phase. */
         bool gpu_cyber=false;
-        bool glyph_source_changed=s.cyber_glyph_applied!=s.cyber_glyph_set;
+        bool glyph_source_changed=s.cyber_glyph_applied!=s.cyber_glyph_set||(s.cyber_glyph_set>=0&&(s.cyber_glyph_weight_applied!=s.cyber_glyph_weight||s.cyber_unicode_gain_applied!=s.cyber_unicode_gain));
         demo_apply_cyber_glyph_set(cyber,&s);
         if(gl&&glyph_source_changed)ui_cache_dirty=true;
         if(!draw_pattern(r,&s,cyber,gl,seconds,&gpu_cyber))goto cleanup;

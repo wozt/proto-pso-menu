@@ -46,6 +46,10 @@ int main(int argc,char **argv){
         assert(pso_cyber_render_layers(cyber,.35+set*.01,PSO_CYBER_LAYER_GLYPHS));
         pso_cyber_stats(cyber,&second);assert(second.glyphs>0);
     }
+    assert(pso_cyber_load_glyph_set_tuned(cyber,PSO_CYBER_GLYPH_SET_JAPANESE,argv[1],0,100));
+    assert(pso_cyber_render_layers(cyber,.6,PSO_CYBER_LAYER_GLYPHS));
+    assert(pso_cyber_load_glyph_set_tuned(cyber,PSO_CYBER_GLYPH_SET_JAPANESE,argv[1],100,300));
+    assert(pso_cyber_render_layers(cyber,.7,PSO_CYBER_LAYER_GLYPHS));
     char atlas_path[128];
     snprintf(atlas_path,sizeof atlas_path,"/tmp/pso-cyber-component-%u.bmp",SDL_GetTicks());
     SDL_Surface *atlas=SDL_CreateRGBSurfaceWithFormat(0,192,192,32,SDL_PIXELFORMAT_RGBA32);

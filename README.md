@@ -55,6 +55,9 @@ present, and Unicode script collections (Latin, Cyrillic, Greek, Japanese,
 Chinese, Korean, Thai, Arabic, Hebrew, Devanagari, Armenian, Georgian,
 Ethiopic and Runic). It changes glyph resources only: the approved Cyber
 geometry, themes and UI typeface are unaffected.
+For font-backed Unicode sets, **Font stroke weight** adjusts thickness and
+**Unicode gain** adjusts only brightness; both settings are stored separately
+from V1–V10 visual profiles. Atlas sources keep their authored strokes.
 With its default `--backend auto`, the demo tries the system-selected hardware
 GPU first (the discrete GPU on this development PC), then Mesa's PRIME
 alternate GPU, then llvmpipe, and finally the SDL Software backend. Explicit
