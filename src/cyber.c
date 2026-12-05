@@ -123,7 +123,7 @@ static bool font_load_text(PsoCyber *c,const char *path,const char *characters){
     /* Font rasters cover fewer opaque pixels than the hand-authored atlas.
      * Normalize the source gain so one Glyph intensity setting has a similar
      * perceived brightness for every selectable alphabet. */
-    c->glyph_alpha_gain=2.1f;c->cache_valid=false;return true;
+    c->glyph_alpha_gain=1.8f;c->cache_valid=false;return true;
 }
 static bool font_load(PsoCyber *c,const char *path){return font_load_text(c,path,glyph_set_text[PSO_CYBER_GLYPH_SET_LATIN]);}
 bool pso_cyber_set_messages(PsoCyber *c,const char *const *messages,size_t count){
