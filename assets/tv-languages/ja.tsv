@@ -101,3 +101,12 @@ Registry read-only	読み取り専用
 Invalid application fields	入力内容が無効
 Cannot open directory	フォルダを開けません
 Path too long	パスが長すぎます
+Application pages	アプリページ
+Empty slot	空きスロット
+Previous page	前のページ
+Next page	次のページ
+Move application	アプリを移動
+Drop application	アプリを配置
+Choose a destination or cancel	配置先を選択またはキャンセル
+Add page	ページを追加
+Remove empty last page	最後の空きページを削除

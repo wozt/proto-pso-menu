@@ -101,3 +101,12 @@ Registry read-only	Реестр только для чтения
 Invalid application fields	Недопустимые поля
 Cannot open directory	Не удалось открыть папку
 Path too long	Слишком длинный путь
+Application pages	Страницы приложений
+Empty slot	Пустая ячейка
+Previous page	Предыдущая страница
+Next page	Следующая страница
+Move application	Переместить приложение
+Drop application	Разместить приложение
+Choose a destination or cancel	Выберите место или отмените
+Add page	Добавить страницу
+Remove empty last page	Удалить последнюю пустую страницу

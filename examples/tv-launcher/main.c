@@ -26,42 +26,70 @@ static const char *translated_names[N],*translated_descriptions[N],*translated_t
 static const char *const rates[]={"15","30","60"};
 static const int fps_values[]={15,30,60};
 
-typedef struct {int page,theme,language,rate,opacity,previous_app; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status; PsoControlIcons *prompts; const PsoInputBindings *bindings; int prompt_page,prompt_popup; bool prompt_controller; double prompt_at;} Launcher;
+typedef struct {int page,theme,language,rate,opacity,previous_app,grid_page,context_position,move_position,pointer_x,pointer_y;bool moving,pointer_used; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status; PsoControlIcons *prompts; const PsoInputBindings *bindings; int prompt_page,prompt_popup; bool prompt_controller; double prompt_at;} Launcher;
 #include "settings_store.h"
 #include "app_manager.h"
 static const char *const slot_names[]={"YouTube","Browser","Prime Video"};
 static SDL_Rect grid_rect(int page){return page==0?(SDL_Rect){PSO_SS_MARGIN+PSO_SS_GRID_INSET,PSO_SS_GRID_TOP,W-2*(PSO_SS_MARGIN+PSO_SS_GRID_INSET),PSO_SS_GRID_HEIGHT}:(SDL_Rect){230,290,1460,490};}
 static int card_hit(int page,int x,int y){SDL_Rect r=grid_rect(page);int cols=page==0?4:3,rows=page==0?3:1,gap=PSO_SS_GAP;int cw=(r.w-(cols-1)*gap)/cols,ch=(r.h-(rows-1)*gap)/rows;for(int i=0;i<cols*rows;i++){SDL_Rect b={r.x+(i%cols)*(cw+gap),r.y+(i/cols)*(ch+gap),cw,ch};SDL_Point pt={x,y};if(SDL_PointInRect(&pt,&b))return i;}return -1;}
-static void open_context(Launcher *s,int i){if(s->popup||i<0)return;if(s->page==0&&i<app_count){s->context_app=i;s->context_slot=-1;s->apps.selected=i;s->popup=2;}else if(s->page==2&&i<3&&s->slots[i]>=0){s->context_app=s->slots[i];s->context_slot=i;s->favorites.selected=i;s->popup=2;}}
+static void open_context(Launcher *s,int i){if(s->popup||s->moving||i<0)return;if(s->page==0&&i<TV_CELLS){s->context_position=s->grid_page*TV_CELLS+i+1;s->context_app=app_at(s->context_position);s->context_slot=-1;s->apps.selected=i;s->popup=s->context_app<0?5:2;}else if(s->page==2&&i<3&&s->slots[i]>=0){s->context_app=s->slots[i];s->context_slot=i;s->favorites.selected=i;s->popup=2;}}
+static void change_page(Pso *p,Launcher *s,int delta){int page=s->grid_page+delta;if(page>=0&&page<registry_pages){s->grid_page=page;s->previous_app=-1;s->status=NULL;/* same slot focus */ (void)p;}}
 static void header(Pso *p,Launcher *s,int *next){
  pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,24,W-2*PSO_SS_MARGIN,PSO_SS_HEADER},NULL);
- pso_text(p,80,48,tv_tr(s->page==3?"Manage applications":"TV MENU"));
- if(s->page==0){if(pso_button(p,(SDL_Rect){1370,40,230,54},tv_tr("Settings")))*next=1;if(pso_button(p,(SDL_Rect){1610,40,230,54},tv_tr("Favorites")))*next=2;}
- else if(s->page!=3||manager.mode==0){if(pso_button(p,(SDL_Rect){1610,40,230,54},tv_tr("Back")))*next=s->page==3?1:0;}
+ pso_text(p,80,48,tv_tr(s->page==3?(manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
+ if(s->page==0){
+  char number[48];snprintf(number,sizeof number,"%d / %d",s->grid_page+1,registry_pages);
+  pso_widget_enabled(p,s->grid_page>0);if(pso_button(p,(SDL_Rect){680,40,100,54},"<"))change_page(p,s,-1);
+  pso_text_aligned(p,(SDL_Rect){790,40,220,54},number,PSO_TEXT_CENTER);
+  pso_widget_enabled(p,s->grid_page+1<registry_pages);if(pso_button(p,(SDL_Rect){1020,40,100,54},">"))change_page(p,s,1);
+  pso_widget_enabled(p,!s->moving&&manager.writable&&app_free_position()>0);if(pso_button(p,(SDL_Rect){1150,40,180,54},"+")){manager.add_position=app_free_position();manager_begin(p,-1);*next=3;}
+  pso_widget_enabled(p,!s->moving);if(pso_button(p,(SDL_Rect){1370,40,230,54},tv_tr("Settings")))*next=1;if(pso_button(p,(SDL_Rect){1610,40,230,54},tv_tr("Favorites")))*next=2;pso_widget_enabled(p,true);
+ }
+ else if(s->page!=3){if(pso_button(p,(SDL_Rect){1610,40,230,54},tv_tr("Back")))*next=s->page==3?1:0;}
 }
 static void footer(Pso *p,Launcher *s,double t){
  PsoControlHint hints[16];int n=0;bool pad=s->controller_used;
  if(s->prompt_page!=s->page||s->prompt_popup!=s->popup||s->prompt_controller!=pad){s->prompt_page=s->page;s->prompt_popup=s->popup;s->prompt_controller=pad;s->prompt_at=t;}
  for(int i=0;i<4;i++)hints[n++]=pso_control_action(s->prompts,s->bindings,(PsoAction)i,pad,i==0?tv_tr("Up"):i==1?tv_tr("Down"):i==2?tv_tr("Left"):tv_tr("Right"));
- hints[n++]=pso_control_action(s->prompts,s->bindings,PSO_OK,pad,s->popup||s->page==1||s->page==3?tv_tr("Select"):tv_tr("Launch"));
- if(s->popup||s->page!=0)hints[n++]=pso_control_action(s->prompts,s->bindings,PSO_BACK,pad,tv_tr("Back"));
- if(!s->popup&&(s->page==0||s->page==2)){
+ hints[n++]=pso_control_action(s->prompts,s->bindings,PSO_OK,pad,s->moving?tv_tr("Drop application"):s->popup||s->page==1||s->page==3?tv_tr("Select"):tv_tr("Launch"));
+ if(s->moving||s->popup||s->page!=0)hints[n++]=pso_control_action(s->prompts,s->bindings,PSO_BACK,pad,tv_tr("Back"));
+ if(!s->moving&&!s->popup&&(s->page==0||s->page==2)){
   if(pad)hints[n++]=pso_control_button(s->prompts,SDL_CONTROLLER_BUTTON_X,tv_tr("Options"));
   else {hints[n++]=pso_control_named(s->prompts,"mouse_right","RMB",tv_tr("Options"));hints[n++]=pso_control_key(s->prompts,SDLK_F4,tv_tr("Options"));}
  }
+ if(!s->popup&&s->page==0){if(pad){hints[n++]=pso_control_button(s->prompts,SDL_CONTROLLER_BUTTON_LEFTSHOULDER,tv_tr("Previous page"));hints[n++]=pso_control_button(s->prompts,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,tv_tr("Next page"));}else{hints[n++]=pso_control_key(s->prompts,SDLK_PAGEUP,tv_tr("Previous page"));hints[n++]=pso_control_key(s->prompts,SDLK_PAGEDOWN,tv_tr("Next page"));}}
  if(!pad){hints[n++]=pso_control_named(s->prompts,"mouse_left","LMB",tv_tr("Select"));if(!s->popup){hints[n++]=pso_control_key(s->prompts,SDLK_TAB,tv_tr("Focus"));hints[n++]=pso_control_key(s->prompts,SDLK_F1,tv_tr("Settings"));hints[n++]=pso_control_key(s->prompts,SDLK_F2,tv_tr("Favorites"));}}
- const char *desc=s->page==0?(s->status?tv_tr(s->status):translated_descriptions[s->apps.selected]):s->page==2?(s->status?tv_tr(s->status):(s->favorites.selected>=0&&s->favorites.selected<3&&s->slots[s->favorites.selected]>=0?translated_descriptions[s->slots[s->favorites.selected]]:tv_tr("No application assigned"))):(s->status?tv_tr(s->status):tv_tr("Select a setting. Video effects are based on the factory preset."));
+ int selected=app_at(s->grid_page*TV_CELLS+s->apps.selected+1);
+ const char *desc=s->page==0?(s->status?tv_tr(s->status):selected>=0?tv_tr(apps[selected].desc):tv_tr("Empty slot")):s->page==2?(s->status?tv_tr(s->status):(s->favorites.selected>=0&&s->favorites.selected<3&&s->slots[s->favorites.selected]>=0?translated_descriptions[s->slots[s->favorites.selected]]:tv_tr("No application assigned"))):(s->status?tv_tr(s->status):tv_tr("Select a setting. Video effects are based on the factory preset."));
  if(s->page==3)desc=tv_tr(manager.status?manager.status:!manager.writable?"Registry read-only":"Manage installed applications");
- if(s->page==0&&s->previous_app!=s->apps.selected){s->previous_app=s->apps.selected;s->selected_at=t;s->status=NULL;desc=translated_descriptions[s->apps.selected];}
+ if(s->page==0&&s->previous_app!=s->grid_page*TV_CELLS+s->apps.selected){s->previous_app=s->grid_page*TV_CELLS+s->apps.selected;s->selected_at=t;if(!s->status)desc=selected>=0?tv_tr(apps[selected].desc):tv_tr("Empty slot");}
+ if(s->moving)desc=tv_tr("Choose a destination or cancel");
  pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,980,902,PSO_SS_FOOTER},NULL);
  pso_text_marquee(p,(SDL_Rect){72,996,854,44},desc,t-s->selected_at,75.f);
  pso_panel(p,(SDL_Rect){970,980,902,PSO_SS_FOOTER},NULL);pso_controls_marquee(p,(SDL_Rect){994,996,854,44},hints,n,t-s->prompt_at,PSO_SS_MARQUEE_SPEED);
 }
-static void draw(Pso *p,Launcher *s,SDL_Texture **icons,double t){
+static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,double t){
  int next=s->page; bool modal=s->popup!=0; pso_begin(p,t); if(modal)pso_modal_begin(p,&s->modal);
  header(p,s,&next);if(s->page==0){PsoTheme saved,outline;pso_get_theme(p,&saved);outline=saved;outline.fill.a=0;pso_theme(p,outline);pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,132,W-2*PSO_SS_MARGIN,828},NULL);pso_theme(p,saved);}else pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,132,W-2*PSO_SS_MARGIN,828},NULL);
  if(s->page==0){
-  if(pso_icon_cards(p,grid_rect(0),translated_names,icons,app_count,4,3,PSO_SS_GAP,&s->apps.selected))s->status=app_launch(s->apps.selected,s->test_mode);
+  const char *labels[TV_CELLS];SDL_Texture *textures[TV_CELLS];
+  for(int i=0;i<TV_CELLS;i++){int pos=s->grid_page*TV_CELLS+i+1,a=app_at(pos);labels[i]=a>=0&&(!s->moving||pos!=s->move_position)?tv_tr(apps[a].name):NULL;textures[i]=a>=0?icons[a]:NULL;}
+  if(pso_icon_cards_selectable(p,grid_rect(0),labels,textures,TV_CELLS,4,3,PSO_SS_GAP,&s->apps.selected,true)){
+   int pos=s->grid_page*TV_CELLS+s->apps.selected+1,a=app_at(pos);
+   if(s->moving){int from=app_at(s->move_position);if(from>=0&&pos!=s->move_position){TvApp draft[N];memcpy(draft,apps,sizeof draft);draft[from].position=pos;if(a>=0)draft[a].position=s->move_position;if(manager_commit(s,draft,app_count)){s->moving=false;s->status=manager.status;}else s->status=manager.status;}else s->moving=false;}
+   else if(a<0)open_context(s,s->apps.selected);else s->status=app_launch(a,s->test_mode);
+  }
+  if(s->moving&&pso_back(p)){s->moving=false;s->status=NULL;}
+  if(s->moving){SDL_Rect g=grid_rect(0);int cw=(g.w-3*PSO_SS_GAP)/4,ch=(g.h-2*PSO_SS_GAP)/3;
+   int i=s->apps.selected;if(s->pointer_used){int hit=card_hit(0,s->pointer_x,s->pointer_y);if(hit>=0)i=hit;}
+   SDL_Rect target={g.x+(i%4)*(cw+PSO_SS_GAP),g.y+(i/4)*(ch+PSO_SS_GAP),cw,ch};
+   SDL_BlendMode blend;Uint8 red,green,blue,alpha;SDL_GetRenderDrawBlendMode(renderer,&blend);SDL_GetRenderDrawColor(renderer,&red,&green,&blue,&alpha);
+   SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);SDL_SetRenderDrawColor(renderer,0,0,0,78);SDL_RenderFillRect(renderer,&g);
+   SDL_SetRenderDrawColor(renderer,255,190,115,230);for(int k=0;k<4;k++){SDL_Rect b={target.x+k,target.y+k,target.w-2*k,target.h-2*k};SDL_RenderDrawRect(renderer,&b);}
+   SDL_SetRenderDrawBlendMode(renderer,blend);SDL_SetRenderDrawColor(renderer,red,green,blue,alpha);
+   int from=app_at(s->move_position);int x=s->pointer_used?s->pointer_x:target.x+cw/2,y=s->pointer_used?s->pointer_y:target.y+ch/2;
+   if(from>=0&&icons[from])pso_image_fit(p,(SDL_Rect){x-80,y-80,160,160},icons[from]);
+  }
   /* Launch feedback is shown in the footer, not over the cards. */
  }else if(s->page==1){
   pso_choice(p,(SDL_Rect){100,206,1720,90},tv_tr("Language"),tv_language_names,TV_LANG_COUNT,&s->language);
@@ -71,8 +99,8 @@ static void draw(Pso *p,Launcher *s,SDL_Texture **icons,double t){
   pso_separator(p,(SDL_Rect){100,660,1720,8});
   if(pso_button(p,(SDL_Rect){100,688,1720,90},tv_tr("Save settings")))s->status=!s->test_mode&&tv_settings_save(s)?"Settings saved":"Settings not saved";
   if(pso_button(p,(SDL_Rect){100,792,1720,90},tv_tr("Load settings")))s->status=!s->test_mode&&tv_settings_load(s)?"Settings loaded":"No valid saved settings";
-  if(pso_button(p,(SDL_Rect){100,898,1720,52},tv_tr("Manage applications"))){next=3;manager.status=NULL;}
- }else if(s->page==3){if(manager_draw(p,s))next=1;}else{
+  if(pso_button(p,(SDL_Rect){100,898,1720,52},tv_tr("Application pages")))s->popup=6;
+ }else if(s->page==3){if(manager_draw(p,s))next=0;}else{
   const char *labels[3];SDL_Texture *textures[3];
   for(int i=0;i<3;i++){int app=s->slots[i];labels[i]=app>=0?translated_names[app]:NULL;textures[i]=app>=0?icons[app]:NULL;pso_text_aligned(p,(SDL_Rect){230+i*493,220,474,52},tv_tr(slot_names[i]),PSO_TEXT_CENTER);}
   if(pso_icon_cards(p,grid_rect(2),labels,textures,3,3,1,PSO_SS_GAP,&s->favorites.selected))s->status=app_launch(s->slots[s->favorites.selected],s->test_mode);
@@ -80,7 +108,7 @@ static void draw(Pso *p,Launcher *s,SDL_Texture **icons,double t){
  footer(p,s,t);
  if(modal){
   pso_modal_foreground(p);int target=s->popup;bool close=false;
-  pso_panel(p,(SDL_Rect){480,200,960,680},s->popup==1?tv_tr("VIDEO EFFECTS"):s->popup==2?translated_names[s->context_app]:s->popup==3?tv_tr("ASSIGN FAVORITE"):tv_tr("APPLICATION INFO"));
+  pso_panel(p,(SDL_Rect){480,200,960,680},s->popup==1?tv_tr("VIDEO EFFECTS"):s->popup==2?translated_names[s->context_app]:s->popup==3?tv_tr("ASSIGN FAVORITE"):s->popup==5?tv_tr("Empty slot"):s->popup==6?tv_tr("Application pages"):tv_tr("APPLICATION INFO"));
   if(s->popup==1){
    pso_widget_enabled(p,s->alpha_available);pso_toggle(p,(SDL_Rect){530,290,860,58},tv_tr("Cyber Background"),&s->cyber_on);pso_widget_enabled(p,true);
    if(!s->alpha_available)pso_text_ellipsis(p,(SDL_Rect){530,350,860,40},tv_tr("Desktop alpha unavailable on this backend"),PSO_TEXT_LEFT);
@@ -89,8 +117,21 @@ static void draw(Pso *p,Launcher *s,SDL_Texture **icons,double t){
    pso_choice(p,(SDL_Rect){530,540,860,58},tv_tr("FPS limit"),rates,3,&s->rate);
    pso_toggle(p,(SDL_Rect){530,610,860,58},tv_tr("CRT / Sweet Spot FX"),&s->crt);
   }else if(s->popup==2){
-   if(pso_button(p,(SDL_Rect){530,320,860,64},s->context_slot<0?tv_tr("Add to favorites"):tv_tr("Remove from favorites"))){if(s->context_slot<0)target=3;else{s->slots[s->context_slot]=-1;close=true;}}
-   if(pso_button(p,(SDL_Rect){530,400,860,64},tv_tr("Information")))target=4;
+   if(pso_button(p,(SDL_Rect){530,270,860,64},s->context_slot<0?tv_tr("Add to favorites"):tv_tr("Remove from favorites"))){if(s->context_slot<0)target=3;else{s->slots[s->context_slot]=-1;close=true;}}
+   if(pso_button(p,(SDL_Rect){530,350,860,64},tv_tr("Information")))target=4;
+   if(s->context_slot<0){pso_widget_enabled(p,manager.writable);
+    if(pso_button(p,(SDL_Rect){530,430,860,64},tv_tr("Edit application"))){manager_begin(p,s->context_app);next=3;close=true;}
+    if(pso_button(p,(SDL_Rect){530,510,860,64},tv_tr("Move application"))){s->moving=true;s->move_position=s->context_position;s->pointer_used=false;close=true;}
+    if(pso_button(p,(SDL_Rect){530,590,860,64},tv_tr("Remove application"))){manager.list.selected=s->context_app;manager.mode=3;manager.status=NULL;next=3;close=true;}
+    pso_widget_enabled(p,true);
+   }
+  }else if(s->popup==5){
+   pso_widget_enabled(p,manager.writable&&app_count<N);if(pso_button(p,(SDL_Rect){530,340,860,76},tv_tr("Add application"))){manager.add_position=s->context_position;manager_begin(p,-1);next=3;close=true;}pso_widget_enabled(p,true);
+  }else if(s->popup==6){
+   char number[48];snprintf(number,sizeof number,"%d / %d",registry_pages,TV_MAX_PAGES);pso_key_value(p,(SDL_Rect){530,300,860,64},tv_tr("Application pages"),number);
+   for(int d=-1;d<=1;d+=2){int wanted=registry_pages+d;pso_widget_enabled(p,manager.writable&&wanted>=app_min_pages(apps,app_count)&&wanted>=1&&wanted<=TV_MAX_PAGES);
+    if(pso_button(p,(SDL_Rect){530,d<0?410:500,860,70},tv_tr(d<0?"Remove empty last page":"Add page"))){int old=registry_pages;registry_pages=wanted;if(!app_registry_save(manager.path,apps,app_count)){registry_pages=old;s->status="Registry not saved";}else {if(s->grid_page>=registry_pages)s->grid_page=registry_pages-1;s->status="Registry saved";}}}
+   pso_widget_enabled(p,true);
   }else if(s->popup==3){
    for(int i=0;i<3;i++){char label[160];snprintf(label,sizeof label,"%s : %s",tv_tr(slot_names[i]),s->slots[i]<0?tv_tr("Empty"):translated_names[s->slots[i]]);if(pso_button(p,(SDL_Rect){530,320+i*80,860,64},label)){for(int j=0;j<3;j++)if(s->slots[j]==s->context_app)s->slots[j]=-1;s->slots[i]=s->context_app;close=true;}}
   }else{pso_key_value(p,(SDL_Rect){530,320,860,60},tv_tr("Name"),translated_names[s->context_app]);char executable[4096],metadata[128];app_info(s->context_app,executable,sizeof executable,metadata,sizeof metadata);pso_key_value(p,(SDL_Rect){530,390,860,60},tv_tr("Size / date"),metadata);pso_text_ellipsis(p,(SDL_Rect){530,455,860,50},executable,PSO_TEXT_LEFT);pso_text_wrapped(p,(SDL_Rect){530,520,860,170},translated_descriptions[s->context_app],45,3);}
@@ -106,7 +147,7 @@ static SDL_Texture *placeholder(SDL_Renderer *r,int i){
  Uint32 color=SDL_MapRGBA(surface->format,120,225,230,255);
  SDL_Rect a={18,18,92,8},b={18,102,92,8},c={18,18,8,92},d={102,18,8,92};
  SDL_FillRect(surface,&a,color);SDL_FillRect(surface,&b,color);SDL_FillRect(surface,&c,color);SDL_FillRect(surface,&d,color);
- for(int j=0;j<=i;j++){SDL_Rect bar={35+(j%3)*20,39+(j/3)*20,13,13};SDL_FillRect(surface,&bar,color);}
+ for(int j=0;j<=i%9;j++){SDL_Rect bar={35+(j%3)*20,39+(j/3)*20,13,13};SDL_FillRect(surface,&bar,color);}
  SDL_Texture *tex=SDL_CreateTextureFromSurface(r,surface);SDL_FreeSurface(surface);if(tex)SDL_SetTextureBlendMode(tex,SDL_BLENDMODE_BLEND);return tex;
 }
 static bool reload_icons(SDL_Renderer *r,const char *assets,SDL_Texture **icons){
@@ -134,7 +175,7 @@ int main(int argc,char **argv){
   retry_gles: SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE,alpha_requested?8:0);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
-  window=SDL_CreateWindow("PSO TV Launcher - 0980",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0980b",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_alpha.glsl",assets);
   if(window)gl=pso_gles_create(window,path,W,H);
   if(gl&&config.tuned){snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_tuned_alpha.glsl",assets);if(!pso_gles_load_tuned(gl,path)){pso_gles_destroy(gl);gl=NULL;}}
@@ -142,7 +183,7 @@ int main(int argc,char **argv){
   if(!r){pso_gles_destroy(gl);gl=NULL;SDL_FreeSurface(surface);surface=NULL;if(window)SDL_DestroyWindow(window);window=NULL;if(alpha_requested){alpha_requested=false;pso_desktop_alpha_reset();goto retry_gles;}}
  }
  if(!r&&!force_gl){pso_desktop_alpha_reset();if(want_gl)fprintf(stderr,"GLES unavailable: SDL fallback, CRT/retro FX unavailable\n");
-  window=SDL_CreateWindow("PSO TV Launcher - 0980 (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0980b (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   if(window)r=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);}
  Pso *p=NULL;PsoControlIcons *prompts=NULL;PsoCyber *cyber=NULL;SDL_Texture *icons[N]={0};SDL_GameController *controller=NULL;int result=1;
  if(!r||SDL_RenderSetLogicalSize(r,W,H)!=0)goto done;
@@ -166,19 +207,21 @@ int main(int argc,char **argv){
    if(e.type==SDL_KEYDOWN||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEMOTION)s.controller_used=false;
    if(e.type==SDL_CONTROLLERBUTTONDOWN||(e.type==SDL_CONTROLLERAXISMOTION&&(e.caxis.value>input.bindings.axis_threshold||e.caxis.value< -input.bindings.axis_threshold)))s.controller_used=true;
    if(s.page==3&&manager_event(&e))continue;
-   if(s.page!=3&&!s.popup&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F4)||(e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_X))){open_context(&s,s.page==0?s.apps.selected:s.favorites.selected);continue;}
-   if(s.page!=3&&e.type==SDL_KEYDOWN&&!e.key.repeat&&!s.popup){SDL_Keycode key=e.key.keysym.sym;if(key==SDLK_F1||key==SDLK_F2){s.page=key==SDLK_F1?1:2;pso_focus_reset(p);continue;}if(key==SDLK_TAB){int count=s.page==0?app_count+2:s.page==1?8:1+(s.slots[0]>=0)+(s.slots[1]>=0)+(s.slots[2]>=0);pso_focus_set(p,(pso_focus_index(p)+1)%count);continue;}}
+   if(s.page!=3&&!s.moving&&!s.popup&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F4)||(e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_X))){open_context(&s,s.page==0?s.apps.selected:s.favorites.selected);continue;}
+   if(s.page==0&&!s.popup){int delta=0;if(e.type==SDL_KEYDOWN&&!e.key.repeat){if(e.key.keysym.sym==SDLK_PAGEUP)delta=-1;if(e.key.keysym.sym==SDLK_PAGEDOWN)delta=1;}if(e.type==SDL_CONTROLLERBUTTONDOWN){if(e.cbutton.button==SDL_CONTROLLER_BUTTON_LEFTSHOULDER)delta=-1;if(e.cbutton.button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)delta=1;}if(delta){change_page(p,&s,delta);continue;}}
+   if(s.page!=3&&!s.moving&&e.type==SDL_KEYDOWN&&!e.key.repeat&&!s.popup){SDL_Keycode key=e.key.keysym.sym;if(key==SDLK_F1||key==SDLK_F2){s.page=key==SDLK_F1?1:2;pso_focus_reset(p);continue;}if(key==SDLK_TAB){int count=s.page==0?TV_CELLS+5:s.page==1?8:1+(s.slots[0]>=0)+(s.slots[1]>=0)+(s.slots[2]>=0);pso_focus_set(p,(pso_focus_index(p)+1)%count);continue;}}
    int x=0,y=0;if(e.type==SDL_MOUSEMOTION){x=e.motion.x;y=e.motion.y;}else if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){x=e.button.x;y=e.button.y;}else SDL_GetMouseState(&x,&y);
    /* SDL renderer logical size already transforms mouse event coordinates. */
    if(gl&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL)){
     int lx,ly;if(s.crt&&config.tuned)pso_gles_pointer_tuned(gl,x,y,&tuning,&lx,&ly);else pso_gles_pointer(gl,x,y,s.crt,&lx,&ly);x=lx;y=ly;
    }
-   if((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&e.button.button==SDL_BUTTON_RIGHT){if(e.type==SDL_MOUSEBUTTONDOWN&&(s.page==0||s.page==2))open_context(&s,card_hit(s.page,x,y));continue;}
+   if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN){s.pointer_x=x;s.pointer_y=y;s.pointer_used=true;}else if(e.type==SDL_KEYDOWN||e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERAXISMOTION)s.pointer_used=false;
+   if((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&e.button.button==SDL_BUTTON_RIGHT){if(s.moving&&e.type==SDL_MOUSEBUTTONDOWN){s.moving=false;continue;}if(e.type==SDL_MOUSEBUTTONDOWN&&(s.page==0||s.page==2))open_context(&s,card_hit(s.page,x,y));continue;}
    pso_input_event(&input,&e,x,y);
   }
   if(!running)break;
   app_reap();
-  if(smoke){s.page=frames%3;s.popup=frames==3?1:0;if(frames==3)s.page=1;if(frames>=4){s.page=3;s.popup=0;if(frames==5)manager_begin(p,0);}pso_focus_reset(p);}
+  if(smoke){s.page=frames%3;s.popup=frames==3?1:0;if(frames==3)s.page=1;if(frames>=4){s.page=3;s.popup=0;if(frames==4)manager_begin(p,0);if(frames==5){manager_exit_editor(p);s.page=0;s.grid_page=1;s.apps.selected=0;s.context_position=13;s.context_app=-1;s.popup=5;}}pso_focus_reset(p);}
   if(manager.changed){if(!reload_icons(r,assets,icons))goto done;manager.changed=false;applied_language=-1;}
   if(applied_language!=s.language){
    bool cjk=s.language>=7;const char *wanted=cjk&&unicode_n>0&&(size_t)unicode_n<sizeof unicode_font?unicode_font:font;
@@ -195,7 +238,7 @@ int main(int argc,char **argv){
   PsoCyberPalette palette=pso_ss_cyber_palettes[s.theme];pso_cyber_palette(cyber,&palette);
   pso_cyber_configure(cyber,&config.cyber);
   if(s.cyber_on){if(!pso_cyber_render_layers(cyber,t,PSO_CYBER_LAYER_CLEAR|(s.grid?PSO_CYBER_LAYER_GRID:0)|(s.glyphs?PSO_CYBER_LAYER_GLYPHS:0)))goto done;}else{SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);}
-  bool cyber_frame=s.cyber_on; static bool previous_cyber=true; if(cyber_frame!=previous_cyber){if(!cyber_frame&&s.alpha_available)pso_desktop_alpha_check(window);previous_cyber=cyber_frame;} pso_input_apply(&input,p,SDL_GetTicks());draw(p,&s,icons,t);SDL_RenderPresent(r);
+  bool cyber_frame=s.cyber_on; static bool previous_cyber=true; if(cyber_frame!=previous_cyber){if(!cyber_frame&&s.alpha_available)pso_desktop_alpha_check(window);previous_cyber=cyber_frame;} pso_input_apply(&input,p,SDL_GetTicks());draw(p,&s,r,icons,t);SDL_RenderPresent(r);
   if(gl){pso_gles_retro_settings(gl,&config.fx);bool ok=!cyber_frame?pso_gles_present_alpha_fx(gl,surface,s.crt,config.scan/10.f,config.mask/100.f,s.crt&&config.tuned?&tuning:NULL):s.crt&&config.tuned?pso_gles_present_tuned(gl,surface,config.scan/10.f,config.mask/100.f,&tuning):pso_gles_present(gl,surface,s.crt,config.scan/10.f,config.mask/100.f);if(!ok||(force_gl&&cyber_frame&&config.tuned&&s.crt&&!pso_gles_retro_ready(gl)))goto done;}
   if(smoke&&++frames>=6)break;
   double elapsed=(double)(SDL_GetPerformanceCounter()-frame)/freq;double remaining=1.0/fps_values[s.rate]-elapsed;if(remaining>0)SDL_Delay((Uint32)(remaining*1000.0));

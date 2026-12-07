@@ -101,3 +101,12 @@ Registry read-only	注册表只读
 Invalid application fields	字段无效
 Cannot open directory	无法打开目录
 Path too long	路径过长
+Application pages	应用页面
+Empty slot	空位
+Previous page	上一页
+Next page	下一页
+Move application	移动应用
+Drop application	放置应用
+Choose a destination or cancel	选择位置或取消
+Add page	添加页面
+Remove empty last page	删除末尾空白页

@@ -101,3 +101,12 @@ Registry read-only	Register schreibgeschützt
 Invalid application fields	Ungültige Eingaben
 Cannot open directory	Ordner kann nicht geöffnet werden
 Path too long	Pfad zu lang
+Application pages	Anwendungsseiten
+Empty slot	Leerer Platz
+Previous page	Vorherige Seite
+Next page	Nächste Seite
+Move application	Anwendung verschieben
+Drop application	Anwendung ablegen
+Choose a destination or cancel	Ziel wählen oder abbrechen
+Add page	Seite hinzufügen
+Remove empty last page	Letzte leere Seite entfernen

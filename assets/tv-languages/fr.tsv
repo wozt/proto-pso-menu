@@ -101,3 +101,12 @@ Registry read-only	Registre en lecture seule
 Invalid application fields	Champs invalides
 Cannot open directory	Impossible d’ouvrir le dossier
 Path too long	Chemin trop long
+Application pages	Pages d’applications
+Empty slot	Case vide
+Previous page	Page précédente
+Next page	Page suivante
+Move application	Déplacer l’application
+Drop application	Déposer l’application
+Choose a destination or cancel	Choisir une destination ou annuler
+Add page	Ajouter une page
+Remove empty last page	Retirer la dernière page vide

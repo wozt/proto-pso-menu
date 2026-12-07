@@ -101,3 +101,12 @@ Registry read-only	읽기 전용 목록
 Invalid application fields	잘못된 입력
 Cannot open directory	폴더를 열 수 없음
 Path too long	경로가 너무 김
+Application pages	앱 페이지
+Empty slot	빈 슬롯
+Previous page	이전 페이지
+Next page	다음 페이지
+Move application	앱 이동
+Drop application	앱 놓기
+Choose a destination or cancel	위치를 선택하거나 취소
+Add page	페이지 추가
+Remove empty last page	마지막 빈 페이지 제거

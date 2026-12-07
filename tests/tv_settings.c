@@ -23,5 +23,9 @@ int main(int argc,char **argv){
  assert(!strcmp(app_launch(7,true),"Launch suppressed in smoke test"));app_reap();char executable[4096],metadata[128];app_info(7,executable,sizeof executable,metadata,sizeof metadata);
  char argbuf[512],*av[TV_ARG_MAX+1];assert(app_args_parse("one \"two words\"",argbuf,av));assert(!strcmp(av[0],"one")&&!strcmp(av[1],"two words")&&!av[2]);
  assert(!app_args_parse("'unterminated",argbuf,av));strcpy(apps[0].args,"--example");assert(app_registry_save(path,apps,app_count));assert(app_registry_load(path));assert(!strcmp(apps[0].args,"--example"));
+ assert(registry_pages==3);int moved=app_find("calculator");apps[moved].position=37;registry_pages=4;
+ assert(app_registry_save(path,apps,app_count));assert(app_registry_load(path));assert(registry_pages==4&&app_at(37)==app_find("calculator")&&app_at(1)==-1);
+ assert(app_free_position()==1);assert(app_min_pages(apps,app_count)==4);
+ assert(app_registry_save(path,apps,0));assert(app_registry_load(path));assert(app_count==0&&registry_pages==4&&app_free_position()==1);
  remove(path);puts("TV settings and registry OK");return 0;
 }

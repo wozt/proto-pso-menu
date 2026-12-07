@@ -110,7 +110,16 @@ static const char *const tv_keys[]={
  "Registry read-only",
  "Invalid application fields",
  "Cannot open directory",
- "Path too long"
+ "Path too long",
+ "Application pages",
+ "Empty slot",
+ "Previous page",
+ "Next page",
+ "Move application",
+ "Drop application",
+ "Choose a destination or cancel",
+ "Add page",
+ "Remove empty last page"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])
 static char tv_values[TV_LANG_COUNT][TV_KEY_COUNT][TV_I18N_CAP];

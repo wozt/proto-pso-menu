@@ -22,6 +22,10 @@ bool pso_list_icons(Pso *p, SDL_Rect r, const char *const *items,
 bool pso_icon_grid(Pso *p, SDL_Rect r, const char *const *labels,
                    SDL_Texture *const *images, int count, int columns, PsoList *state);
 /* Fixed rows/columns, separate translucent frames, NULL label = empty slot. */
+/* Empty slots remain visually transparent but accept focus and activation. */
+bool pso_icon_cards_selectable(Pso *p, SDL_Rect r, const char *const *labels,
+                    SDL_Texture *const *images, int count, int columns,
+                    int rows, int gap, int *selected,bool empty_selectable);
 bool pso_icon_cards(Pso *p, SDL_Rect r, const char *const *labels,
                     SDL_Texture *const *images, int count, int columns,
                     int rows, int gap, int *selected);
