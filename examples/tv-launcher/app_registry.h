@@ -1,5 +1,8 @@
 #ifndef TV_APP_REGISTRY_H
 #define TV_APP_REGISTRY_H
+#ifndef TV_APP_TR
+#define TV_APP_TR(x) (x)
+#endif
 #include <sys/stat.h>
 #include <time.h>
 #if defined(__unix__)
@@ -67,8 +70,8 @@ static const char *app_launch(int index,bool test){
 #endif
 }
 static void app_info(int i,char *path,size_t cap,char *info,size_t size){
- struct stat st;if(!app_resolve(apps[i].command,path,cap)||stat(path,&st)){snprintf(path,cap,"%s",apps[i].command);snprintf(info,size,"Not installed");return;}
+ struct stat st;if(!app_resolve(apps[i].command,path,cap)||stat(path,&st)){snprintf(path,cap,"%s",apps[i].command);snprintf(info,size,"%s",TV_APP_TR("Not installed"));return;}
  char date[32]="unknown";struct tm *tm=localtime(&st.st_mtime);if(tm)strftime(date,sizeof date,"%Y-%m-%d",tm);
- snprintf(info,size,"%lld bytes / %s",(long long)st.st_size,date);
+ snprintf(info,size,"%lld %s / %s",(long long)st.st_size,TV_APP_TR("bytes"),TV_APP_TR(date));
 }
 #endif

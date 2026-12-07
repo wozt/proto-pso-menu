@@ -40,6 +40,14 @@ Pso *pso_create(SDL_Renderer *r,const char *path,int size){
  p->rng=SDL_GetTicks() ^ 0x9e3779b9u; p->crt=(PsoCrt){.35f,.015f,.12f};return p;
 }
 void pso_destroy(Pso *p){if(!p)return;clear_text_cache(p);free(p->popup.owned_items);TTF_CloseFont(p->font);free(p->font_path);if(p->ttf_owned)TTF_Quit();free(p);}
+bool pso_set_font_path(Pso *p,const char *path){
+ if(!p||!path||!*path)return false;
+ if(!strcmp(p->font_path,path))return true;
+ int size=(int)lroundf(p->font_size*p->ui_scale);if(size<1)size=1;
+ TTF_Font *font=TTF_OpenFont(path,size);if(!font)return false;
+ char *copy=malloc(strlen(path)+1);if(!copy){TTF_CloseFont(font);return false;}strcpy(copy,path);
+ clear_text_cache(p);TTF_CloseFont(p->font);free(p->font_path);p->font=font;p->font_path=copy;return true;
+}
 void pso_set_ui_scale(Pso *p,float scale){
  if(!p)return;
  scale=normalize_scale(scale);

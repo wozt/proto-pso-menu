@@ -1,7 +1,7 @@
 #ifndef TV_SETTINGS_STORE_H
 #define TV_SETTINGS_STORE_H
 static bool tv_settings_valid(const int v[11]){
- if(v[0]<0||v[0]>=15||v[1]<0||v[1]>=2||v[2]<0||v[2]>=3||v[3]<0||v[3]>100)return false;
+ if(v[0]<0||v[0]>=15||v[1]<0||v[1]>=TV_LANG_COUNT||v[2]<0||v[2]>=3||v[3]<0||v[3]>100)return false;
  for(int i=4;i<8;i++)if(v[i]!=0&&v[i]!=1)return false;
  for(int i=8;i<11;i++){if(v[i]<-1||v[i]>=app_count)return false;for(int j=8;j<i;j++)if(v[i]>=0&&v[i]==v[j])return false;}
  return true;

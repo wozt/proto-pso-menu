@@ -1,0 +1,80 @@
+# English key<TAB>translation (UTF-8)
+TV MENU	ТВ-МЕНЮ
+Settings	Настройки
+Favorites	Избранное
+Back	Назад
+Up	Вверх
+Down	Вниз
+Left	Влево
+Right	Вправо
+Select	Выбрать
+Launch	Запустить
+Options	Параметры
+Focus	Фокус
+No application assigned	Приложение не назначено
+Select a setting. Video effects are based on the factory preset.	Выберите настройку. Видеоэффекты используют заводской профиль.
+Language	Язык
+Video effects	Видеоэффекты
+Menu color	Цвет меню
+Opacity	Непрозрачность
+Save settings	Сохранить настройки
+Load settings	Загрузить настройки
+Settings saved	Настройки сохранены
+Settings not saved	Настройки не сохранены
+Settings loaded	Настройки загружены
+No valid saved settings	Нет допустимых настроек
+VIDEO EFFECTS	ВИДЕОЭФФЕКТЫ
+ASSIGN FAVORITE	НАЗНАЧИТЬ ИЗБРАННОЕ
+APPLICATION INFO	СВЕДЕНИЯ О ПРИЛОЖЕНИИ
+Cyber Background	Киберфон
+Desktop alpha unavailable on this backend	Прозрачность рабочего стола недоступна
+Cyber grid	Киберсетка
+Cyber glyphs	Киберсимволы
+FPS limit	Лимит FPS
+CRT / Sweet Spot FX	CRT / Эффекты Sweet Spot
+Add to favorites	В избранное
+Remove from favorites	Удалить из избранного
+Information	Информация
+Empty	Пусто
+Name	Имя
+Size / date	Размер / дата
+Not installed	Не установлено
+Launch suppressed in smoke test	Запуск отключён в тесте
+Application not installed or not executable	Приложение отсутствует или не исполняется
+Too many running applications	Слишком много запущенных приложений
+Application launch failed	Ошибка запуска
+Application started	Приложение запущено
+Application launching unavailable on this platform	Запуск на этой платформе недоступен
+Calculator	Калькулятор
+Media Player	Медиаплеер
+Files	Файлы
+Terminal	Терминал
+Music	Музыка
+Photos	Фото
+Browser	Браузер
+System	Система
+Perform mathematical calculations.	Выполняйте математические вычисления.
+Play audio and video files.	Воспроизводите аудио и видео.
+Browse local files and storage.	Просматривайте локальные файлы и накопители.
+Open a terminal.	Откройте терминал.
+Listen to music.	Слушайте музыку.
+View photographs.	Просматривайте фотографии.
+Browse the web.	Просматривайте веб-страницы.
+Open system settings.	Откройте настройки системы.
+Cyan	Циан
+Azure	Лазурь
+Emerald	Изумруд
+Amber	Янтарь
+Violet	Фиолетовый
+Monochrome	Монохром
+Silver	Серебро
+Gold	Золото
+Crimson	Багряный
+Cobalt	Кобальт
+Copper	Медь
+Ice	Лёд
+Forest	Лес
+Matrix	Матрица
+Mint	Мята
+bytes	байт
+unknown	неизвестно

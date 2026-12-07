@@ -54,6 +54,9 @@ test('tv-launcher-foundations',tv_foundations_test,env:['SDL_VIDEODRIVER=dummy',
 test('tv-launcher-smoke',tv_launcher,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 tv_cards_test=executable('tv-cards-test','tests/tv_cards.c',dependencies:pso_dep)
 test('tv-icon-cards',tv_cards_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+tv_i18n_test=executable('tv-i18n-test','tests/tv_i18n.c')
+test('tv-i18n',tv_i18n_test,args:[meson.project_source_root()])
+install_subdir('assets/tv-languages',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 if have_gles
   tv_xvfb=find_program('xvfb-run',required:false)
   if tv_xvfb.found()

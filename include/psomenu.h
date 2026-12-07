@@ -38,6 +38,8 @@ typedef struct {
 } PsoVirtualKeyboardSession;
 /* Renderer and font path are supplied by host. Renderer remains host-owned. */
 Pso *pso_create(SDL_Renderer *renderer, const char *font_path, int font_size);
+/* Replace the UI font at current scale, preserving state; failure leaves the old font active. */
+bool pso_set_font_path(Pso *p,const char *path);
 void pso_destroy(Pso *p);
 /* Scales only the UI drawn through this context.  Geometry, hit testing and
  * text caches are updated together; host-owned scene pixels are untouched.

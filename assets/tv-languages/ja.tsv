@@ -1,0 +1,80 @@
+# English key<TAB>translation (UTF-8)
+TV MENU	テレビメニュー
+Settings	設定
+Favorites	お気に入り
+Back	戻る
+Up	上
+Down	下
+Left	左
+Right	右
+Select	選択
+Launch	起動
+Options	オプション
+Focus	フォーカス
+No application assigned	アプリ未割り当て
+Select a setting. Video effects are based on the factory preset.	設定を選択。映像効果は初期プリセットを使用します。
+Language	言語
+Video effects	映像効果
+Menu color	メニュー色
+Opacity	不透明度
+Save settings	設定を保存
+Load settings	設定を読み込む
+Settings saved	設定を保存しました
+Settings not saved	設定を保存できません
+Settings loaded	設定を読み込みました
+No valid saved settings	有効な保存設定なし
+VIDEO EFFECTS	映像効果
+ASSIGN FAVORITE	お気に入りを割り当て
+APPLICATION INFO	アプリ情報
+Cyber Background	サイバー背景
+Desktop alpha unavailable on this backend	デスクトップ透過は利用不可
+Cyber grid	サイバーグリッド
+Cyber glyphs	サイバー文字
+FPS limit	FPS 上限
+CRT / Sweet Spot FX	CRT / Sweet Spot 効果
+Add to favorites	お気に入りに追加
+Remove from favorites	お気に入りから削除
+Information	情報
+Empty	空
+Name	名前
+Size / date	サイズ / 日付
+Not installed	未インストール
+Launch suppressed in smoke test	テスト中は起動しません
+Application not installed or not executable	アプリが未導入または実行不可
+Too many running applications	実行中のアプリが多すぎます
+Application launch failed	起動に失敗しました
+Application started	アプリを起動しました
+Application launching unavailable on this platform	この環境では起動できません
+Calculator	電卓
+Media Player	メディアプレーヤー
+Files	ファイル
+Terminal	端末
+Music	音楽
+Photos	写真
+Browser	ブラウザー
+System	システム
+Perform mathematical calculations.	数学の計算を行います。
+Play audio and video files.	音声と動画を再生します。
+Browse local files and storage.	ローカルファイルを閲覧します。
+Open a terminal.	端末を開きます。
+Listen to music.	音楽を聴きます。
+View photographs.	写真を表示します。
+Browse the web.	ウェブを閲覧します。
+Open system settings.	システム設定を開きます。
+Cyan	シアン
+Azure	空色
+Emerald	エメラルド
+Amber	琥珀
+Violet	紫
+Monochrome	モノクロ
+Silver	銀
+Gold	金
+Crimson	深紅
+Cobalt	コバルト
+Copper	銅
+Ice	氷
+Forest	森
+Matrix	マトリックス
+Mint	ミント
+bytes	バイト
+unknown	不明

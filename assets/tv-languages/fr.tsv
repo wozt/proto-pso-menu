@@ -1,0 +1,80 @@
+# English key<TAB>translation (UTF-8)
+TV MENU	MENU TV
+Settings	Réglages
+Favorites	Favoris
+Back	Retour
+Up	Haut
+Down	Bas
+Left	Gauche
+Right	Droite
+Select	Sélectionner
+Launch	Lancer
+Options	Options
+Focus	Focus
+No application assigned	Aucune application assignée
+Select a setting. Video effects are based on the factory preset.	Choisissez un réglage. Les effets vidéo utilisent le profil d’usine.
+Language	Langue
+Video effects	Effets vidéo
+Menu color	Couleur du menu
+Opacity	Opacité
+Save settings	Enregistrer les réglages
+Load settings	Charger les réglages
+Settings saved	Réglages enregistrés
+Settings not saved	Réglages non enregistrés
+Settings loaded	Réglages chargés
+No valid saved settings	Aucun réglage valide enregistré
+VIDEO EFFECTS	EFFETS VIDÉO
+ASSIGN FAVORITE	ASSIGNER UN FAVORI
+APPLICATION INFO	INFORMATIONS APPLICATION
+Cyber Background	Fond Cyber
+Desktop alpha unavailable on this backend	Transparence indisponible sur ce backend
+Cyber grid	Grille Cyber
+Cyber glyphs	Glyphes Cyber
+FPS limit	Limite FPS
+CRT / Sweet Spot FX	CRT / Effets Sweet Spot
+Add to favorites	Ajouter aux favoris
+Remove from favorites	Retirer des favoris
+Information	Informations
+Empty	Vide
+Name	Nom
+Size / date	Taille / date
+Not installed	Non installé
+Launch suppressed in smoke test	Lancement désactivé pendant le test
+Application not installed or not executable	Application absente ou non exécutable
+Too many running applications	Trop d'applications en cours
+Application launch failed	Échec du lancement
+Application started	Application lancée
+Application launching unavailable on this platform	Lancement indisponible sur cette plateforme
+Calculator	Calculatrice
+Media Player	Lecteur multimédia
+Files	Fichiers
+Terminal	Terminal
+Music	Musique
+Photos	Photos
+Browser	Navigateur
+System	Système
+Perform mathematical calculations.	Effectuer des calculs mathématiques.
+Play audio and video files.	Lire des fichiers audio et vidéo.
+Browse local files and storage.	Parcourir les fichiers et stockages locaux.
+Open a terminal.	Ouvrir un terminal.
+Listen to music.	Écouter de la musique.
+View photographs.	Afficher des photos.
+Browse the web.	Naviguer sur le Web.
+Open system settings.	Ouvrir les réglages système.
+Cyan	Cyan
+Azure	Azur
+Emerald	Émeraude
+Amber	Ambre
+Violet	Violet
+Monochrome	Monochrome
+Silver	Argent
+Gold	Or
+Crimson	Cramoisi
+Cobalt	Cobalt
+Copper	Cuivre
+Ice	Glace
+Forest	Forêt
+Matrix	Matrix
+Mint	Menthe
+bytes	octets
+unknown	inconnue

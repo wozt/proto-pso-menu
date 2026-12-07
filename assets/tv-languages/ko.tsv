@@ -1,0 +1,80 @@
+# English key<TAB>translation (UTF-8)
+TV MENU	TV 메뉴
+Settings	설정
+Favorites	즐겨찾기
+Back	뒤로
+Up	위
+Down	아래
+Left	왼쪽
+Right	오른쪽
+Select	선택
+Launch	실행
+Options	옵션
+Focus	포커스
+No application assigned	지정된 앱 없음
+Select a setting. Video effects are based on the factory preset.	설정을 선택하세요. 영상 효과는 기본 프리셋을 사용합니다.
+Language	언어
+Video effects	영상 효과
+Menu color	메뉴 색상
+Opacity	불투명도
+Save settings	설정 저장
+Load settings	설정 불러오기
+Settings saved	설정 저장됨
+Settings not saved	설정 저장 실패
+Settings loaded	설정 불러옴
+No valid saved settings	유효한 저장 설정 없음
+VIDEO EFFECTS	영상 효과
+ASSIGN FAVORITE	즐겨찾기 지정
+APPLICATION INFO	앱 정보
+Cyber Background	사이버 배경
+Desktop alpha unavailable on this backend	바탕 화면 투명도 사용 불가
+Cyber grid	사이버 격자
+Cyber glyphs	사이버 문자
+FPS limit	FPS 제한
+CRT / Sweet Spot FX	CRT / Sweet Spot 효과
+Add to favorites	즐겨찾기 추가
+Remove from favorites	즐겨찾기 제거
+Information	정보
+Empty	비어 있음
+Name	이름
+Size / date	크기 / 날짜
+Not installed	설치되지 않음
+Launch suppressed in smoke test	테스트 중 실행 안 함
+Application not installed or not executable	앱 미설치 또는 실행 불가
+Too many running applications	실행 중인 앱이 너무 많음
+Application launch failed	실행 실패
+Application started	앱 실행됨
+Application launching unavailable on this platform	이 플랫폼에서 실행 불가
+Calculator	계산기
+Media Player	미디어 플레이어
+Files	파일
+Terminal	터미널
+Music	음악
+Photos	사진
+Browser	브라우저
+System	시스템
+Perform mathematical calculations.	수학 계산을 수행합니다.
+Play audio and video files.	오디오 및 비디오 파일을 재생합니다.
+Browse local files and storage.	로컬 파일과 저장소를 탐색합니다.
+Open a terminal.	터미널을 엽니다.
+Listen to music.	음악을 듣습니다.
+View photographs.	사진을 봅니다.
+Browse the web.	웹을 탐색합니다.
+Open system settings.	시스템 설정을 엽니다.
+Cyan	청록
+Azure	하늘색
+Emerald	에메랄드
+Amber	호박색
+Violet	보라
+Monochrome	단색
+Silver	은색
+Gold	금색
+Crimson	진홍
+Cobalt	코발트
+Copper	구리색
+Ice	얼음색
+Forest	숲
+Matrix	매트릭스
+Mint	민트
+bytes	바이트
+unknown	알 수 없음
