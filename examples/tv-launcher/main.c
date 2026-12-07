@@ -2,7 +2,8 @@
 #include "psomenu.h"
 #include "../../presets/sweetspot_ui.h"
 #include "../../presets/sweetspot_palette.h"
-#include "desktop_alpha.h"
+#include "pso_gles.h"
+/* 0975 SDK desktop alpha */
 /* 0973 controls */
 /* 0974 alpha FX */
 #include <stdio.h>
@@ -22,7 +23,8 @@ static const char *const langs[]={"English","French"};
 static const char *const rates[]={"15","30","60"};
 static const int fps_values[]={15,30,60};
 
-typedef struct {int page,theme,language,rate,opacity,previous_app; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used; double selected_at; const char *status;} Launcher;
+typedef struct {int page,theme,language,rate,opacity,previous_app; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status;} Launcher;
+#include "settings_store.h"
 static const char *const slot_names[]={"YouTube","Browser","Prime Video"};
 static SDL_Rect grid_rect(int page){return page==0?(SDL_Rect){PSO_SS_MARGIN+PSO_SS_GRID_INSET,PSO_SS_GRID_TOP,W-2*(PSO_SS_MARGIN+PSO_SS_GRID_INSET),PSO_SS_GRID_HEIGHT}:(SDL_Rect){230,290,1460,490};}
 static int card_hit(int page,int x,int y){SDL_Rect r=grid_rect(page);int cols=page==0?4:3,rows=page==0?3:1,gap=PSO_SS_GAP;int cw=(r.w-(cols-1)*gap)/cols,ch=(r.h-(rows-1)*gap)/rows;for(int i=0;i<cols*rows;i++){SDL_Rect b={r.x+(i%cols)*(cw+gap),r.y+(i/cols)*(ch+gap),cw,ch};SDL_Point pt={x,y};if(SDL_PointInRect(&pt,&b))return i;}return -1;}
@@ -36,7 +38,7 @@ static void header(Pso *p,Launcher *s,int *next){
 static void footer(Pso *p,Launcher *s,double t){
  static const PsoControlHint keyboard[]={{"↑ ↓ ← →","Navigate",NULL},{"Enter","Launch",NULL},{"RMB","Options",NULL},{"Esc","Back",NULL},{"Tab","Focus",NULL},{"F1","Settings",NULL},{"F2","Favorites",NULL},{"F4","Context menu",NULL}};
  static const PsoControlHint controller[]={{"D-pad","Navigate",NULL},{"A","Launch",NULL},{"X","Options",NULL},{"B","Back",NULL}};
- const char *desc=s->page==0?(s->status?s->status:descriptions[s->apps.selected]):s->page==2?(s->favorites.selected>=0&&s->favorites.selected<3&&s->slots[s->favorites.selected]>=0?descriptions[s->slots[s->favorites.selected]]:"No application assigned"):"Select a setting. Video effects are based on the factory preset.";
+ const char *desc=s->page==0?(s->status?s->status:descriptions[s->apps.selected]):s->page==2?(s->favorites.selected>=0&&s->favorites.selected<3&&s->slots[s->favorites.selected]>=0?descriptions[s->slots[s->favorites.selected]]:"No application assigned"):(s->status?s->status:"Select a setting. Video effects are based on the factory preset.");
  if(s->page==0&&s->previous_app!=s->apps.selected){s->previous_app=s->apps.selected;s->selected_at=t;s->status=NULL;desc=descriptions[s->apps.selected];}
  pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,980,s->page==0?902:W-2*PSO_SS_MARGIN,PSO_SS_FOOTER},NULL);
  pso_text_marquee(p,(SDL_Rect){72,996,s->page==0?854:1776,44},desc,t-s->selected_at,75.f);
@@ -53,6 +55,9 @@ static void draw(Pso *p,Launcher *s,SDL_Texture **icons,double t){
   if(pso_button(p,(SDL_Rect){100,320,1720,90},"Video effects"))s->popup=1;
   pso_choice(p,(SDL_Rect){100,434,1720,90},"Menu color",theme_names,15,&s->theme);
   pso_slider(p,(SDL_Rect){100,548,1720,90},"Opacity",&s->opacity,0,100);
+  pso_separator(p,(SDL_Rect){100,660,1720,8});
+  if(pso_button(p,(SDL_Rect){100,688,1720,90},"Save settings"))s->status=!s->test_mode&&tv_settings_save(s)?"Settings saved":"Settings not saved";
+  if(pso_button(p,(SDL_Rect){100,792,1720,90},"Load settings"))s->status=!s->test_mode&&tv_settings_load(s)?"Settings loaded":"No valid saved settings";
  }else{
   const char *labels[3];SDL_Texture *textures[3];
   for(int i=0;i<3;i++){int app=s->slots[i];labels[i]=app>=0?names[app]:NULL;textures[i]=app>=0?icons[app]:NULL;pso_text_aligned(p,(SDL_Rect){230+i*493,220,474,52},slot_names[i],PSO_TEXT_CENTER);}
@@ -98,26 +103,23 @@ int main(int argc,char **argv){
  PsoConfig config;
  int preset_n=snprintf(path,sizeof path,"%s/presets/sweetspot.conf",assets);
  if(preset_n<0||(size_t)preset_n>=sizeof path||!pso_config_load_path(path,&config)){fprintf(stderr,"Cannot load Sweet Spot from %s\n",assets);return 1;}
- SDL_SetHintWithPriority("SDL_VIDEO_EGL_ALLOW_TRANSPARENCY","1",SDL_HINT_OVERRIDE);
- SDL_SetHintWithPriority("SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR","0",SDL_HINT_OVERRIDE);
- const char *video_driver=SDL_getenv("SDL_VIDEODRIVER"),*session=SDL_getenv("XDG_SESSION_TYPE");
- if((video_driver&&!strcmp(video_driver,"x11"))||(!video_driver&&session&&!strcmp(session,"x11")))SDL_SetHint("SDL_VIDEO_X11_FORCE_EGL","1");
+ pso_desktop_alpha_init_hints();
  if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)!=0){fprintf(stderr,"SDL: %s\n",SDL_GetError());return 1;}
  SDL_Window *window=NULL;SDL_Renderer *r=NULL;SDL_Surface *surface=NULL;PsoGles *gl=NULL;
- bool want_gl=!smoke||force_gl; bool alpha_requested=want_gl&&!smoke&&tv_alpha_prepare();
+ bool want_gl=!smoke||force_gl; bool alpha_requested=want_gl&&!smoke&&pso_desktop_alpha_prepare();
  if(want_gl){
   retry_gles: SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE,alpha_requested?8:0);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
-  window=SDL_CreateWindow("PSO TV Launcher - 0974",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0975",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_alpha.glsl",assets);
   if(window)gl=pso_gles_create(window,path,W,H);
   if(gl&&config.tuned){snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_tuned_alpha.glsl",assets);if(!pso_gles_load_tuned(gl,path)){pso_gles_destroy(gl);gl=NULL;}}
   if(gl){surface=SDL_CreateRGBSurfaceWithFormat(0,W,H,32,SDL_PIXELFORMAT_RGBA32);if(surface)r=SDL_CreateSoftwareRenderer(surface);}
-  if(!r){pso_gles_destroy(gl);gl=NULL;SDL_FreeSurface(surface);surface=NULL;if(window)SDL_DestroyWindow(window);window=NULL;if(alpha_requested){alpha_requested=false;tv_alpha_reset();goto retry_gles;}}
+  if(!r){pso_gles_destroy(gl);gl=NULL;SDL_FreeSurface(surface);surface=NULL;if(window)SDL_DestroyWindow(window);window=NULL;if(alpha_requested){alpha_requested=false;pso_desktop_alpha_reset();goto retry_gles;}}
  }
- if(!r&&!force_gl){tv_alpha_reset();if(want_gl)fprintf(stderr,"GLES unavailable: SDL fallback, CRT/retro FX unavailable\n");
-  window=SDL_CreateWindow("PSO TV Launcher - 0974 (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+ if(!r&&!force_gl){pso_desktop_alpha_reset();if(want_gl)fprintf(stderr,"GLES unavailable: SDL fallback, CRT/retro FX unavailable\n");
+  window=SDL_CreateWindow("PSO TV Launcher - 0975 (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   if(window)r=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);}
  Pso *p=NULL;PsoCyber *cyber=NULL;SDL_Texture *icons[N]={0};SDL_GameController *controller=NULL;int result=1;
  if(!r||SDL_RenderSetLogicalSize(r,W,H)!=0)goto done;
@@ -127,7 +129,7 @@ int main(int argc,char **argv){
  PsoTheme theme;pso_get_theme(p,&theme);PsoTheme initial=theme;theme.fill=(SDL_Color){config.red,config.green,config.blue,255};initial=theme;
  pso_panel_material(p,(PsoPanelMaterial){config.thickness,config.gap,config.contrast,config.gradient,config.radius});
  pso_frame_material(p,(PsoFrameMaterial){(PsoFrameStyle)config.frame_style,config.frame_width,config.frame_shadow_depth,config.frame_shadow,config.frame_highlight});pso_crt(p,(PsoCrt){0,0,config.jitter/100.f});
- Launcher s={.rate=2,.opacity=config.opacity,.previous_app=-1,.grid=true,.glyphs=config.cyber.glyphs!=0,.crt=config.crt,.slots={-1,-1,-1},.context_slot=-1,.cyber_on=true,.alpha_available=gl&&alpha_requested&&tv_alpha_check(window)};PsoInput input;pso_input_init(&input,NULL);
+ Launcher s={.rate=2,.opacity=config.opacity,.previous_app=-1,.grid=true,.glyphs=config.cyber.glyphs!=0,.crt=config.crt,.slots={-1,-1,-1},.context_slot=-1,.cyber_on=true,.alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(window)};PsoInput input;pso_input_init(&input,NULL);s.test_mode=smoke;if(!smoke)tv_settings_load(&s);
  for(int i=0;i<SDL_NumJoysticks()&&!controller;i++)if(SDL_IsGameController(i))controller=SDL_GameControllerOpen(i);
  PsoGlesTuning tuning={.warp_x=config.warp_x/10000.f,.warp_y=config.warp_y/10000.f,.vignette=config.vignette/100.f,.corner=config.corner/10000.f,.gamma=config.gamma/100.f,.sharpness=config.sharpness/100.f,.phosphor=config.phosphor/100.f,.compensation=config.compensation/100.f,.flicker=config.flicker/100.f,.virtual_lines=(float)config.lines,.cross_strength=config.cross/100.f,.cross_frequency=config.frequency/100.f,.cross_softness=config.softness/100.f};
  int applied=-1,frames=0;bool running=true;Uint64 freq=SDL_GetPerformanceFrequency(),start=SDL_GetPerformanceCounter();
@@ -139,7 +141,7 @@ int main(int argc,char **argv){
    if(e.type==SDL_KEYDOWN||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEMOTION)s.controller_used=false;
    if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERAXISMOTION)s.controller_used=true;
    if(!s.popup&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F4)||(e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_X))){open_context(&s,s.page==0?s.apps.selected:s.favorites.selected);continue;}
-   if(e.type==SDL_KEYDOWN&&!e.key.repeat&&!s.popup){SDL_Keycode key=e.key.keysym.sym;if(key==SDLK_F1||key==SDLK_F2){s.page=key==SDLK_F1?1:2;pso_focus_reset(p);continue;}if(key==SDLK_TAB){int count=s.page==0?N+2:s.page==1?5:1+(s.slots[0]>=0)+(s.slots[1]>=0)+(s.slots[2]>=0);pso_focus_set(p,(pso_focus_index(p)+1)%count);continue;}}
+   if(e.type==SDL_KEYDOWN&&!e.key.repeat&&!s.popup){SDL_Keycode key=e.key.keysym.sym;if(key==SDLK_F1||key==SDLK_F2){s.page=key==SDLK_F1?1:2;pso_focus_reset(p);continue;}if(key==SDLK_TAB){int count=s.page==0?N+2:s.page==1?7:1+(s.slots[0]>=0)+(s.slots[1]>=0)+(s.slots[2]>=0);pso_focus_set(p,(pso_focus_index(p)+1)%count);continue;}}
    int x=0,y=0;if(e.type==SDL_MOUSEMOTION){x=e.motion.x;y=e.motion.y;}else if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){x=e.button.x;y=e.button.y;}else SDL_GetMouseState(&x,&y);
    /* SDL renderer logical size already transforms mouse event coordinates. */
    if(gl&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL)){
@@ -158,7 +160,7 @@ int main(int argc,char **argv){
   PsoCyberPalette palette=pso_ss_cyber_palettes[s.theme];pso_cyber_palette(cyber,&palette);
   pso_cyber_configure(cyber,&config.cyber);
   if(s.cyber_on){if(!pso_cyber_render_layers(cyber,t,PSO_CYBER_LAYER_CLEAR|(s.grid?PSO_CYBER_LAYER_GRID:0)|(s.glyphs?PSO_CYBER_LAYER_GLYPHS:0)))goto done;}else{SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);}
-  bool cyber_frame=s.cyber_on; static bool previous_cyber=true; if(cyber_frame!=previous_cyber){if(!cyber_frame&&s.alpha_available)tv_alpha_check(window);previous_cyber=cyber_frame;} pso_input_apply(&input,p,SDL_GetTicks());draw(p,&s,icons,t);SDL_RenderPresent(r);
+  bool cyber_frame=s.cyber_on; static bool previous_cyber=true; if(cyber_frame!=previous_cyber){if(!cyber_frame&&s.alpha_available)pso_desktop_alpha_check(window);previous_cyber=cyber_frame;} pso_input_apply(&input,p,SDL_GetTicks());draw(p,&s,icons,t);SDL_RenderPresent(r);
   if(gl){pso_gles_retro_settings(gl,&config.fx);bool ok=!cyber_frame?pso_gles_present_alpha_fx(gl,surface,s.crt,config.scan/10.f,config.mask/100.f,s.crt&&config.tuned?&tuning:NULL):s.crt&&config.tuned?pso_gles_present_tuned(gl,surface,config.scan/10.f,config.mask/100.f,&tuning):pso_gles_present(gl,surface,s.crt,config.scan/10.f,config.mask/100.f);if(!ok||(force_gl&&cyber_frame&&config.tuned&&s.crt&&!pso_gles_retro_ready(gl)))goto done;}
   if(smoke&&++frames>=4)break;
   double elapsed=(double)(SDL_GetPerformanceCounter()-frame)/freq;double remaining=1.0/fps_values[s.rate]-elapsed;if(remaining>0)SDL_Delay((Uint32)(remaining*1000.0));

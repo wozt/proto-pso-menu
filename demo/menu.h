@@ -67,6 +67,7 @@ typedef struct {
     bool crt, tuned, grid, visible, run, gpu_diagnostics_valid;
     /* Demo-only preference: never written to SDK profiles or Cyber captures. */
     bool show_fps, fps_dirty;
+    bool desktop_alpha, desktop_alpha_available;
     double fps_display, frame_ms_display;
     /* 0/1/2 = 30/60/120, 3 = unlimited, 4 = VSync. Demo-only preference. */
     int frame_limit;

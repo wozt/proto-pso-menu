@@ -5,6 +5,14 @@
 #include "pso_retro_fx.h"
 #include "pso_cyber.h"
 typedef struct PsoGles PsoGles;
+/* Desktop window setup: hints before SDL_Init; prepare after SDL_Init and
+ * before window creation; check after making the GLES context current.
+ * Request SDL_GL_ALPHA_SIZE=8 when prepare succeeds. Unsupported platforms
+ * return false; the host can retain its normal opaque rendering path. */
+void pso_desktop_alpha_init_hints(void);
+bool pso_desktop_alpha_prepare(void);
+bool pso_desktop_alpha_check(SDL_Window *window);
+void pso_desktop_alpha_reset(void);
 typedef struct {
     float warp_x, warp_y, vignette, corner, gamma, sharpness;
     float phosphor, compensation, flicker, virtual_lines;

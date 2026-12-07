@@ -33,22 +33,22 @@ if have_gles
 else
   gles_sources += 'src/gles_stub.c'
 endif
-gleslib=both_libraries('pso-gles',gles_sources,include_directories:inc,dependencies:[sdl,gles,m],install:true,version:'1.0.0',soversion:'1')
+desktop_x11=dependency('x11',required:false)
+desktop_xrender=dependency('xrender',required:false)
+desktop_alpha_args=[]
+desktop_alpha_deps=[]
+if desktop_x11.found() and desktop_xrender.found()
+  desktop_alpha_args=['-DPSO_DESKTOP_X11_ALPHA']
+  desktop_alpha_deps=[desktop_x11,desktop_xrender]
+endif
+gleslib=both_libraries('pso-gles',gles_sources+files('src/desktop_alpha.c'),include_directories:inc,dependencies:[sdl,gles,m]+desktop_alpha_deps,c_args:desktop_alpha_args,install:true,version:'1.0.0',soversion:'1')
 demo=executable('pso-demo',['demo/main.c','demo/menu.c','demo/preset.c'],link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 gpu_info=executable('pso-gpu-info','tools/gpu_info.c',link_with:gleslib,dependencies:[pso_dep,gles],install:true)
 benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,install:true)
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
 ui_scale_example=executable('pso-ui-scale-example','examples/ui_scale.c',dependencies:pso_dep)
 settings_example=executable('pso-settings-example','examples/settings.c',dependencies:pso_dep)
-tv_x11=dependency('x11',required:false)
-tv_xrender=dependency('xrender',required:false)
-tv_alpha_args=[]
-tv_alpha_deps=[]
-if tv_x11.found() and tv_xrender.found()
-  tv_alpha_args=['-DPSO_TV_X11_ALPHA']
-  tv_alpha_deps=[tv_x11,tv_xrender]
-endif
-tv_launcher=executable('pso-tv-launcher','examples/tv-launcher/main.c',link_with:gleslib,dependencies:[pso_dep,gles]+tv_alpha_deps,c_args:tv_alpha_args)
+tv_launcher=executable('pso-tv-launcher','examples/tv-launcher/main.c',link_with:gleslib,dependencies:[pso_dep,gles])
 tv_foundations_test=executable('tv-foundations-test','tests/tv_foundations.c',dependencies:pso_dep)
 test('tv-launcher-foundations',tv_foundations_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 test('tv-launcher-smoke',tv_launcher,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)

@@ -220,7 +220,7 @@ bool demo_menu_profile(DemoMenu *s, PsoGles *gl, bool tuned)
         return true;
     }
     char path[4096];
-    if (!gl || !demo_asset_path(path,sizeof path,"shaders/zfast_crt_geo_tuned.glsl") || !pso_gles_load_tuned(gl,path)) {
+    if (!gl || !demo_asset_path(path,sizeof path,s->desktop_alpha_available?"shaders/zfast_crt_geo_tuned_alpha.glsl":"shaders/zfast_crt_geo_tuned.glsl") || !pso_gles_load_tuned(gl,path)) {
         s->tuned = false;
         s->profile_status = "Tuning failed; original kept";
         fprintf(stderr, "[CRT] Tunable profile unavailable; keeping original\n");
@@ -511,6 +511,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("Panel material", MATERIAL);
             OPEN("UI Theme", COLORS);
             OPEN("Frame geometry", FRAME);
+            pso_widget_enabled(p,s->desktop_alpha_available);
+            pso_toggle(p,row(&layout),"Desktop transparency",&s->desktop_alpha);
+            pso_widget_enabled(p,true);
             if (pso_button(p,row(&layout),"Reset appearance")) demo_reset_appearance(s);
             RETURN();
             break;

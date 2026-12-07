@@ -566,6 +566,8 @@ int main(int argc, char **argv)
     int status=1;
     DemoBenchSample *bench_samples=NULL;int bench_count=0,bench_frame=0;
     const char *bench_sync="off";
+    bool desktop_candidate=!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke&&!capture&&!args.benchmark_frames;
+    if(desktop_candidate)pso_desktop_alpha_init_hints();
     if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0) {
         fprintf(stderr,"SDL initialization failed: %s\n",SDL_GetError());
         return 1;
@@ -576,13 +578,16 @@ int main(int argc, char **argv)
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
     bool legacy=args.backend==BACKEND_LEGACY;
     bool wants_gl=!smoke&&!capture&&!legacy&&args.backend!=BACKEND_SOFTWARE;
-    if (!demo_asset_path(original_shader,sizeof original_shader,"shaders/zfast_crt_geo.glsl")) goto cleanup;
+    bool alpha_requested=wants_gl&&desktop_candidate&&pso_desktop_alpha_prepare();
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE,alpha_requested?8:0);
+    if (!demo_asset_path(original_shader,sizeof original_shader,alpha_requested?"shaders/zfast_crt_geo_alpha.glsl":"shaders/zfast_crt_geo.glsl")) goto cleanup;
     if (!wants_gl) {
         w=SDL_CreateWindow("PSO Menu Prototype",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
                            args.w,args.h,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
         if(!w)goto cleanup;
         r=SDL_CreateRenderer(w,-1,SDL_RENDERER_SOFTWARE);
     } else {
+        retry_demo_gles: ;
         int attempts=args.backend==BACKEND_AUTO?3:1;
         for(int attempt=0;attempt<attempts&&!r;attempt++){
             DemoGpuChoice choice=(DemoGpuChoice)attempt;
@@ -609,6 +614,11 @@ int main(int argc, char **argv)
                 SDL_FreeSurface(surface);surface=NULL;pso_gles_destroy(gl);gl=NULL;
             }
             SDL_DestroyWindow(w);w=NULL;
+        }
+        if(!r&&alpha_requested){
+            alpha_requested=false;pso_desktop_alpha_reset();
+            if(!demo_asset_path(original_shader,sizeof original_shader,"shaders/zfast_crt_geo.glsl"))goto cleanup;
+            goto retry_demo_gles;
         }
         if(!r){
             if (args.gl_smoke||args.tuned_smoke||args.fx_smoke||(args.benchmark_frames&&args.backend==BACKEND_GLES)) goto cleanup;
@@ -637,6 +647,8 @@ int main(int argc, char **argv)
     demo_menu_init(&s,gl!=NULL||legacy);s.input_adapter=&input;if(!smoke&&!gl_smoke&&!tuned_smoke&&!fx_smoke&&!capture&&!args.benchmark_frames)demo_fps_preference(&s,false);if(args.ui_scale)s.ui_scale=args.ui_scale;
     menu_ready=true;
     demo_menu_capabilities(&s,gl);
+    s.desktop_alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(w);
+    if(alpha_requested&&!s.desktop_alpha_available)fprintf(stderr,"[Desktop alpha] Window verification failed; transparency disabled\n");
     gallery_image=create_gallery_image(ui_renderer);
     s.cyber_original_available=demo_select_glyph_atlas(s.cyber_original_atlas,sizeof s.cyber_original_atlas);
     cyber=pso_cyber_create(r,font);
@@ -806,7 +818,9 @@ int main(int argc, char **argv)
         bool glyph_source_changed=s.cyber_glyph_applied!=s.cyber_glyph_set||(s.cyber_glyph_set>=0&&(s.cyber_glyph_weight_applied!=s.cyber_glyph_weight||s.cyber_unicode_gain_applied!=s.cyber_unicode_gain));
         demo_apply_cyber_glyph_set(cyber,&s);
         if(gl&&glyph_source_changed)ui_cache_dirty=true;
-        if(!draw_pattern(r,&s,cyber,gl,seconds,&gpu_cyber))goto cleanup;
+        bool desktop_frame=s.desktop_alpha&&s.desktop_alpha_available&&gl;
+        if(!desktop_frame){if(!draw_pattern(r,&s,cyber,gl,seconds,&gpu_cyber))goto cleanup;}
+        else {SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);}
         if(capture){
             SDL_Surface *shot=SDL_CreateRGBSurfaceWithFormat(0,1920,1080,32,SDL_PIXELFORMAT_RGBA32);
             if(!shot||SDL_RenderReadPixels(r,NULL,SDL_PIXELFORMAT_RGBA32,shot->pixels,shot->pitch)<0||SDL_SaveBMP(shot,args.cyber_capture)<0){if(shot)SDL_FreeSurface(shot);goto cleanup;}
@@ -822,7 +836,7 @@ int main(int argc, char **argv)
                 ui_cache_dirty=false;ui_cache_at=seconds;
             }
         }
-        if(gl&&s.visible&&SDL_RenderCopy(r,ui_cache,NULL,NULL)<0)goto cleanup;
+        if(gl&&!desktop_frame&&s.visible&&SDL_RenderCopy(r,ui_cache,NULL,NULL)<0)goto cleanup;
         bool wants_text_input=demo_menu_text_active(&s);
         if (wants_text_input&&!text_input_started) { SDL_StartTextInput();text_input_started=true; }
         else if (!wants_text_input&&text_input_started) { SDL_StopTextInput();text_input_started=false; }
@@ -833,7 +847,11 @@ int main(int argc, char **argv)
         if (gl) {
             pso_gles_retro_settings(gl,&s.fx);
             bool ok;
-            if(gpu_cyber){
+            if(desktop_frame){
+                PsoGlesTuning tuning=demo_menu_tuning(&s);
+                if(!s.visible){SDL_SetRenderDrawColor(ui_renderer,0,0,0,0);SDL_RenderClear(ui_renderer);ui_cache_dirty=true;}
+                ok=pso_gles_present_alpha_fx(gl,ui_surface,s.visible&&s.crt,s.scan/10.f,s.mask/100.f,s.visible&&s.crt&&s.tuned?&tuning:NULL);
+            } else if(gpu_cyber){
                 PsoGlesTuning tuning=demo_menu_tuning(&s);
                 ok=pso_gles_cyber_present(gl,surface,s.visible&&s.crt,s.scan/10.f,s.mask/100.f,
                     s.visible&&s.crt&&s.tuned?&tuning:NULL);
