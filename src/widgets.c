@@ -57,6 +57,21 @@ void pso_text_aligned(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment)
  pso_text(p,x,r.y+(r.h-pso_ui_font_height(p))/2,text);
  SDL_RenderSetClipRect(p->r,had?&old:NULL);
 }
+/* A clipped, single-line marquee; uses the existing UTF-8 texture cache. */
+void pso_text_marquee(Pso *p,SDL_Rect r,const char *text,double seconds,float speed){
+ if(!p||!text||!*text||r.w<=0||r.h<=0)return;
+ int w=0,h=0;text_size(p,text,&w,&h);
+ if(w<=r.w||!isfinite(speed)||speed<=0||!isfinite(seconds)||seconds<0){pso_text_aligned(p,r,text,PSO_TEXT_LEFT);return;}
+ SDL_Rect old;SDL_bool had;if(!bounded_clip(p,r,&old,&had))return;
+ int gap=r.w/5;if(gap<24)gap=24;
+ double period=(double)w+gap;
+ int offset=(int)fmod(fmod(seconds,period/speed)*speed,period);
+ int y=r.y+(r.h-h)/2;
+ pso_label(p,r.x-offset,y,text,p->theme.text);
+ pso_label(p,r.x-offset+w+gap,y,text,p->theme.text);
+ SDL_RenderSetClipRect(p->r,had?&old:NULL);
+}
+
 void pso_text_ellipsis(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment){
  if(!p||!text||r.w<=0)return;
  int width=0;text_size(p,text,&width,NULL);if(width<=r.w){pso_text_aligned(p,r,text,alignment);return;}

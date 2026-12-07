@@ -33,6 +33,6 @@ void pso_register_focusable(Pso *p,int id);
 void pso_register_widget(Pso *p,int id,SDL_Rect rect);
 void pso_focus_widget(Pso *p,int id);
 void pso_reserve_navigation(Pso *p,int id,unsigned axes);
-enum { PSO_NAV_HORIZONTAL=1, PSO_NAV_VERTICAL=2 };
+enum { PSO_NAV_HORIZONTAL=1, PSO_NAV_VERTICAL=2, PSO_NAV_UP=4, PSO_NAV_DOWN=8 };
 void pso_draw_deferred(Pso *p);
 #endif

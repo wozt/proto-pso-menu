@@ -128,6 +128,8 @@ bool pso_collapsible(Pso *p, SDL_Rect r, const char *label, bool *expanded);
 void pso_image(Pso *p, SDL_Rect r, SDL_Texture *texture);
 void pso_text_aligned(Pso *p, SDL_Rect r, const char *text, PsoTextAlign alignment);
 void pso_text_ellipsis(Pso *p, SDL_Rect r, const char *text, PsoTextAlign alignment);
+/* Continuous single-line scroll when text overflows; seconds is elapsed time. */
+void pso_text_marquee(Pso *p, SDL_Rect r, const char *text, double seconds, float speed);
 void pso_text_wrapped(Pso *p, SDL_Rect r, const char *text, int line_height, int max_lines);
 void pso_readonly(Pso *p, SDL_Rect r, const char *text);
 void pso_progress_indeterminate(Pso *p, SDL_Rect r, double seconds, SDL_Color color);

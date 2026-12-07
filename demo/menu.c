@@ -855,7 +855,8 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=data_images[i];pso_icon_grid(p,area,icons,textures,8,pso_responsive_columns(area.w,180,8,4),&s->data_grid);}
             if(s->data_page==3)pso_log_view(p,area,logs,13,&s->log_scroll);
             if(s->data_page==4){static const char *const sections[]={"Display","Audio","System"};pso_accordion(p,(SDL_Rect){area.x,area.y,area.w,174},sections,3,&s->accordion);if(s->accordion>=0)pso_text_wrapped(p,(SDL_Rect){area.x+16,area.y+190,area.w-32,180},sections[s->accordion],30,4);}
-            inspector(p,"DATA PREVIEW");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Select rows with left/right and Enter. Mouse and wheel also work. Tree branches expand on activation.",26,5);
+            inspector(p,"DATA PREVIEW");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Icons: all four arrows and Enter. Other lists: left/right. Mouse and wheel also work.",26,5);
+            pso_text_marquee(p,(SDL_Rect){1310,570,532,48},"Marquee demo: this long UTF-8 description scrolls continuously when it exceeds the available width.",seconds,75.f);
             break;
         }
         case EXTRA_COLOR:
@@ -1135,6 +1136,7 @@ bool demo_menu_static_frame(const DemoMenu *s)
     case EXTRA_TERMINAL:
     case EXTRA_DIALOGS:
     case EXTRA_FILES:
+    case EXTRA_DATA:
         return false;
     default:
         return true;

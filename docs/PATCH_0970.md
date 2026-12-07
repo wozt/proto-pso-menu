@@ -1,0 +1,5 @@
+# 0970 — TV launcher foundations
+
+Desktop-only first slice. Existing demo: Gallery → Advanced widgets → Data tables / trees / grids → Icons; the inspector contains the marquee sample. New executable: `pso-tv-launcher`.
+
+Run from the repository root: `./build/pso-tv-launcher` (or `--assets /path/to/repo`). `--smoke` traverses the three pages and effects popup without external programs. Arrow keys, Enter, Escape, Tab, F1/F2; mouse and SDL controller adapter. Icons are temporary generated placeholders. Settings are in-memory only. Language is a preview choice, not a translation implementation. Favorites are three unassigned slots; no app registry, launch execution, context assignment, CRT postprocessing or native TV integration yet. Cyber geometry and panel material come from the factory preset; no changes to the preset or shader files. The desktop skeleton uses the SDL renderer, not the GLES CRT presenter. The icon grid reserves vertical navigation only when an adjacent row is available, so focus can leave at the edges.
