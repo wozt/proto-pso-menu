@@ -278,6 +278,44 @@ static SDL_Rect keyboard_bounds(SDL_Rect r,bool numeric_mode){
  int w=(h*9+5)/10;
  return (SDL_Rect){r.x,r.y,cols*w+8,rows*h+8};
 }
+PsoTheme pso_theme_depth(PsoTheme theme,unsigned depth){
+ if(depth>32)depth=32;
+ for(unsigned i=0;i<depth;i++){
+  theme.fill.a=(Uint8)(255-((255-theme.fill.a)*4)/5);
+  theme.track.a=(Uint8)(255-((255-theme.track.a)*4)/5);
+  theme.inner.a=(Uint8)(255-((255-theme.inner.a)*4)/5);
+ }
+ return theme;
+}
+bool pso_keyboard_should_open(int mode,bool controller_request,bool editing,bool manual){
+ return manual||(mode==1&&(editing||controller_request))||(mode==0&&controller_request);
+}
+bool pso_keyboard_place(SDL_Rect canvas,SDL_Rect field,int width,int height,int gap,PsoKeyboardLayout layout,SDL_Rect *out){
+ if(!out||canvas.w<200||canvas.h<120||width<200||height<120||gap<0||field.w<1||field.h<1)return false;
+ int right=canvas.x+canvas.w,bottom=canvas.y+canvas.h;
+ if(field.x<canvas.x||field.y<canvas.y||field.x+field.w>right||field.y+field.h>bottom)return false;
+ SDL_Rect areas[4]={{canvas.x,field.y+field.h+gap,canvas.w,bottom-field.y-field.h-gap},
+  {canvas.x,canvas.y,canvas.w,field.y-canvas.y-gap},
+  {field.x+field.w+gap,canvas.y,right-field.x-field.w-gap,canvas.h},
+  {canvas.x,canvas.y,field.x-canvas.x-gap,canvas.h}};
+ int best=0;SDL_Rect result={0};
+ for(int i=0;i<4;i++){
+  SDL_Rect a=areas[i];int w=a.w<width?a.w:width,h=a.h<height?a.h:height;
+  if(w<200||h<120)continue;
+  SDL_Rect b=keyboard_bounds((SDL_Rect){0,0,w,h},layout==PSO_KEYBOARD_NUMERIC);
+  if(b.w<200||b.h<120)continue;
+  int score=b.w*b.h;if(score<=best)continue;
+  int x=field.x+(field.w-b.w)/2,y=field.y+(field.h-b.h)/2;
+  if(i==0)y=a.y;else if(i==1)y=a.y+a.h-b.h;else if(i==2)x=a.x;else x=a.x+a.w-b.w;
+  if(x<a.x)x=a.x;
+  if(x+b.w>a.x+a.w)x=a.x+a.w-b.w;
+  if(y<a.y)y=a.y;
+  if(y+b.h>a.y+a.h)y=a.y+a.h-b.h;
+  b.x=x;b.y=y;result=b;best=score;
+ }
+ if(!best)return false;
+ *out=result;return true;
+}
 void pso_virtual_keyboard_init(PsoVirtualKeyboard *keyboard,PsoKeyboardLayout layout){if(keyboard)*keyboard=(PsoVirtualKeyboard){.layout=layout,.open=true};}
 static int key_apply(PsoVirtualKeyboard *k,KeyCell *c,PsoTextBuffer *b,PsoTextValidator v,void *u){
  switch(c->kind){case K_CHAR:pso_text_insert(b,c->label,v,u);break;case K_SPACE:pso_text_insert(b," ",v,u);break;case K_BS:pso_text_backspace(b);break;case K_DEL:pso_text_delete(b);break;case K_LEFT:pso_text_move(b,-1,false);break;case K_RIGHT:pso_text_move(b,1,false);break;case K_HOME:pso_text_home(b,false);break;case K_END:pso_text_end(b,false);break;case K_ALPHA:k->symbols=false;break;case K_SHIFT:k->uppercase=!k->uppercase;k->symbols=false;break;case K_SYMBOL:k->symbols=true;break;case K_PREV:k->layout=(PsoKeyboardLayout)((k->layout+2)%3);k->symbols=false;k->selected=0;break;case K_NEXT:k->layout=(PsoKeyboardLayout)((k->layout+1)%3);k->symbols=false;k->selected=0;break;case K_OK:k->open=false;return 1;case K_ESC:k->open=false;return -1;default:break;}return 0;

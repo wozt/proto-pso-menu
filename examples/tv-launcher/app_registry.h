@@ -11,7 +11,9 @@
 #include <sys/wait.h>
 extern char **environ;
 #endif
-#define TV_CELLS 12
+#define TV_COLS 6
+#define TV_ROWS 3
+#define TV_CELLS (TV_COLS*TV_ROWS)
 #define TV_MAX_PAGES 16
 #define N (TV_CELLS*TV_MAX_PAGES)
 static int registry_pages=3;
@@ -60,7 +62,7 @@ static bool app_registry_save(const char *path,const TvApp *list,int count){
  if(!path||!*path||strlen(path)>=4096||count<0||count>N||registry_pages<1||registry_pages>TV_MAX_PAGES||app_min_pages(list,count)>registry_pages)return false;
  for(int i=0;i<count;i++){if(!app_record_valid(&list[i])||list[i].position<1||list[i].position>N)return false;for(int j=0;j<i;j++)if(!strcmp(list[i].id,list[j].id)||list[i].position==list[j].position)return false;}
  char tmp[4100];snprintf(tmp,sizeof tmp,"%s.tmp",path);FILE *f=fopen(tmp,"wb");if(!f)return false;
- bool ok=fprintf(f,"# PSO TV registry: id|name|description|executable|icon|arguments|position\n# pages=%d\n",registry_pages)>0;
+ bool ok=fprintf(f,"# PSO TV registry: id|name|description|executable|icon|arguments|position\n# pages=%d\n# columns=6\n",registry_pages)>0;
  for(int i=0;i<count&&ok;i++){const TvApp *a=&list[i];ok=fprintf(f,"%s|%s|%s|%s|%s|%s|%d\n",a->id,a->name,a->desc,a->command,a->icon,a->args,a->position)>0;}
  if(fclose(f))ok=false;
  if(ok&&!rename(tmp,path))return true;
@@ -69,16 +71,17 @@ static bool app_registry_save(const char *path,const TvApp *list,int count){
 
 static bool app_registry_load(const char *path){
  FILE *fp=fopen(path,"r");if(!fp)return false;
- TvApp temp[N]={0};int n=0,pages=3;char line[2048];bool ok=true,explicit_pages=false;
+ TvApp temp[N]={0};int n=0,pages=3;char line[2048];bool ok=true,explicit_pages=false,explicit_columns=false;int columns=4;
  while(fgets(line,sizeof line,fp)){
   size_t len=strlen(line);if(!len||line[len-1]!='\n'){ok=false;break;}line[--len]=0;if(len&&line[len-1]=='\r')line[--len]=0;
   if(!strncmp(line,"# pages=",8)){char *end=NULL;long v=strtol(line+8,&end,10);if(explicit_pages||end==line+8||*end||v<1||v>TV_MAX_PAGES){ok=false;break;}pages=(int)v;explicit_pages=true;continue;}
+  if(!strncmp(line,"# columns=",10)){if(explicit_columns||n||strcmp(line+10,"6")){ok=false;break;}columns=6;explicit_columns=true;continue;}
   if(!len||line[0]=='#')continue;
   if(n>=N){ok=false;break;}
   char *parts[5]={line};for(int j=1;j<5;j++){char *sep=strchr(parts[j-1],'|');if(!sep){ok=false;break;}*sep=0;parts[j]=sep+1;}
   if(!ok||!app_id_valid(parts[0])||!*parts[1]||!*parts[3]){ok=false;break;}
   char *args=strchr(parts[4],'|');char *position=NULL;if(args){*args++=0;position=strchr(args,'|');if(position)*position++=0;}else args="";
-  temp[n].position=n+1;if(position){char *end=NULL;long v=strtol(position,&end,10);if(end==position||*end||v<1||v>N){ok=false;break;}temp[n].position=(int)v;}
+  temp[n].position=n+1;if(position){char *end=NULL;long v=strtol(position,&end,10);if(end==position||*end||v<1||v>N){ok=false;break;}if(columns==4){if(v>12*TV_MAX_PAGES){ok=false;break;}int old=(int)v-1;v=(old/12)*TV_CELLS+((old%12)/4)*TV_COLS+old%4+1;}temp[n].position=(int)v;}
   char *dest[]={temp[n].id,temp[n].name,temp[n].desc,temp[n].command,temp[n].icon,temp[n].args};size_t cap[]={64,96,512,256,256,512};
   for(int j=0;j<6;j++){const char *v=j==5?args:parts[j];if(strlen(v)>=cap[j]){ok=false;break;}strcpy(dest[j],v);}
   if(ok&&!app_record_valid(&temp[n]))ok=false;

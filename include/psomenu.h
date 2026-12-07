@@ -47,6 +47,13 @@ void pso_destroy(Pso *p);
 void pso_set_ui_scale(Pso *p, float scale);
 float pso_get_ui_scale(const Pso *p);
 void pso_theme(Pso *p, PsoTheme theme);
+/* Reduce remaining transparency by 20 percent per level, leaving RGB and text unchanged. */
+PsoTheme pso_theme_depth(PsoTheme theme,unsigned depth);
+/* Find a keyboard rectangle inside canvas, disjoint from the complete active field.
+ * Returns false if even the minimum supported size cannot fit. */
+bool pso_keyboard_place(SDL_Rect canvas,SDL_Rect field,int width,int height,int gap,PsoKeyboardLayout layout,SDL_Rect *out);
+/* 0 automatic, 1 always virtual, 2 physical (manual virtual is still permitted). */
+bool pso_keyboard_should_open(int mode,bool controller_request,bool editing,bool manual);
 void pso_crt(Pso *p, PsoCrt crt);
 /* Coordinates use host renderer logical space. No clear/present/event polling. */
 void pso_begin(Pso *p, double seconds);

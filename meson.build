@@ -54,6 +54,8 @@ test('tv-launcher-foundations',tv_foundations_test,env:['SDL_VIDEODRIVER=dummy',
 test('tv-launcher-smoke',tv_launcher,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 tv_cards_test=executable('tv-cards-test','tests/tv_cards.c',dependencies:pso_dep)
 test('tv-icon-cards',tv_cards_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+keyboard_placement_test=executable('keyboard-placement-test','tests/keyboard_placement.c',dependencies:pso_dep)
+test('keyboard-placement',keyboard_placement_test)
 tv_i18n_test=executable('tv-i18n-test','tests/tv_i18n.c',dependencies:pso_dep)
 test('tv-i18n',tv_i18n_test,args:[meson.project_source_root()])
 tv_settings_test=executable('tv-settings-test','tests/tv_settings.c')

@@ -119,7 +119,12 @@ static const char *const tv_keys[]={
  "Drop application",
  "Choose a destination or cancel",
  "Add page",
- "Remove empty last page"
+ "Remove empty last page",
+ "Keyboard mode",
+ "Automatic",
+ "Always virtual",
+ "Physical keyboard",
+ "Keyboard"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])
 static char tv_values[TV_LANG_COUNT][TV_KEY_COUNT][TV_I18N_CAP];
