@@ -7,6 +7,7 @@
 #include "cyber_math.h"
 #include "pso_cyber.h"
 #include "frame_pacing.h"
+#include "../presets/sweetspot_ui.h"
 #include "benchmark_stats.h"
 
 /* 0948: reference cyber background; independent of foreground and CRT. */
@@ -458,7 +459,7 @@ static void demo_apply_frame_limit(DemoMenu *menu,SDL_Renderer *renderer,PsoGles
 }
 static int parse_args(int argc,char **argv,DemoArgs *a)
 {
-    *a=(DemoArgs){.w=1920,.h=1080,.backend=BACKEND_AUTO,.font="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+    *a=(DemoArgs){.w=1920,.h=1080,.backend=BACKEND_AUTO,.font=PSO_SS_FONT_PATH};
     bool font_set=false;
     for(int i=1;i<argc;i++){
         const char *arg=argv[i],*res=NULL;
@@ -626,7 +627,7 @@ int main(int argc, char **argv)
         if(!ui_cache)goto cleanup;
         SDL_SetTextureBlendMode(ui_cache,SDL_BLENDMODE_BLEND);
     }else ui_renderer=r;
-    p=pso_create(ui_renderer,font,36);
+    p=pso_create(ui_renderer,font,PSO_SS_FONT_SIZE);
     if (!p) goto cleanup;
     PsoInput input;
     pso_input_init(&input,NULL);

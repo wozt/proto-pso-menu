@@ -21,6 +21,10 @@ bool pso_list_icons(Pso *p, SDL_Rect r, const char *const *items,
                     PsoList *state);
 bool pso_icon_grid(Pso *p, SDL_Rect r, const char *const *labels,
                    SDL_Texture *const *images, int count, int columns, PsoList *state);
+/* Fixed rows/columns, separate translucent frames, NULL label = empty slot. */
+bool pso_icon_cards(Pso *p, SDL_Rect r, const char *const *labels,
+                    SDL_Texture *const *images, int count, int columns,
+                    int rows, int gap, int *selected);
 void pso_log_view(Pso *p, SDL_Rect r, const char *const *lines, int count, PsoScrollView *scroll);
 /* Click selected header again to collapse; -1 means no open section. */
 bool pso_accordion(Pso *p, SDL_Rect r, const char *const *labels, int count, int *expanded);

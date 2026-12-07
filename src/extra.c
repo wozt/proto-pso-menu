@@ -54,6 +54,29 @@ bool pso_icon_grid(Pso *p,SDL_Rect r,const char *const *labels,SDL_Texture *cons
  for(int i=0;i<visible&&s->first+i<count;i++){int j=s->first+i;SDL_Rect b={r.x+(i%columns)*cw+4,r.y+(i/columns)*rh+4,cw-8,rh-8};pso_fill(p,b,j==s->selected?p->theme.inner:p->theme.track);int th=pso_ui_font_height(p)+10;if(images&&images[j]&&b.h>th+8)pso_image(p,(SDL_Rect){b.x+8,b.y+8,b.w-16,b.h-th-12},images[j]);pso_text_ellipsis(p,(SDL_Rect){b.x+4,b.y+b.h-th,b.w-8,th},labels[j],PSO_TEXT_CENTER);}
  return activate;
 }
+bool pso_icon_cards(Pso *p, SDL_Rect r, const char *const *labels,
+                    SDL_Texture *const *images, int count, int columns,
+                    int rows, int gap, int *selected){
+ if(!p||!labels||!selected||columns<1||columns>16||rows<1||rows>16||count<0||count>columns*rows||gap<0||gap>128)return false;
+ int cw=(r.w-(columns-1)*gap)/columns,ch=(r.h-(rows-1)*gap)/rows;
+ if(cw<64||ch<64)return false;
+ bool activated=false; PsoTheme original=p->theme;
+ for(int i=0;i<columns*rows;i++){
+  SDL_Rect b={r.x+(i%columns)*(cw+gap),r.y+(i/columns)*(ch+gap),cw,ch};
+  bool occupied=i<count&&labels[i]&&*labels[i];
+  int id=-1;bool focus=false;
+  if(occupied){focus=focused(p,b,&id);if(focus){*selected=i;if(pso_has(p,PSO_OK)){activated=true;p->actions&=~(1u<<PSO_OK);}}
+   if(p->enabled&&p->open<0&&p->pointer_click&&inside(p,b,p->pointer_x,p->pointer_y)){*selected=i;activated=true;p->pointer_click=false;}}
+  p->theme=original;
+  if(!occupied)p->theme.fill.a=0;
+  if(focus){p->theme.edge=original.selected;p->theme.inner=original.selected;}
+  pso_panel(p,b,NULL);p->theme=original;
+  if(occupied){int th=pso_ui_font_height(p)+8;int side=ch-th-36;if(side>cw-32)side=cw-32;
+   if(images&&images[i]&&side>0)pso_image_fit(p,(SDL_Rect){b.x+(cw-side)/2,b.y+12,side,side},images[i]);
+   pso_text_ellipsis(p,(SDL_Rect){b.x+12,b.y+ch-th-10,cw-24,th},labels[i],PSO_TEXT_CENTER);}
+ }
+ return activated;
+}
 void pso_log_view(Pso *p,SDL_Rect r,const char *const *lines,int count,PsoScrollView *scroll){if(!p||!lines||!scroll||count<0||count>100000)return;int rh=pso_ui_font_height(p)+6;if(rh<1||count>INT32_MAX/rh)return;SDL_Rect content;if(!pso_scroll_view_begin(p,scroll,r,count*rh,&content))return;int first=scroll->scroll.offset/rh,last=clampi(first+r.h/rh+2,0,count);for(int i=first;i<last;i++)pso_text_ellipsis(p,(SDL_Rect){content.x+4,content.y+i*rh,content.w-8,rh},lines[i],PSO_TEXT_LEFT);pso_scroll_view_end(p,scroll);}
 bool pso_accordion(Pso *p,SDL_Rect r,const char *const *labels,int count,int *expanded){if(!p||!labels||!expanded||count<1||r.h/count<24)return false;bool changed=false;for(int i=0;i<count;i++){bool open=*expanded==i;if(pso_collapsible(p,(SDL_Rect){r.x,r.y+i*r.h/count,r.w,r.h/count},labels[i],&open)){*expanded=open?i:-1;changed=true;}}return changed;}
 void pso_rgb_to_hsv(SDL_Color c,int *h,int *s,int *v){double r=c.r/255.,g=c.g/255.,b=c.b/255.,max=fmax(r,fmax(g,b)),min=fmin(r,fmin(g,b)),d=max-min,hue=0;if(d){hue=max==r?fmod((g-b)/d,6.):max==g?(b-r)/d+2:(r-g)/d+4;hue*=60;if(hue<0)hue+=360;}if(h)*h=(int)lround(hue)%360;if(s)*s=max?(int)lround(d/max*100):0;if(v)*v=(int)lround(max*100);}

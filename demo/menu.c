@@ -1,5 +1,6 @@
 /* 0935: bounded text and explicit pointer focus */
 #include "menu.h"
+#include "../presets/sweetspot_ui.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -281,7 +282,7 @@ static void draw_help(Pso *p, const DemoMenu *s, Page page)
         pso_text_ellipsis(p,(SDL_Rect){72,1010,1092,36},pages[page].help,PSO_TEXT_LEFT);
         return;
     }
-    pso_panel(p, (SDL_Rect){48,868,1140,152}, NULL);
+    pso_panel(p, (SDL_Rect){PSO_SS_MARGIN,868,1140,152}, NULL);
     pso_text_ellipsis(p,(SDL_Rect){72,880,1092,44},path,PSO_TEXT_LEFT);
     pso_text_wrapped(p,(SDL_Rect){72,926,1092,86},pages[page].help,42,2);
 }

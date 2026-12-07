@@ -40,10 +40,18 @@ benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,in
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
 ui_scale_example=executable('pso-ui-scale-example','examples/ui_scale.c',dependencies:pso_dep)
 settings_example=executable('pso-settings-example','examples/settings.c',dependencies:pso_dep)
-tv_launcher=executable('pso-tv-launcher','examples/tv-launcher/main.c',dependencies:pso_dep)
+tv_launcher=executable('pso-tv-launcher','examples/tv-launcher/main.c',link_with:gleslib,dependencies:[pso_dep,gles])
 tv_foundations_test=executable('tv-foundations-test','tests/tv_foundations.c',dependencies:pso_dep)
 test('tv-launcher-foundations',tv_foundations_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 test('tv-launcher-smoke',tv_launcher,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
+tv_cards_test=executable('tv-cards-test','tests/tv_cards.c',dependencies:pso_dep)
+test('tv-icon-cards',tv_cards_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+if have_gles
+  tv_xvfb=find_program('xvfb-run',required:false)
+  if tv_xvfb.found()
+    test('tv-launcher-gles-smoke',tv_xvfb,args:['-a',tv_launcher,'--gl-smoke','--assets',meson.project_source_root()],timeout:120)
+  endif
+endif
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
 cyber_example=executable('pso-cyber-background-example','examples/cyber_background.c',dependencies:pso_dep)
 gles_example=executable('pso-gles-example','examples/gles_presenter.c',link_with:gleslib,dependencies:[pso_dep,gles])
