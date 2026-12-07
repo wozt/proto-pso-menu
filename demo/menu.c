@@ -512,7 +512,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             OPEN("UI Theme", COLORS);
             OPEN("Frame geometry", FRAME);
             pso_widget_enabled(p,s->desktop_alpha_available);
-            pso_toggle(p,row(&layout),"Desktop transparency",&s->desktop_alpha);
+            {bool before=s->desktop_alpha;pso_toggle(p,row(&layout),"Desktop transparency",&s->desktop_alpha);if(before!=s->desktop_alpha)s->fps_dirty=true;}
             pso_widget_enabled(p,true);
             if (pso_button(p,row(&layout),"Reset appearance")) demo_reset_appearance(s);
             RETURN();

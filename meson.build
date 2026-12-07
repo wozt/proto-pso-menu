@@ -22,9 +22,9 @@ if host_machine.system() == 'linux' and vterm.found()
   terminal_deps += [vterm,util]
   terminal_args += '-DPSO_HAVE_TERMINAL=1'
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/control_icons.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/ui_window.c','src/theme_file.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/control_icons.c','src/i18n.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/ui_window.c','src/theme_file.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
-install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h','include/pso_settings.h','include/pso_window.h','include/pso_theme_file.h','include/pso_ui.h','include/pso_ui_controls.h','include/pso_control_icons.h','include/pso_ui_forms.h','include/pso_ui_navigation.h','include/pso_ui_content.h','include/pso_ui_feedback.h','include/pso_ui_data.h')
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h','include/pso_settings.h','include/pso_window.h','include/pso_theme_file.h','include/pso_ui.h','include/pso_ui_controls.h','include/pso_control_icons.h','include/pso_i18n.h','include/pso_ui_forms.h','include/pso_ui_navigation.h','include/pso_ui_content.h','include/pso_ui_feedback.h','include/pso_ui_data.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
 gles_sources=['src/retro_settings.c']
@@ -33,11 +33,11 @@ if have_gles
 else
   gles_sources += 'src/gles_stub.c'
 endif
-desktop_x11=dependency('x11',required:false)
-desktop_xrender=dependency('xrender',required:false)
+desktop_x11=dependency('x11',required:get_option('desktop_x11_alpha'))
+desktop_xrender=dependency('xrender',required:get_option('desktop_x11_alpha'))
 desktop_alpha_args=[]
 desktop_alpha_deps=[]
-if desktop_x11.found() and desktop_xrender.found()
+if have_gles and desktop_x11.found() and desktop_xrender.found()
   desktop_alpha_args=['-DPSO_DESKTOP_X11_ALPHA']
   desktop_alpha_deps=[desktop_x11,desktop_xrender]
 endif
@@ -54,8 +54,14 @@ test('tv-launcher-foundations',tv_foundations_test,env:['SDL_VIDEODRIVER=dummy',
 test('tv-launcher-smoke',tv_launcher,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 tv_cards_test=executable('tv-cards-test','tests/tv_cards.c',dependencies:pso_dep)
 test('tv-icon-cards',tv_cards_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
-tv_i18n_test=executable('tv-i18n-test','tests/tv_i18n.c')
+tv_i18n_test=executable('tv-i18n-test','tests/tv_i18n.c',dependencies:pso_dep)
 test('tv-i18n',tv_i18n_test,args:[meson.project_source_root()])
+tv_settings_test=executable('tv-settings-test','tests/tv_settings.c')
+test('tv-settings-registry',tv_settings_test,args:[join_paths(meson.project_source_root(),'assets','tv-apps','apps.conf'),meson.current_build_dir()])
+install_subdir('assets/tv-apps',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
+if have_gles
+  executable('pso-desktop-alpha-example','examples/desktop_alpha.c',link_with:gleslib,dependencies:[pso_dep,gles])
+endif
 install_subdir('assets/tv-languages',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets'))
 if have_gles
   tv_xvfb=find_program('xvfb-run',required:false)

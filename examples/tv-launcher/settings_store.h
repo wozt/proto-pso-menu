@@ -7,8 +7,8 @@ static bool tv_settings_valid(const int v[11]){
  return true;
 }
 static bool tv_settings_path(char *out,size_t size){char *dir=SDL_GetPrefPath("wozt","pso-tv-launcher");if(!dir)return false;int n=snprintf(out,size,"%ssettings.conf",dir);SDL_free(dir);return n>=0&&(size_t)n<size;}
-static bool tv_settings_save(const Launcher *s){
- char path[4096],tmp[4100];if(!tv_settings_path(path,sizeof path))return false;
+static bool tv_settings_save_path(const Launcher *s,const char *path){
+ char tmp[4100];if(strlen(path)>=4096)return false;
  int v[11]={s->theme,s->language,s->rate,s->opacity,s->cyber_on,s->grid,s->glyphs,s->crt,s->slots[0],s->slots[1],s->slots[2]};if(!tv_settings_valid(v))return false;
  snprintf(tmp,sizeof tmp,"%s.tmp",path);FILE *fp=fopen(tmp,"w");if(!fp)return false;
  bool ok=fputs("PSO_TV_SETTINGS_V2\n",fp)>=0;
@@ -18,8 +18,8 @@ static bool tv_settings_save(const Launcher *s){
  if(ok&&rename(tmp,path)==0)return true;
  remove(tmp);return false;
 }
-static bool tv_settings_load(Launcher *s){
- char path[4096],line[80];if(!tv_settings_path(path,sizeof path))return false;FILE *fp=fopen(path,"r");if(!fp)return false;
+static bool tv_settings_load_path(Launcher *s,const char *path){
+ char line[80];FILE *fp=fopen(path,"r");if(!fp)return false;
  bool ok=fgets(line,sizeof line,fp)!=NULL;bool v1=ok&&!strcmp(line,"PSO_TV_SETTINGS_V1\n");ok=ok&&(v1||!strcmp(line,"PSO_TV_SETTINGS_V2\n"));int v[11]={0};
  for(int i=0;i<11&&ok;i++){
   if(!fgets(line,sizeof line,fp)){ok=false;break;}
@@ -31,4 +31,6 @@ static bool tv_settings_load(Launcher *s){
  fclose(fp);if(!ok||!tv_settings_valid(v))return false;
  s->theme=v[0];s->language=v[1];s->rate=v[2];s->opacity=v[3];s->cyber_on=v[4]||!s->alpha_available;s->grid=v[5];s->glyphs=v[6];s->crt=v[7];for(int i=0;i<3;i++)s->slots[i]=v[8+i];return true;
 }
+static bool tv_settings_save(const Launcher *s){char path[4096];return tv_settings_path(path,sizeof path)&&tv_settings_save_path(s,path);}
+static bool tv_settings_load(Launcher *s){char path[4096];return tv_settings_path(path,sizeof path)&&tv_settings_load_path(s,path);}
 #endif

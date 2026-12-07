@@ -1,6 +1,7 @@
 #ifndef TV_I18N_H
 #define TV_I18N_H
 #include <stdbool.h>
+#include "pso_i18n.h"
 #include <stdio.h>
 #include <string.h>
 #define TV_LANG_COUNT 10
@@ -91,28 +92,12 @@ static const char *const tv_keys[]={
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])
 static char tv_values[TV_LANG_COUNT][TV_KEY_COUNT][TV_I18N_CAP];
 static int tv_language;
-static int tv_key_index(const char *key){for(size_t i=0;i<TV_KEY_COUNT;i++)if(!strcmp(key,tv_keys[i]))return (int)i;return -1;}
-static bool tv_utf8(const unsigned char *p){
- while(*p){unsigned v=*p++;if(v<128)continue;unsigned n,min;
- if(v>=0xc2&&v<=0xdf){v&=31;n=1;min=0x80;}else if(v>=0xe0&&v<=0xef){v&=15;n=2;min=0x800;}else if(v>=0xf0&&v<=0xf4){v&=7;n=3;min=0x10000;}else return false;
- while(n--){if((*p&0xc0)!=0x80)return false;v=(v<<6)|(*p++&63);}if(v<min||v>0x10ffff||(v>=0xd800&&v<=0xdfff))return false;}
- return true;
-}
+#define tv_utf8 pso_i18n_utf8
 static bool tv_catalog_load(int lang,const char *path){
  if(lang<0||lang>=TV_LANG_COUNT)return false;
- FILE *fp=fopen(path,"rb");if(!fp)return false;
- char tmp[TV_KEY_COUNT][TV_I18N_CAP]={{0}},line[1400];bool ok=true;
- while(fgets(line,sizeof line,fp)){
-  size_t n=strlen(line);if(!n||line[n-1]!='\n'){ok=false;break;}line[--n]=0;if(n&&line[n-1]=='\r')line[--n]=0;
-  if(!n||line[0]=='#')continue;
-  char *sep=strchr(line,'\t');if(!sep){ok=false;break;}*sep++=0;int k=tv_key_index(line);
-  if(k<0||tmp[k][0]||!*sep||strlen(sep)>=TV_I18N_CAP||strchr(sep,'\t')||!tv_utf8((const unsigned char*)sep)){ok=false;break;}
-  strcpy(tmp[k],sep);
- }
- if(ferror(fp))ok=false;
- fclose(fp);if(ok)memcpy(tv_values[lang],tmp,sizeof tmp);return ok;
+ return pso_i18n_load(path,tv_keys,TV_KEY_COUNT,&tv_values[lang][0][0],TV_I18N_CAP);
 }
 static void tv_catalogs_load(const char *assets){for(int i=0;i<TV_LANG_COUNT;i++){char path[4096];int n=snprintf(path,sizeof path,"%s/assets/tv-languages/%s.tsv",assets,tv_language_codes[i]);if(n<0||(size_t)n>=sizeof path||!tv_catalog_load(i,path))fprintf(stderr,"[TV i18n] Catalog unavailable: %s\n",tv_language_codes[i]);}}
-static const char *tv_tr(const char *key){if(!key)return "";int k=tv_key_index(key);if(k<0)return key;if(tv_values[tv_language][k][0])return tv_values[tv_language][k];if(tv_values[0][k][0])return tv_values[0][k];return key;}
+static const char *tv_tr(const char *key){return pso_i18n_lookup(key,tv_keys,TV_KEY_COUNT,&tv_values[tv_language][0][0],&tv_values[0][0][0],TV_I18N_CAP);}
 static void tv_language_set(int lang){tv_language=lang>=0&&lang<TV_LANG_COUNT?lang:0;}
 #endif
