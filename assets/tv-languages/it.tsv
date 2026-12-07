@@ -78,3 +78,26 @@ Matrix	Matrix
 Mint	Menta
 bytes	byte
 unknown	sconosciuta
+Manage applications	Gestisci applicazioni
+Manage installed applications	Gestisci le applicazioni installate
+Add application	Aggiungi applicazione
+Edit application	Modifica applicazione
+Remove application	Rimuovi applicazione
+Remove application?	Rimuovere applicazione?
+Move up	Sposta su
+Move down	Sposta giù
+Description	Descrizione
+Executable	Eseguibile
+Icon path	Percorso icona
+Arguments	Argomenti
+Browse	Sfoglia
+Choose file	Scegli file
+Save application	Salva applicazione
+Cancel	Annulla
+Registry saved	Registro salvato
+Registry not saved	Registro non salvato
+Registry saved; settings not saved	Registro salvato; impostazioni non salvate
+Registry read-only	Registro in sola lettura
+Invalid application fields	Campi non validi
+Cannot open directory	Impossibile aprire cartella
+Path too long	Percorso troppo lungo

@@ -197,3 +197,6 @@ host integration checks remain part of the RC checklist.
 - Demo transparency is saved in its existing V1 preferences, not SDK visual profiles. TV settings remain V2 with V1 migration.
 - `tv-settings-registry` tests round-trip, reordered registry, missing IDs, V1 migration, malformed input and disabled alpha fallback without writing user settings.
 - Full native/Legacy/GLES CI and manual desktop validation remain required.
+
+## 0980 — Application manager
+Settings → Manage applications. Add, edit, remove (confirmation), move up/down. The last application cannot be removed; grid capacity stays at 12. Edits write an independent SDL preference-directory apps.conf (normally ~/.local/share/wozt/pso-tv-launcher/apps.conf); the factory registry is untouched. Explicit PSO_TV_APPS overrides are read-only in the manager. Existing five-field records load; new six-field records add arguments. Arguments support quotes and backslash escaping, with no shell expansion. Executables are launched using posix_spawn. Icon paths may be absolute or asset-relative. Favorites remap by ID and save automatically when the registry changes. File browser and virtual keyboard are reused from the SDK; their internal labels may remain English. Smoke tests open manager/editor without writing preferences.

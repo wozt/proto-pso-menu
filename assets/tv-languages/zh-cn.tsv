@@ -78,3 +78,26 @@ Matrix	矩阵
 Mint	薄荷
 bytes	字节
 unknown	未知
+Manage applications	管理应用
+Manage installed applications	管理已安装应用
+Add application	添加应用
+Edit application	编辑应用
+Remove application	删除应用
+Remove application?	删除应用？
+Move up	上移
+Move down	下移
+Description	描述
+Executable	可执行文件
+Icon path	图标路径
+Arguments	参数
+Browse	浏览
+Choose file	选择文件
+Save application	保存应用
+Cancel	取消
+Registry saved	注册表已保存
+Registry not saved	注册表未保存
+Registry saved; settings not saved	注册表已保存，设置未保存
+Registry read-only	注册表只读
+Invalid application fields	字段无效
+Cannot open directory	无法打开目录
+Path too long	路径过长

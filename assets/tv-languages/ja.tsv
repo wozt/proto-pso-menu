@@ -78,3 +78,26 @@ Matrix	マトリックス
 Mint	ミント
 bytes	バイト
 unknown	不明
+Manage applications	アプリ管理
+Manage installed applications	インストール済みアプリを管理
+Add application	アプリを追加
+Edit application	アプリを編集
+Remove application	アプリを削除
+Remove application?	アプリを削除しますか？
+Move up	上へ
+Move down	下へ
+Description	説明
+Executable	実行ファイル
+Icon path	アイコンのパス
+Arguments	引数
+Browse	参照
+Choose file	ファイルを選択
+Save application	アプリを保存
+Cancel	キャンセル
+Registry saved	登録を保存しました
+Registry not saved	登録を保存できません
+Registry saved; settings not saved	登録済み、設定は未保存
+Registry read-only	読み取り専用
+Invalid application fields	入力内容が無効
+Cannot open directory	フォルダを開けません
+Path too long	パスが長すぎます

@@ -78,3 +78,26 @@ Matrix	매트릭스
 Mint	민트
 bytes	바이트
 unknown	알 수 없음
+Manage applications	앱 관리
+Manage installed applications	설치된 앱 관리
+Add application	앱 추가
+Edit application	앱 편집
+Remove application	앱 삭제
+Remove application?	앱을 삭제할까요?
+Move up	위로
+Move down	아래로
+Description	설명
+Executable	실행 파일
+Icon path	아이콘 경로
+Arguments	인수
+Browse	찾아보기
+Choose file	파일 선택
+Save application	앱 저장
+Cancel	취소
+Registry saved	목록 저장됨
+Registry not saved	목록 저장 실패
+Registry saved; settings not saved	목록 저장됨, 설정 저장 실패
+Registry read-only	읽기 전용 목록
+Invalid application fields	잘못된 입력
+Cannot open directory	폴더를 열 수 없음
+Path too long	경로가 너무 김

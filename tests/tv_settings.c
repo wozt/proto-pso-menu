@@ -21,5 +21,7 @@ int main(int argc,char **argv){
  write_file(path,"PSO_TV_SETTINGS_V2\n0\n99\n");assert(!tv_settings_load_path(&out,path));assert(out.language==1&&out.slots[0]==7);
  write_file(path,"PSO_TV_SETTINGS_V2\n0\n1\n2\n80\n0\n1\n1\n1\nmissing\ncalculator\n-\n");out.alpha_available=false;assert(tv_settings_load_path(&out,path));assert(out.slots[0]==-1&&out.slots[1]==7&&out.cyber_on);
  assert(!strcmp(app_launch(7,true),"Launch suppressed in smoke test"));app_reap();char executable[4096],metadata[128];app_info(7,executable,sizeof executable,metadata,sizeof metadata);
+ char argbuf[512],*av[TV_ARG_MAX+1];assert(app_args_parse("one \"two words\"",argbuf,av));assert(!strcmp(av[0],"one")&&!strcmp(av[1],"two words")&&!av[2]);
+ assert(!app_args_parse("'unterminated",argbuf,av));strcpy(apps[0].args,"--example");assert(app_registry_save(path,apps,app_count));assert(app_registry_load(path));assert(!strcmp(apps[0].args,"--example"));
  remove(path);puts("TV settings and registry OK");return 0;
 }

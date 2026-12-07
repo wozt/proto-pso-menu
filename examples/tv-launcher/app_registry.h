@@ -14,24 +14,65 @@ extern char **environ;
 #define N 12
 #define TV_APP_DEFAULT_COUNT 8
 #define TV_APP_MAX_CHILDREN 32
-typedef struct {char id[64],name[96],desc[512],command[256],icon[256];} TvApp;
+typedef struct {char id[64],name[96],desc[512],command[256],icon[256],args[512];} TvApp;
 static TvApp apps[N];
 static const char *names[N],*descriptions[N];
 static int app_count;
 static const char *const legacy_ids[]={"calculator","media","files","terminal","music","photos","network","system"};
 static int app_find(const char *id){for(int i=0;i<app_count;i++)if(!strcmp(apps[i].id,id))return i;return -1;}
 static bool app_id_valid(const char *s){if(!*s)return false;for(;*s;s++)if(!((*s>='a'&&*s<='z')||(*s>='0'&&*s<='9')||*s=='-'||*s=='_'))return false;return true;}
+
+/* Arguments are parsed into argv, never interpreted by a shell. */
+#define TV_ARG_MAX 16
+static bool app_args_parse(const char *src,char buf[512],char *argv[TV_ARG_MAX+1]){
+ size_t pos=0;int count=0;
+ while(*src){
+  while(*src==' '||*src=='\t')src++;
+  if(!*src)break;
+  if(count==TV_ARG_MAX)return false;
+  argv[count++]=buf+pos;char quote=0;
+  while(*src){char c=*src++;
+   if(!quote&&(c==' '||c=='\t'))break;
+   if(c=='\\'&&quote!='\''){if(!*src)return false;c=*src++;}
+   else if(c=='\''||c=='"'){if(!quote){quote=c;continue;}if(quote==c){quote=0;continue;}}
+   if(pos>=511)return false;
+   buf[pos++]=c;
+  }
+  if(quote||pos>=512)return false;
+  buf[pos++]=0;
+ }
+ argv[count]=NULL;return true;
+}
+static bool app_field_valid(const char *s){return s&&!strpbrk(s,"|\r\n\t");}
+static bool app_record_valid(const TvApp *a){
+ char buf[512],*argv[TV_ARG_MAX+1];
+ return app_id_valid(a->id)&&*a->name&&*a->command&&app_field_valid(a->name)&&app_field_valid(a->desc)&&app_field_valid(a->command)&&app_field_valid(a->icon)&&app_field_valid(a->args)&&app_args_parse(a->args,buf,argv);
+}
+static void app_registry_refresh(void){for(int i=0;i<N;i++){names[i]=i<app_count?apps[i].name:NULL;descriptions[i]=i<app_count?apps[i].desc:"";}}
+static bool app_registry_save(const char *path,const TvApp *list,int count){
+ if(!path||!*path||strlen(path)>=4096||count<1||count>N)return false;
+ for(int i=0;i<count;i++){if(!app_record_valid(&list[i]))return false;for(int j=0;j<i;j++)if(!strcmp(list[i].id,list[j].id))return false;}
+ char tmp[4100];snprintf(tmp,sizeof tmp,"%s.tmp",path);FILE *f=fopen(tmp,"wb");if(!f)return false;
+ bool ok=fputs("# PSO TV registry: id|name|description|executable|icon|arguments\n",f)>=0;
+ for(int i=0;i<count&&ok;i++){const TvApp *a=&list[i];ok=fprintf(f,"%s|%s|%s|%s|%s|%s\n",a->id,a->name,a->desc,a->command,a->icon,a->args)>0;}
+ if(fclose(f))ok=false;
+ if(ok&&!rename(tmp,path))return true;
+ remove(tmp);return false;
+}
+
 static bool app_registry_load(const char *path){
  FILE *fp=fopen(path,"r");if(!fp)return false;
- TvApp temp[N]={0};int n=0;char line[1400];bool ok=true;
+ TvApp temp[N]={0};int n=0;char line[2048];bool ok=true;
  while(fgets(line,sizeof line,fp)){
   size_t len=strlen(line);if(!len||line[len-1]!='\n'){ok=false;break;}line[--len]=0;if(len&&line[len-1]=='\r')line[--len]=0;
   if(!len||line[0]=='#')continue;
   if(n>=N){ok=false;break;}
   char *parts[5]={line};for(int j=1;j<5;j++){char *sep=strchr(parts[j-1],'|');if(!sep){ok=false;break;}*sep=0;parts[j]=sep+1;}
-  if(!ok||strchr(parts[4],'|')||!app_id_valid(parts[0])||!*parts[1]||!*parts[3]){ok=false;break;}
-  char *dest[]={temp[n].id,temp[n].name,temp[n].desc,temp[n].command,temp[n].icon};size_t cap[]={64,96,512,256,256};
-  for(int j=0;j<5;j++){if(strlen(parts[j])>=cap[j]){ok=false;break;}strcpy(dest[j],parts[j]);}
+  if(!ok||!app_id_valid(parts[0])||!*parts[1]||!*parts[3]){ok=false;break;}
+  char *args=strchr(parts[4],'|');if(args)*args++=0;else args="";
+  char *dest[]={temp[n].id,temp[n].name,temp[n].desc,temp[n].command,temp[n].icon,temp[n].args};size_t cap[]={64,96,512,256,256,512};
+  for(int j=0;j<6;j++){const char *v=j==5?args:parts[j];if(strlen(v)>=cap[j]){ok=false;break;}strcpy(dest[j],v);}
+  if(ok&&!app_record_valid(&temp[n]))ok=false;
   for(int j=0;j<n;j++)if(!strcmp(temp[j].id,temp[n].id))ok=false;
   if(!ok)break;
   n++;
@@ -39,7 +80,7 @@ static bool app_registry_load(const char *path){
  if(ferror(fp))ok=false;
  fclose(fp);if(!ok||!n)return false;
  memcpy(apps,temp,sizeof apps);app_count=n;
- for(int i=0;i<N;i++){names[i]=i<n?apps[i].name:NULL;descriptions[i]=i<n?apps[i].desc:"";}
+ app_registry_refresh();
  return true;
 }
 static bool app_resolve(const char *cmd,char *out,size_t cap){
@@ -64,7 +105,7 @@ static const char *app_launch(int index,bool test){
  char path[4096];if(!app_resolve(apps[index].command,path,sizeof path))return "Application not installed or not executable";
 #if defined(__unix__)
  app_reap();int slot=-1;for(int i=0;i<TV_APP_MAX_CHILDREN;i++)if(!children[i]){slot=i;break;}if(slot<0)return "Too many running applications";
- char *argv[]={path,NULL};pid_t pid;int rc=posix_spawn(&pid,path,NULL,NULL,argv,environ);if(rc){fprintf(stderr,"Launch %s: %s\n",path,strerror(rc));return "Application launch failed";}children[slot]=pid;return "Application started";
+ char argbuf[512],*argv[TV_ARG_MAX+2];argv[0]=path;if(!app_args_parse(apps[index].args,argbuf,argv+1))return "Invalid application fields";pid_t pid;int rc=posix_spawn(&pid,path,NULL,NULL,argv,environ);if(rc){fprintf(stderr,"Launch %s: %s\n",path,strerror(rc));return "Application launch failed";}children[slot]=pid;return "Application started";
 #else
  return "Application launching unavailable on this platform";
 #endif

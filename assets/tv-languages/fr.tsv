@@ -78,3 +78,26 @@ Matrix	Matrix
 Mint	Menthe
 bytes	octets
 unknown	inconnue
+Manage applications	Gérer les applications
+Manage installed applications	Gérer les applications installées
+Add application	Ajouter une application
+Edit application	Modifier une application
+Remove application	Supprimer une application
+Remove application?	Supprimer cette application ?
+Move up	Monter
+Move down	Descendre
+Description	Description
+Executable	Exécutable
+Icon path	Chemin de l’icône
+Arguments	Arguments
+Browse	Parcourir
+Choose file	Choisir un fichier
+Save application	Enregistrer l’application
+Cancel	Annuler
+Registry saved	Registre enregistré
+Registry not saved	Registre non enregistré
+Registry saved; settings not saved	Registre enregistré ; réglages non enregistrés
+Registry read-only	Registre en lecture seule
+Invalid application fields	Champs invalides
+Cannot open directory	Impossible d’ouvrir le dossier
+Path too long	Chemin trop long

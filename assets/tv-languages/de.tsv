@@ -78,3 +78,26 @@ Matrix	Matrix
 Mint	Minze
 bytes	Bytes
 unknown	unbekannt
+Manage applications	Anwendungen verwalten
+Manage installed applications	Installierte Anwendungen verwalten
+Add application	Anwendung hinzufügen
+Edit application	Anwendung bearbeiten
+Remove application	Anwendung entfernen
+Remove application?	Anwendung entfernen?
+Move up	Nach oben
+Move down	Nach unten
+Description	Beschreibung
+Executable	Programmdatei
+Icon path	Symbolpfad
+Arguments	Argumente
+Browse	Durchsuchen
+Choose file	Datei auswählen
+Save application	Anwendung speichern
+Cancel	Abbrechen
+Registry saved	Register gespeichert
+Registry not saved	Register nicht gespeichert
+Registry saved; settings not saved	Register gespeichert; Einstellungen nicht gespeichert
+Registry read-only	Register schreibgeschützt
+Invalid application fields	Ungültige Eingaben
+Cannot open directory	Ordner kann nicht geöffnet werden
+Path too long	Pfad zu lang

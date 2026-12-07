@@ -87,7 +87,30 @@ static const char *const tv_keys[]={
  "Matrix",
  "Mint",
  "bytes",
- "unknown"
+ "unknown",
+ "Manage applications",
+ "Manage installed applications",
+ "Add application",
+ "Edit application",
+ "Remove application",
+ "Remove application?",
+ "Move up",
+ "Move down",
+ "Description",
+ "Executable",
+ "Icon path",
+ "Arguments",
+ "Browse",
+ "Choose file",
+ "Save application",
+ "Cancel",
+ "Registry saved",
+ "Registry not saved",
+ "Registry saved; settings not saved",
+ "Registry read-only",
+ "Invalid application fields",
+ "Cannot open directory",
+ "Path too long"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])
 static char tv_values[TV_LANG_COUNT][TV_KEY_COUNT][TV_I18N_CAP];

@@ -78,3 +78,26 @@ Matrix	Матрица
 Mint	Мята
 bytes	байт
 unknown	неизвестно
+Manage applications	Управление приложениями
+Manage installed applications	Управление установленными приложениями
+Add application	Добавить приложение
+Edit application	Изменить приложение
+Remove application	Удалить приложение
+Remove application?	Удалить приложение?
+Move up	Вверх
+Move down	Вниз
+Description	Описание
+Executable	Исполняемый файл
+Icon path	Путь к значку
+Arguments	Аргументы
+Browse	Обзор
+Choose file	Выбрать файл
+Save application	Сохранить приложение
+Cancel	Отмена
+Registry saved	Реестр сохранён
+Registry not saved	Реестр не сохранён
+Registry saved; settings not saved	Реестр сохранён; настройки не сохранены
+Registry read-only	Реестр только для чтения
+Invalid application fields	Недопустимые поля
+Cannot open directory	Не удалось открыть папку
+Path too long	Слишком длинный путь

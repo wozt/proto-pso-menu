@@ -78,3 +78,26 @@ Matrix	Matrix
 Mint	Mint
 bytes	bytes
 unknown	unknown
+Manage applications	Manage applications
+Manage installed applications	Manage installed applications
+Add application	Add application
+Edit application	Edit application
+Remove application	Remove application
+Remove application?	Remove application?
+Move up	Move up
+Move down	Move down
+Description	Description
+Executable	Executable
+Icon path	Icon path
+Arguments	Arguments
+Browse	Browse
+Choose file	Choose file
+Save application	Save application
+Cancel	Cancel
+Registry saved	Registry saved
+Registry not saved	Registry not saved
+Registry saved; settings not saved	Registry saved; settings not saved
+Registry read-only	Registry read-only
+Invalid application fields	Invalid application fields
+Cannot open directory	Cannot open directory
+Path too long	Path too long
