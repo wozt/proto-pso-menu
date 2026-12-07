@@ -3,6 +3,7 @@
 #include "../../presets/sweetspot_ui.h"
 #include "../../presets/sweetspot_palette.h"
 #include "pso_gles.h"
+#include "pso_control_icons.h"
 /* 0975 SDK desktop alpha */
 /* 0973 controls */
 /* 0974 alpha FX */
@@ -23,7 +24,7 @@ static const char *const langs[]={"English","French"};
 static const char *const rates[]={"15","30","60"};
 static const int fps_values[]={15,30,60};
 
-typedef struct {int page,theme,language,rate,opacity,previous_app; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status;} Launcher;
+typedef struct {int page,theme,language,rate,opacity,previous_app; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status; PsoControlIcons *prompts; const PsoInputBindings *bindings; int prompt_page,prompt_popup; bool prompt_controller; double prompt_at;} Launcher;
 #include "settings_store.h"
 static const char *const slot_names[]={"YouTube","Browser","Prime Video"};
 static SDL_Rect grid_rect(int page){return page==0?(SDL_Rect){PSO_SS_MARGIN+PSO_SS_GRID_INSET,PSO_SS_GRID_TOP,W-2*(PSO_SS_MARGIN+PSO_SS_GRID_INSET),PSO_SS_GRID_HEIGHT}:(SDL_Rect){230,290,1460,490};}
@@ -36,13 +37,21 @@ static void header(Pso *p,Launcher *s,int *next){
  else if(pso_button(p,(SDL_Rect){1610,40,230,54},"Back"))*next=0;
 }
 static void footer(Pso *p,Launcher *s,double t){
- static const PsoControlHint keyboard[]={{"↑ ↓ ← →","Navigate",NULL},{"Enter","Launch",NULL},{"RMB","Options",NULL},{"Esc","Back",NULL},{"Tab","Focus",NULL},{"F1","Settings",NULL},{"F2","Favorites",NULL},{"F4","Context menu",NULL}};
- static const PsoControlHint controller[]={{"D-pad","Navigate",NULL},{"A","Launch",NULL},{"X","Options",NULL},{"B","Back",NULL}};
+ PsoControlHint hints[16];int n=0;bool pad=s->controller_used;
+ if(s->prompt_page!=s->page||s->prompt_popup!=s->popup||s->prompt_controller!=pad){s->prompt_page=s->page;s->prompt_popup=s->popup;s->prompt_controller=pad;s->prompt_at=t;}
+ for(int i=0;i<4;i++)hints[n++]=pso_control_action(s->prompts,s->bindings,(PsoAction)i,pad,i==0?"Up":i==1?"Down":i==2?"Left":"Right");
+ hints[n++]=pso_control_action(s->prompts,s->bindings,PSO_OK,pad,s->popup||s->page==1?"Select":"Launch");
+ if(s->popup||s->page!=0)hints[n++]=pso_control_action(s->prompts,s->bindings,PSO_BACK,pad,"Back");
+ if(!s->popup&&(s->page==0||s->page==2)){
+  if(pad)hints[n++]=pso_control_button(s->prompts,SDL_CONTROLLER_BUTTON_X,"Options");
+  else {hints[n++]=pso_control_named(s->prompts,"mouse_right","RMB","Options");hints[n++]=pso_control_key(s->prompts,SDLK_F4,"Options");}
+ }
+ if(!pad){hints[n++]=pso_control_named(s->prompts,"mouse_left","LMB","Select");if(!s->popup){hints[n++]=pso_control_key(s->prompts,SDLK_TAB,"Focus");hints[n++]=pso_control_key(s->prompts,SDLK_F1,"Settings");hints[n++]=pso_control_key(s->prompts,SDLK_F2,"Favorites");}}
  const char *desc=s->page==0?(s->status?s->status:descriptions[s->apps.selected]):s->page==2?(s->favorites.selected>=0&&s->favorites.selected<3&&s->slots[s->favorites.selected]>=0?descriptions[s->slots[s->favorites.selected]]:"No application assigned"):(s->status?s->status:"Select a setting. Video effects are based on the factory preset.");
  if(s->page==0&&s->previous_app!=s->apps.selected){s->previous_app=s->apps.selected;s->selected_at=t;s->status=NULL;desc=descriptions[s->apps.selected];}
- pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,980,s->page==0?902:W-2*PSO_SS_MARGIN,PSO_SS_FOOTER},NULL);
- pso_text_marquee(p,(SDL_Rect){72,996,s->page==0?854:1776,44},desc,t-s->selected_at,75.f);
- if(s->page==0){pso_panel(p,(SDL_Rect){970,980,902,PSO_SS_FOOTER},NULL);pso_controls_marquee(p,(SDL_Rect){994,996,854,44},s->controller_used?controller:keyboard,s->controller_used?4:8,t,PSO_SS_MARQUEE_SPEED);}
+ pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,980,902,PSO_SS_FOOTER},NULL);
+ pso_text_marquee(p,(SDL_Rect){72,996,854,44},desc,t-s->selected_at,75.f);
+ pso_panel(p,(SDL_Rect){970,980,902,PSO_SS_FOOTER},NULL);pso_controls_marquee(p,(SDL_Rect){994,996,854,44},hints,n,t-s->prompt_at,PSO_SS_MARQUEE_SPEED);
 }
 static void draw(Pso *p,Launcher *s,SDL_Texture **icons,double t){
  int next=s->page; bool modal=s->popup!=0; pso_begin(p,t); if(modal)pso_modal_begin(p,&s->modal);
@@ -111,7 +120,7 @@ int main(int argc,char **argv){
   retry_gles: SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE,alpha_requested?8:0);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
-  window=SDL_CreateWindow("PSO TV Launcher - 0975",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0976",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_alpha.glsl",assets);
   if(window)gl=pso_gles_create(window,path,W,H);
   if(gl&&config.tuned){snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_tuned_alpha.glsl",assets);if(!pso_gles_load_tuned(gl,path)){pso_gles_destroy(gl);gl=NULL;}}
@@ -119,9 +128,9 @@ int main(int argc,char **argv){
   if(!r){pso_gles_destroy(gl);gl=NULL;SDL_FreeSurface(surface);surface=NULL;if(window)SDL_DestroyWindow(window);window=NULL;if(alpha_requested){alpha_requested=false;pso_desktop_alpha_reset();goto retry_gles;}}
  }
  if(!r&&!force_gl){pso_desktop_alpha_reset();if(want_gl)fprintf(stderr,"GLES unavailable: SDL fallback, CRT/retro FX unavailable\n");
-  window=SDL_CreateWindow("PSO TV Launcher - 0975 (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0976 (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   if(window)r=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);}
- Pso *p=NULL;PsoCyber *cyber=NULL;SDL_Texture *icons[N]={0};SDL_GameController *controller=NULL;int result=1;
+ Pso *p=NULL;PsoControlIcons *prompts=NULL;PsoCyber *cyber=NULL;SDL_Texture *icons[N]={0};SDL_GameController *controller=NULL;int result=1;
  if(!r||SDL_RenderSetLogicalSize(r,W,H)!=0)goto done;
  p=pso_create(r,font,PSO_SS_FONT_SIZE);cyber=pso_cyber_create(r,font);if(!p||!cyber)goto done;
  const char *atlas=SDL_getenv("PSO_GLYPH_ATLAS");if(!atlas){snprintf(path,sizeof path,"%s/assets/pso-glyph-demo-atlas.bmp",assets);atlas=path;}if(!pso_cyber_load_atlas(cyber,atlas))fprintf(stderr,"Glyph atlas unavailable; using font fallback\n");
@@ -130,6 +139,7 @@ int main(int argc,char **argv){
  pso_panel_material(p,(PsoPanelMaterial){config.thickness,config.gap,config.contrast,config.gradient,config.radius});
  pso_frame_material(p,(PsoFrameMaterial){(PsoFrameStyle)config.frame_style,config.frame_width,config.frame_shadow_depth,config.frame_shadow,config.frame_highlight});pso_crt(p,(PsoCrt){0,0,config.jitter/100.f});
  Launcher s={.rate=2,.opacity=config.opacity,.previous_app=-1,.grid=true,.glyphs=config.cyber.glyphs!=0,.crt=config.crt,.slots={-1,-1,-1},.context_slot=-1,.cyber_on=true,.alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(window)};PsoInput input;pso_input_init(&input,NULL);s.test_mode=smoke;if(!smoke)tv_settings_load(&s);
+ snprintf(path,sizeof path,"%s/assets/controls/kenney",assets);prompts=pso_control_icons_create(r,path);s.prompts=prompts;s.bindings=&input.bindings;
  for(int i=0;i<SDL_NumJoysticks()&&!controller;i++)if(SDL_IsGameController(i))controller=SDL_GameControllerOpen(i);
  PsoGlesTuning tuning={.warp_x=config.warp_x/10000.f,.warp_y=config.warp_y/10000.f,.vignette=config.vignette/100.f,.corner=config.corner/10000.f,.gamma=config.gamma/100.f,.sharpness=config.sharpness/100.f,.phosphor=config.phosphor/100.f,.compensation=config.compensation/100.f,.flicker=config.flicker/100.f,.virtual_lines=(float)config.lines,.cross_strength=config.cross/100.f,.cross_frequency=config.frequency/100.f,.cross_softness=config.softness/100.f};
  int applied=-1,frames=0;bool running=true;Uint64 freq=SDL_GetPerformanceFrequency(),start=SDL_GetPerformanceCounter();
@@ -139,7 +149,7 @@ int main(int argc,char **argv){
    if(e.type==SDL_CONTROLLERDEVICEADDED&&!controller&&SDL_IsGameController(e.cdevice.which))controller=SDL_GameControllerOpen(e.cdevice.which);
    if(e.type==SDL_CONTROLLERDEVICEREMOVED&&controller&&SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller))==e.cdevice.which){SDL_GameControllerClose(controller);controller=NULL;}
    if(e.type==SDL_KEYDOWN||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEMOTION)s.controller_used=false;
-   if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERAXISMOTION)s.controller_used=true;
+   if(e.type==SDL_CONTROLLERBUTTONDOWN||(e.type==SDL_CONTROLLERAXISMOTION&&(e.caxis.value>input.bindings.axis_threshold||e.caxis.value< -input.bindings.axis_threshold)))s.controller_used=true;
    if(!s.popup&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_F4)||(e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_X))){open_context(&s,s.page==0?s.apps.selected:s.favorites.selected);continue;}
    if(e.type==SDL_KEYDOWN&&!e.key.repeat&&!s.popup){SDL_Keycode key=e.key.keysym.sym;if(key==SDLK_F1||key==SDLK_F2){s.page=key==SDLK_F1?1:2;pso_focus_reset(p);continue;}if(key==SDLK_TAB){int count=s.page==0?N+2:s.page==1?7:1+(s.slots[0]>=0)+(s.slots[1]>=0)+(s.slots[2]>=0);pso_focus_set(p,(pso_focus_index(p)+1)%count);continue;}}
    int x=0,y=0;if(e.type==SDL_MOUSEMOTION){x=e.motion.x;y=e.motion.y;}else if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){x=e.button.x;y=e.button.y;}else SDL_GetMouseState(&x,&y);
@@ -166,5 +176,5 @@ int main(int argc,char **argv){
   double elapsed=(double)(SDL_GetPerformanceCounter()-frame)/freq;double remaining=1.0/fps_values[s.rate]-elapsed;if(remaining>0)SDL_Delay((Uint32)(remaining*1000.0));
  }
  result=0;
- done: if(controller)SDL_GameControllerClose(controller);for(int i=0;i<N;i++)SDL_DestroyTexture(icons[i]);pso_cyber_destroy(cyber);if(p)pso_destroy(p);if(r)SDL_DestroyRenderer(r);SDL_FreeSurface(surface);pso_gles_destroy(gl);if(window)SDL_DestroyWindow(window);SDL_Quit();return result;
+ done: pso_control_icons_destroy(prompts);if(controller)SDL_GameControllerClose(controller);for(int i=0;i<N;i++)SDL_DestroyTexture(icons[i]);pso_cyber_destroy(cyber);if(p)pso_destroy(p);if(r)SDL_DestroyRenderer(r);SDL_FreeSurface(surface);pso_gles_destroy(gl);if(window)SDL_DestroyWindow(window);SDL_Quit();return result;
 }

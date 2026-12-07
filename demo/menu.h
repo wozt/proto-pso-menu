@@ -3,6 +3,7 @@
 
 #include "psomenu.h"
 #include "pso_gles.h"
+#include "pso_control_icons.h"
 #include <stddef.h>
 
 typedef struct {
@@ -32,6 +33,7 @@ typedef struct {
     double progress_start;
     int dialog_kind;
     PsoInput *input_adapter;
+    PsoControlIcons *control_icons;
     int binding_action; bool binding_capture, binding_capture_controller;
     const char *binding_status;
     PsoModal modal;

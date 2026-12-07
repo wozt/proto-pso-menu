@@ -858,8 +858,9 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(s->data_page==3)pso_log_view(p,area,logs,13,&s->log_scroll);
             if(s->data_page==4){static const char *const sections[]={"Display","Audio","System"};pso_accordion(p,(SDL_Rect){area.x,area.y,area.w,174},sections,3,&s->accordion);if(s->accordion>=0)pso_text_wrapped(p,(SDL_Rect){area.x+16,area.y+190,area.w-32,180},sections[s->accordion],30,4);}
             inspector(p,"DATA PREVIEW");
-            static const PsoControlHint hints[]={{"← →","Select",NULL},{"Enter","Activate",NULL},{"Esc","Return",NULL},{"Mouse","Point / click",NULL}};
-            pso_controls_marquee(p,(SDL_Rect){1310,570,532,48},hints,4,seconds,PSO_SS_MARQUEE_SPEED);
+            const PsoInputBindings *bindings=s->input_adapter?&s->input_adapter->bindings:NULL;
+            PsoControlHint hints[]={pso_control_action(s->control_icons,bindings,PSO_LEFT,false,"Left"),pso_control_action(s->control_icons,bindings,PSO_RIGHT,false,"Right"),pso_control_action(s->control_icons,bindings,PSO_OK,false,"Activate"),pso_control_action(s->control_icons,bindings,PSO_BACK,false,"Return"),pso_control_named(s->control_icons,"mouse_left","Mouse","Point / click")};
+            pso_controls_marquee(p,(SDL_Rect){1310,570,532,48},hints,5,seconds,PSO_SS_MARQUEE_SPEED);
             pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Icons: all four arrows and Enter. Other lists: left/right. Mouse and wheel also work.",26,5);
             pso_text_marquee(p,(SDL_Rect){1310,570,532,48},"Marquee demo: this long UTF-8 description scrolls continuously when it exceeds the available width.",seconds,75.f);
             break;

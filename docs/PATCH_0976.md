@@ -1,0 +1,3 @@
+# 0976 — contextual control prompts
+
+SDK control bank caches PNG textures and falls back to actual binding names. Import Kenney Input Prompts CC0 via `python3 tools/import_control_icons.py ZIP`. No network or SVG decoder is required at build/runtime. Original SVG sources are retained. The demo Data gallery and launcher share the bank API. Controller hints use generic Xbox-style SDL button positions; hardware-specific layouts and remote event integration are future work. The launcher footer shows context-dependent hints for home, settings, favorites and modals. No CRT or Sweet Spot change. Individual PNGs are used (not a packed GPU atlas).

@@ -650,6 +650,8 @@ int main(int argc, char **argv)
     s.desktop_alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(w);
     if(alpha_requested&&!s.desktop_alpha_available)fprintf(stderr,"[Desktop alpha] Window verification failed; transparency disabled\n");
     gallery_image=create_gallery_image(ui_renderer);
+    char control_path[4096];
+    if(demo_asset_path(control_path,sizeof control_path,"assets/controls/kenney/README.md")){char *slash=strrchr(control_path,'/');if(slash){*slash=0;s.control_icons=pso_control_icons_create(ui_renderer,control_path);}}
     s.cyber_original_available=demo_select_glyph_atlas(s.cyber_original_atlas,sizeof s.cyber_original_atlas);
     cyber=pso_cyber_create(r,font);
     if(!cyber)goto cleanup;
@@ -898,6 +900,7 @@ cleanup:
     if (status) fprintf(stderr,"PSO demo failed: %s\n",SDL_GetError());
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
+    pso_control_icons_destroy(s.control_icons);s.control_icons=NULL;
     if (menu_ready) demo_menu_shutdown(&s);
     if (p) pso_destroy(p);
     pso_cyber_destroy(cyber);

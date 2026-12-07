@@ -22,9 +22,9 @@ if host_machine.system() == 'linux' and vterm.found()
   terminal_deps += [vterm,util]
   terminal_args += '-DPSO_HAVE_TERMINAL=1'
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/ui_window.c','src/theme_file.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/control_icons.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/ui_window.c','src/theme_file.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
 pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
-install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h','include/pso_settings.h','include/pso_window.h','include/pso_theme_file.h','include/pso_ui.h','include/pso_ui_controls.h','include/pso_ui_forms.h','include/pso_ui_navigation.h','include/pso_ui_content.h','include/pso_ui_feedback.h','include/pso_ui_data.h')
+install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h','include/pso_settings.h','include/pso_window.h','include/pso_theme_file.h','include/pso_ui.h','include/pso_ui_controls.h','include/pso_control_icons.h','include/pso_ui_forms.h','include/pso_ui_navigation.h','include/pso_ui_content.h','include/pso_ui_feedback.h','include/pso_ui_data.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
 gles_sources=['src/retro_settings.c']
@@ -165,3 +165,8 @@ pkg=import('pkgconfig')
 pkg.generate(lib,description:'Lightweight PSO-inspired SDL2 UI library',subdirs:'.',
              requires:['sdl2','SDL2_ttf'])
 pkg.generate(gleslib,filebase:'pso-gles',description:'Optional PSO Menu GLES2 CRT presenter',subdirs:'.')
+
+install_subdir('assets/controls/kenney',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets','controls'))
+
+control_icons_test=executable('control-icons-test','tests/control_icons.c',dependencies:pso_dep)
+test('control-icons',control_icons_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
