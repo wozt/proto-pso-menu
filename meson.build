@@ -40,7 +40,15 @@ benchmark=executable('pso-benchmark','tools/benchmark.c',dependencies:pso_dep,in
 minimal_example=executable('pso-minimal-example','examples/minimal.c',dependencies:pso_dep)
 ui_scale_example=executable('pso-ui-scale-example','examples/ui_scale.c',dependencies:pso_dep)
 settings_example=executable('pso-settings-example','examples/settings.c',dependencies:pso_dep)
-tv_launcher=executable('pso-tv-launcher','examples/tv-launcher/main.c',link_with:gleslib,dependencies:[pso_dep,gles])
+tv_x11=dependency('x11',required:false)
+tv_xrender=dependency('xrender',required:false)
+tv_alpha_args=[]
+tv_alpha_deps=[]
+if tv_x11.found() and tv_xrender.found()
+  tv_alpha_args=['-DPSO_TV_X11_ALPHA']
+  tv_alpha_deps=[tv_x11,tv_xrender]
+endif
+tv_launcher=executable('pso-tv-launcher','examples/tv-launcher/main.c',link_with:gleslib,dependencies:[pso_dep,gles]+tv_alpha_deps,c_args:tv_alpha_args)
 tv_foundations_test=executable('tv-foundations-test','tests/tv_foundations.c',dependencies:pso_dep)
 test('tv-launcher-foundations',tv_foundations_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 test('tv-launcher-smoke',tv_launcher,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
@@ -50,6 +58,8 @@ if have_gles
   tv_xvfb=find_program('xvfb-run',required:false)
   if tv_xvfb.found()
     test('tv-launcher-gles-smoke',tv_xvfb,args:['-a',tv_launcher,'--gl-smoke','--assets',meson.project_source_root()],timeout:120)
+    tv_alpha_test=executable('tv-desktop-alpha-test','tests/gles_desktop_alpha.c',link_with:gleslib,dependencies:[pso_dep,gles])
+    test('tv-desktop-alpha',tv_xvfb,args:['-a',tv_alpha_test,join_paths(meson.project_source_root(),'shaders','zfast_crt_geo_alpha.glsl'),join_paths(meson.project_source_root(),'shaders','zfast_crt_geo_tuned_alpha.glsl')],timeout:120)
   endif
 endif
 legacy_example=executable('pso-legacy-overlay-example','examples/legacy_overlay.c',dependencies:pso_dep)
@@ -77,7 +87,7 @@ image_test=executable('image-test','tests/image.c',dependencies:pso_dep)
 test('image-widgets',image_test,args:[join_paths(meson.current_source_dir(),'assets','pso-demo-icon.png')],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
 install_data('presets/sweetspot.conf',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','presets'))
 install_data('themes/pso-cyan.theme','themes/azure.theme','themes/emerald.theme','themes/amber.theme','themes/violet.theme','themes/monochrome.theme','themes/silver.theme','themes/gold.theme','themes/crimson.theme','themes/cobalt.theme','themes/copper.theme','themes/ice.theme','themes/forest.theme','themes/matrix.theme','themes/mint.theme',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','themes'))
-install_data('shaders/zfast_crt_geo.glsl','shaders/zfast_crt_geo_tuned.glsl','shaders/zfast_crt_geo_terminal.glsl',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','shaders'))
+install_data('shaders/zfast_crt_geo.glsl','shaders/zfast_crt_geo_tuned.glsl','shaders/zfast_crt_geo_terminal.glsl','shaders/zfast_crt_geo_alpha.glsl','shaders/zfast_crt_geo_tuned_alpha.glsl',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','shaders'))
 test('demo-smoke',demo,args:['--smoke'],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)
 foreach resolution : ['480p','720p','1440p']
   test('demo-smoke-'+resolution,demo,args:['--smoke','--resolution',resolution],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'],timeout:120)

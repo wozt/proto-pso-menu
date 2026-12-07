@@ -56,7 +56,7 @@ static bool retro_process(PsoGles *g,int x,int y,int w,int h){
         GLuint p=g->fx_history;glUseProgram(p);int dst=3+(g->fx_ping^1);retro_target(g,dst,lw,lh);
         retro_texture(p,"Scene",0,g->fx_tex[0]);retro_texture(p,"Previous",1,g->fx_tex[3+g->fx_ping]);
         float dt=(now-g->fx_last)/1000.f;if(dt>1.f)dt=1.f;
-        f1(p,"Decay",g->fx_history_valid?expf(-dt/(q.decay_ms/1000.f)):0.f);retro_quad(g,p);
+        f1(p,"DesktopAlpha",0.f);f1(p,"Decay",g->fx_history_valid?expf(-dt/(q.decay_ms/1000.f)):0.f);retro_quad(g,p);
         g->fx_ping^=1;g->fx_history_valid=true;
     }else g->fx_history_valid=false;
     g->fx_last=now;
@@ -64,7 +64,7 @@ static bool retro_process(PsoGles *g,int x,int y,int w,int h){
     glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(x,y,w,h);
     GLuint p=g->fx_final;glUseProgram(p);
     retro_texture(p,"Scene",0,g->fx_tex[0]);retro_texture(p,"Bloom",1,g->fx_tex[2]);retro_texture(p,"History",2,g->fx_tex[3+g->fx_ping]);
-    f2(p,"Size",w,h);f1(p,"Time",(now%3600000u)/1000.f);
+    f1(p,"DesktopAlpha",g->desktop_alpha?1.f:0.f);f2(p,"Size",w,h);f1(p,"Time",(now%3600000u)/1000.f);
     f1(p,"BloomAmount",q.bloom/100.f);
     f1(p,"Halation",q.halation/100.f);
     f1(p,"Persistence",q.persistence/100.f);
@@ -107,7 +107,7 @@ static bool retro_process(PsoGles *g,int x,int y,int w,int h){
     if(glGetError()==GL_NO_ERROR)return true;
     /* Restore the captured unmodified frame if the composite failed. */
     glUseProgram(g->fx_history);retro_texture(g->fx_history,"Scene",0,g->fx_tex[0]);
-    retro_texture(g->fx_history,"Previous",1,g->fx_tex[0]);f1(g->fx_history,"Decay",0);retro_quad(g,g->fx_history);glActiveTexture(GL_TEXTURE0);
+    retro_texture(g->fx_history,"Previous",1,g->fx_tex[0]);f1(g->fx_history,"DesktopAlpha",g->desktop_alpha?1.f:0.f);f1(g->fx_history,"Decay",0);retro_quad(g,g->fx_history);glActiveTexture(GL_TEXTURE0);
     bool restored=glGetError()==GL_NO_ERROR;g->fx_failed=true;
     fprintf(stderr,"[Retro FX] Composite failed; optional effects disabled\n");return restored;
 fail:

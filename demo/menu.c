@@ -89,10 +89,8 @@ static const PsoTheme theme_presets[]={
  ,{{8,47,43,232},{122,255,224,245},{42,148,126,255},{236,255,251,255},{255,184,75,255},{3,23,21,232}}
 };
 typedef struct { SDL_Color background,grid,glyph; } CyberPalette;
-static const CyberPalette cyber_palettes[]={
- {{2,7,13,255},{13,72,168,255},{26,128,112,255}},{{2,6,18,255},{24,85,205,255},{52,145,220,255}},{{2,13,9,255},{18,112,64,255},{35,174,100,255}},{{18,10,2,255},{152,100,18,255},{228,164,48,255}},{{13,4,20,255},{100,45,160,255},{176,91,230,255}},{{5,6,7,255},{86,96,106,255},{175,185,194,255}},{{8,10,12,255},{95,109,123,255},{180,194,205,255}},{{18,12,1,255},{153,113,29,255},{239,198,73,255}},{{20,2,6,255},{150,28,45,255},{232,76,95,255}},{{2,5,22,255},{38,72,175,255},{84,128,242,255}},{{17,6,2,255},{134,60,26,255},{220,122,63,255}},{{2,12,18,255},{32,119,148,255},{88,205,232,255}},{{2,13,6,255},{19,101,45,255},{53,174,88,255}},{{0,10,2,255},{7,121,31,255},{39,239,75,255}},{{2,16,15,255},{20,116,99,255},{71,215,184,255}}
-};
-static void apply_theme_preset(DemoMenu *s){if(!s)return;if(s->theme_preset<0||s->theme_preset>=(int)SDL_arraysize(theme_presets))s->theme_preset=0;s->ui_theme=theme_presets[s->theme_preset];char path[4096];if(demo_asset_path(path,sizeof path,theme_files[s->theme_preset]))pso_theme_load_file(path,&s->ui_theme);CyberPalette palette=cyber_palettes[s->theme_preset];s->cyber_background=palette.background;s->cyber_grid=palette.grid;s->cyber_glyph=palette.glyph;s->red=s->ui_theme.fill.r;s->green=s->ui_theme.fill.g;s->blue=s->ui_theme.fill.b;s->opacity=s->ui_theme.fill.a*100/255;s->theme_applied=s->theme_preset;}
+#include "../presets/sweetspot_palette.h"
+static void apply_theme_preset(DemoMenu *s){if(!s)return;if(s->theme_preset<0||s->theme_preset>=(int)SDL_arraysize(theme_presets))s->theme_preset=0;s->ui_theme=theme_presets[s->theme_preset];char path[4096];if(demo_asset_path(path,sizeof path,theme_files[s->theme_preset]))pso_theme_load_file(path,&s->ui_theme);PsoCyberPalette palette=pso_ss_cyber_palettes[s->theme_preset];s->cyber_background=palette.background;s->cyber_grid=palette.grid;s->cyber_glyph=palette.glyph;s->red=s->ui_theme.fill.r;s->green=s->ui_theme.fill.g;s->blue=s->ui_theme.fill.b;s->opacity=s->ui_theme.fill.a*100/255;s->theme_applied=s->theme_preset;}
 static SDL_Color *theme_color(DemoMenu *s){SDL_Color *colors[]={&s->ui_theme.fill,&s->ui_theme.edge,&s->ui_theme.inner,&s->ui_theme.text,&s->ui_theme.selected,&s->ui_theme.track};if(s->theme_color<0||s->theme_color>=6)s->theme_color=0;return colors[s->theme_color];}
 
 void demo_menu_init(DemoMenu *s, bool has_gl)
@@ -856,7 +854,10 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             if(s->data_page==2){SDL_Texture *textures[8];for(int i=0;i<8;i++)textures[i]=data_images[i];pso_icon_grid(p,area,icons,textures,8,pso_responsive_columns(area.w,180,8,4),&s->data_grid);}
             if(s->data_page==3)pso_log_view(p,area,logs,13,&s->log_scroll);
             if(s->data_page==4){static const char *const sections[]={"Display","Audio","System"};pso_accordion(p,(SDL_Rect){area.x,area.y,area.w,174},sections,3,&s->accordion);if(s->accordion>=0)pso_text_wrapped(p,(SDL_Rect){area.x+16,area.y+190,area.w-32,180},sections[s->accordion],30,4);}
-            inspector(p,"DATA PREVIEW");pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Icons: all four arrows and Enter. Other lists: left/right. Mouse and wheel also work.",26,5);
+            inspector(p,"DATA PREVIEW");
+            static const PsoControlHint hints[]={{"← →","Select",NULL},{"Enter","Activate",NULL},{"Esc","Return",NULL},{"Mouse","Point / click",NULL}};
+            pso_controls_marquee(p,(SDL_Rect){1310,570,532,48},hints,4,seconds,PSO_SS_MARQUEE_SPEED);
+            pso_text_wrapped(p,(SDL_Rect){1310,392,532,150},"Icons: all four arrows and Enter. Other lists: left/right. Mouse and wheel also work.",26,5);
             pso_text_marquee(p,(SDL_Rect){1310,570,532,48},"Marquee demo: this long UTF-8 description scrolls continuously when it exceeds the available width.",seconds,75.f);
             break;
         }
@@ -1134,10 +1135,10 @@ bool demo_menu_static_frame(const DemoMenu *s)
     case TEXT_INPUT:
     case EXTRA_INPUT:
     case EXTRA_FILTERS:
+    case EXTRA_DATA:
     case EXTRA_TERMINAL:
     case EXTRA_DIALOGS:
     case EXTRA_FILES:
-    case EXTRA_DATA:
         return false;
     default:
         return true;

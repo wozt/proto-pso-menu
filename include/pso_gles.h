@@ -23,6 +23,15 @@ bool pso_gles_diagnostics(PsoGles *g, PsoGlesDiagnostics *out);
 PsoGles *pso_gles_create(SDL_Window *window, const char *shader_path, int w, int h);
 void pso_gles_destroy(PsoGles *g);
 bool pso_gles_present(PsoGles *g, SDL_Surface *surface, bool enabled, float scan, float mask);
+/* Present premultiplied RGBA UI to an alpha-capable desktop window. */
+bool pso_gles_present_alpha(PsoGles *g,SDL_Surface *surface);
+/* Requires the *_alpha.glsl CRT assets. Pass NULL tuning for original CRT.
+ * RGBA input and desktop output use premultiplied RGB. */
+#define PSO_GLES_DESKTOP_ALPHA_FX 1
+bool pso_gles_present_alpha_fx(PsoGles *g,SDL_Surface *surface,bool enabled,float scan,float mask,const PsoGlesTuning *tuning);
+typedef struct { unsigned min_alpha,max_alpha; size_t transparent,partial,opaque,invalid_rgb; } PsoGlesAlphaStats;
+/* Readback of the first frame after entering alpha mode, before buffer swap. */
+bool pso_gles_alpha_stats(PsoGles *g,PsoGlesAlphaStats *out);
 /* Hardware Cyber path: draw the cached projected grid into a private GLES
  * scene, then composite the transparent SDL glyph/UI layer and run the same
  * presenter/CRT path as pso_gles_present. */

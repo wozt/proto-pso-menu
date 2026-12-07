@@ -72,6 +72,22 @@ void pso_text_marquee(Pso *p,SDL_Rect r,const char *text,double seconds,float sp
  SDL_RenderSetClipRect(p->r,had?&old:NULL);
 }
 
+void pso_controls_marquee(Pso *p,SDL_Rect r,const PsoControlHint *items,int count,double seconds,float speed){
+ if(!p||!items||count<1||count>64||r.w<=0||r.h<12)return;
+ int widths[64],keys[64],total=0;int kh=pso_ui_font_height(p)+8;if(kh>r.h-4)kh=r.h-4;
+ for(int i=0;i<count;i++){int kw=0,dw=0;pso_ui_text_size(p,items[i].key?items[i].key:"",&kw,NULL);pso_ui_text_size(p,items[i].description?items[i].description:"",&dw,NULL);keys[i]=items[i].icon?kh:kw+20;widths[i]=keys[i]+12+dw+32;total+=widths[i];}
+ SDL_Rect old;SDL_bool had;if(!bounded_clip(p,r,&old,&had))return;
+ int period=total+32,offset=0;bool scroll=total>r.w&&isfinite(seconds)&&seconds>=0&&isfinite(speed)&&speed>0;
+ if(scroll)offset=(int)fmod(fmod(seconds,period/speed)*speed,period);
+ for(int pass=0;pass<(scroll?2:1);pass++){int x=r.x-offset+pass*period;
+ for(int i=0;i<count;i++){SDL_Rect key={x,r.y+(r.h-kh)/2,keys[i],kh};
+ if(items[i].icon)pso_image_fit(p,key,items[i].icon);else{pso_fill(p,key,p->theme.track);pso_fill(p,(SDL_Rect){key.x,key.y,key.w,1},p->theme.edge);pso_fill(p,(SDL_Rect){key.x,key.y+key.h-1,key.w,1},p->theme.edge);pso_fill(p,(SDL_Rect){key.x,key.y,1,key.h},p->theme.edge);pso_fill(p,(SDL_Rect){key.x+key.w-1,key.y,1,key.h},p->theme.edge);pso_text_aligned(p,key,items[i].key?items[i].key:"",PSO_TEXT_CENTER);}
+ if(items[i].description)pso_text_aligned(p,(SDL_Rect){x+keys[i]+12,r.y,widths[i]-keys[i]-44,r.h},items[i].description,PSO_TEXT_LEFT);
+ /* The nested text helpers restore the outer clip. */
+ x+=widths[i];}}
+ SDL_RenderSetClipRect(p->r,had?&old:NULL);
+}
+
 void pso_text_ellipsis(Pso *p,SDL_Rect r,const char *text,PsoTextAlign alignment){
  if(!p||!text||r.w<=0)return;
  int width=0;text_size(p,text,&width,NULL);if(width<=r.w){pso_text_aligned(p,r,text,alignment);return;}
