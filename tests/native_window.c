@@ -17,8 +17,8 @@ int main(void){
  assert(pso_native_window_hit(960,540,1920,1080,44,72,6,false,(SDL_Point){250,12})==SDL_HITTEST_DRAGGABLE);
  PsoNativeWindow n={.canvas_w=1920,.canvas_h=1080,.title_height=44,.button_width=72,.frame_width=16,.resize_border=10};
  pso_native_window_contour(&n,true,.08f,.10f,.0001f,true);
- assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){10,540})==SDL_HITTEST_RESIZE_LEFT);
- assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){1909,540})==SDL_HITTEST_RESIZE_RIGHT);
+ assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){25,540})==SDL_HITTEST_RESIZE_LEFT);
+ assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){1894,540})==SDL_HITTEST_RESIZE_RIGHT);
  assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){960,10})==SDL_HITTEST_RESIZE_TOP);
  assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){960,1069})==SDL_HITTEST_RESIZE_BOTTOM);
  assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){960,540})==SDL_HITTEST_NORMAL);
