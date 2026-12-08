@@ -24,7 +24,7 @@ static const PageInfo pages[PAGE_COUNT] = {
     [INPUT_BINDINGS] = {"REMOTE BINDINGS", "Bindings", "Select action and capture a keyboard or controller button.", 5},
     [MAIN]         = {"MAIN MENU", "Main", "Arrows / D-pad   Enter / A   Esc: back", 7},
     [DISPLAY]      = {"DISPLAY", "Display", "Grid is an independent overlay. F1 hides the UI.", 9},
-    [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 6},
+    [APPEARANCE]   = {"APPEARANCE", "Appearance", "PSO material is independent of the CRT.", 7},
     [MATERIAL]     = {"PANEL MATERIAL", "Material", "Line gap always grows with line thickness.", 5},
     [COLORS]       = {"UI THEME", "Theme", "Edit every live UI color; CRT and shaders stay untouched.", 8},
     [FRAME]        = {"FRAME GEOMETRY", "Frame", "Frame material preview; Reset restores the validated appearance.", 10},
@@ -514,6 +514,7 @@ void demo_menu_draw(DemoMenu *s, Pso *p, PsoGles *gl, double seconds)
             pso_widget_enabled(p,s->desktop_alpha_available);
             {bool before=s->desktop_alpha;pso_toggle(p,row(&layout),"Desktop transparency",&s->desktop_alpha);if(before!=s->desktop_alpha)s->fps_dirty=true;}
             pso_widget_enabled(p,true);
+            {bool before=s->custom_window;pso_toggle(p,row(&layout),"Custom PSO decoration",&s->custom_window);if(before!=s->custom_window)s->fps_dirty=true;}
             if (pso_button(p,row(&layout),"Reset appearance")) demo_reset_appearance(s);
             RETURN();
             break;

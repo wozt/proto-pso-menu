@@ -45,7 +45,7 @@ static bool manager_open_keyboard(Pso *p,TvManager *m,int i){
  for(int j=0;j<5;j++)m->entries[j].active=false;
  SDL_StopTextInput();return true;
 }
-static bool manager_draw(Pso *p,Launcher *s){
+static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
  TvManager *m=&manager;int index=m->list.selected;
  if(m->mode==2){
   pso_text(p,100,170,tv_tr("Choose file"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
@@ -59,7 +59,7 @@ static bool manager_draw(Pso *p,Launcher *s){
     PsoTextBuffer *buf=i==m->keyboard_field?&m->keyboard.draft:&m->buffers[i];
     pso_text_entry(p,manager_field_rect(i),tv_tr(labels[i]),&m->entries[i],buf);
    }
-   pso_modal_foreground(p);PsoTheme parent;pso_get_theme(p,&parent);pso_theme(p,pso_theme_depth(parent,1));
+   pso_modal_foreground(p);PsoTheme parent;pso_get_theme(p,&parent);pso_theme(p,pso_theme_opacity(base,pso_opacity_level(s->opacity,s->opacity_ratio,3)));
    int result=pso_virtual_keyboard_session(p,m->keyboard_rect,&m->keyboard);
    pso_theme(p,parent);pso_modal_end(p,&m->keyboard_modal,result!=0);return false;
   }

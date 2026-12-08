@@ -115,3 +115,11 @@ Automatic	Automatique
 Always virtual	Toujours virtuel
 Physical keyboard	Clavier physique
 Keyboard	Clavier
+Level 0 - Home	Niveau 0 - Accueil
+Level 1 - Submenu	Niveau 1 - Sous-menu
+Level 2 - Nested window	Niveau 2 - Fenetre imbriquee
+Level 3 - Extra overlay	Niveau 3 - Superposition
+Reset opacity levels	Reinitialiser les niveaux
+Base opacity	Opacité de base
+Opacity increase	Augmentation de l’opacité
+Increase per level	Augmentation par niveau

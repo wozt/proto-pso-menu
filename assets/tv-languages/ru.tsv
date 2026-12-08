@@ -115,3 +115,11 @@ Automatic	Автоматически
 Always virtual	Всегда виртуальная
 Physical keyboard	Физическая клавиатура
 Keyboard	Клавиатура
+Level 0 - Home	Уровень 0 - Главная
+Level 1 - Submenu	Уровень 1 - Подменю
+Level 2 - Nested window	Уровень 2 - Вложенное окно
+Level 3 - Extra overlay	Уровень 3 - Наложение
+Reset opacity levels	Сбросить уровни прозрачности
+Base opacity	Базовая непрозрачность
+Opacity increase	Рост непрозрачности
+Increase per level	Прирост на уровень

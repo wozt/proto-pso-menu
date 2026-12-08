@@ -115,3 +115,11 @@ Automatic	自動
 Always virtual	常に仮想
 Physical keyboard	物理キーボード
 Keyboard	キーボード
+Level 0 - Home	レベル0 - ホーム
+Level 1 - Submenu	レベル1 - サブメニュー
+Level 2 - Nested window	レベル2 - 子ウィンドウ
+Level 3 - Extra overlay	レベル3 - オーバーレイ
+Reset opacity levels	不透明度をリセット
+Base opacity	基本不透明度
+Opacity increase	不透明度の増加
+Increase per level	レベルごとの増加

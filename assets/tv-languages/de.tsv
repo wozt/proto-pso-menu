@@ -115,3 +115,11 @@ Automatic	Automatisch
 Always virtual	Immer virtuell
 Physical keyboard	Physische Tastatur
 Keyboard	Tastatur
+Level 0 - Home	Ebene 0 - Startseite
+Level 1 - Submenu	Ebene 1 - Untermenue
+Level 2 - Nested window	Ebene 2 - Unterfenster
+Level 3 - Extra overlay	Ebene 3 - Weitere Ebene
+Reset opacity levels	Deckkraftstufen zuruecksetzen
+Base opacity	Grunddeckkraft
+Opacity increase	Deckkraftsteigerung
+Increase per level	Steigerung pro Ebene

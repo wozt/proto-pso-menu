@@ -115,3 +115,11 @@ Automatic	자동
 Always virtual	항상 가상
 Physical keyboard	물리 키보드
 Keyboard	키보드
+Level 0 - Home	레벨 0 - 홈
+Level 1 - Submenu	레벨 1 - 하위 메뉴
+Level 2 - Nested window	레벨 2 - 중첩 창
+Level 3 - Extra overlay	레벨 3 - 오버레이
+Reset opacity levels	불투명도 초기화
+Base opacity	기본 불투명도
+Opacity increase	불투명도 증가
+Increase per level	단계별 증가

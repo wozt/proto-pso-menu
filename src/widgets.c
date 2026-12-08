@@ -278,6 +278,25 @@ static SDL_Rect keyboard_bounds(SDL_Rect r,bool numeric_mode){
  int w=(h*9+5)/10;
  return (SDL_Rect){r.x,r.y,cols*w+8,rows*h+8};
 }
+int pso_opacity_level(int base,int ratio,unsigned depth){
+ if(base<0)base=0;
+ if(base>100)base=100;
+ if(ratio<20)ratio=20;
+ if(ratio>50)ratio=50;
+ if(!base)return 0;
+ /* At base >= 1 and ratio >= 20, 500 levels always saturate. */
+ if(depth>=500)return 100;
+ int value=base+(int)((depth*(unsigned)base*(unsigned)ratio+50)/100);
+ return value>100?100:value;
+}
+PsoTheme pso_theme_opacity(PsoTheme theme,int percent){
+ if(percent<0)percent=0;
+ if(percent>100)percent=100;
+ theme.fill.a=(Uint8)(percent*255/100);
+ theme.track.a=(Uint8)(percent*theme.track.a/100);
+ theme.inner.a=(Uint8)(percent*theme.inner.a/100);
+ return theme;
+}
 PsoTheme pso_theme_depth(PsoTheme theme,unsigned depth){
  if(depth>32)depth=32;
  for(unsigned i=0;i<depth;i++){

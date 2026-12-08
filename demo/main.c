@@ -1,3 +1,4 @@
+#include "pso_native_window.h"
 #include "menu.h"
 #include <stdio.h>
 #include <string.h>
@@ -402,9 +403,9 @@ static void demo_fps_preference(DemoMenu *menu,bool save)
     char *base=SDL_GetPrefPath("wozt","proto-pso-menu");if(!base)return;
     char path[4096];int n=SDL_snprintf(path,sizeof path,"%spso-demo-preferences-v1",base);SDL_free(base);
     if(n<0||(size_t)n>=sizeof path)return;
-    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\nui_scale=%d\npso_cursor=%d\ntheme_preset=%d\ncyber_glyph_set=%d\ncyber_glyph_weight=%d\ncyber_unicode_gain=%d\ndesktop_alpha=%d\n",menu->show_fps?1:0,menu->frame_limit,menu->ui_scale,menu->pso_cursor?1:0,menu->theme_preset,menu->cyber_glyph_set,menu->cyber_glyph_weight,menu->cyber_unicode_gain,menu->desktop_alpha?1:0);fclose(file);return;}
+    if(save){FILE *file=fopen(path,"w");if(!file)return;fputs("PSO_DEMO_PREFERENCES_V1\n",file);fprintf(file,"show_fps=%d\nframe_limit=%d\nui_scale=%d\npso_cursor=%d\ntheme_preset=%d\ncyber_glyph_set=%d\ncyber_glyph_weight=%d\ncyber_unicode_gain=%d\ndesktop_alpha=%d\ncustom_window=%d\n",menu->show_fps?1:0,menu->frame_limit,menu->ui_scale,menu->pso_cursor?1:0,menu->theme_preset,menu->cyber_glyph_set,menu->cyber_glyph_weight,menu->cyber_unicode_gain,menu->desktop_alpha?1:0,menu->custom_window?1:0);fclose(file);return;}
     FILE *file=fopen(path,"r");if(!file)return;char header[64],line[64];
-    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strcmp(line,"desktop_alpha=1\n"))menu->desktop_alpha=true;else if(!strcmp(line,"desktop_alpha=0\n"))menu->desktop_alpha=false;else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}else if(!strncmp(line,"pso_cursor=",11))menu->pso_cursor=line[11]!='0';else if(!strncmp(line,"theme_preset=",13)){int value=atoi(line+13);if(value>=0&&value<15){menu->theme_preset=value;menu->theme_applied=-1;}}else if(!strncmp(line,"cyber_glyph_set=",16)){int value=atoi(line+16);if(value>=-2&&value<PSO_CYBER_GLYPH_SET_COUNT)menu->cyber_glyph_set=value;}else if(!strncmp(line,"cyber_glyph_weight=",20)){int value=atoi(line+20);if(value>=0&&value<=100)menu->cyber_glyph_weight=value;}else if(!strncmp(line,"cyber_unicode_gain=",19)){int value=atoi(line+19);if(value>=100&&value<=300)menu->cyber_unicode_gain=value;}}
+    if(fgets(header,sizeof header,file)&&!strcmp(header,"PSO_DEMO_PREFERENCES_V1\n"))while(fgets(line,sizeof line,file)){if(!strncmp(line,"show_fps=",9))menu->show_fps=line[9]!='0';else if(!strcmp(line,"desktop_alpha=1\n"))menu->desktop_alpha=true;else if(!strcmp(line,"desktop_alpha=0\n"))menu->desktop_alpha=false;else if(!strcmp(line,"custom_window=1\n"))menu->custom_window=true;else if(!strcmp(line,"custom_window=0\n"))menu->custom_window=false;else if(!strncmp(line,"frame_limit=",12)){int value=atoi(line+12);if(value>=0&&value<=4)menu->frame_limit=value;}else if(!strncmp(line,"ui_scale=",9)){int value=atoi(line+9);if(value>=50&&value<=200&&value%10==0)menu->ui_scale=value;}else if(!strncmp(line,"pso_cursor=",11))menu->pso_cursor=line[11]!='0';else if(!strncmp(line,"theme_preset=",13)){int value=atoi(line+13);if(value>=0&&value<15){menu->theme_preset=value;menu->theme_applied=-1;}}else if(!strncmp(line,"cyber_glyph_set=",16)){int value=atoi(line+16);if(value>=-2&&value<PSO_CYBER_GLYPH_SET_COUNT)menu->cyber_glyph_set=value;}else if(!strncmp(line,"cyber_glyph_weight=",20)){int value=atoi(line+20);if(value>=0&&value<=100)menu->cyber_glyph_weight=value;}else if(!strncmp(line,"cyber_unicode_gain=",19)){int value=atoi(line+19);if(value>=100&&value<=300)menu->cyber_unicode_gain=value;}}
     fclose(file);
 }
 static void demo_fps_sample(DemoMenu *menu,DemoFrameMeter *meter,Uint64 elapsed,Uint64 now,Uint64 frequency)
@@ -548,6 +549,7 @@ int main(int argc, char **argv)
     if(!demo_resolve_font(args.font,resolved_font,sizeof resolved_font,&font))return 1;
     fprintf(stderr,"[Display] Native render target: %dx%d (logical UI 1920x1080)\n",args.w,args.h);
     SDL_Window *w=NULL;
+    PsoNativeWindow native={0};
     SDL_Renderer *r=NULL;
     SDL_Surface *surface=NULL;
     SDL_Renderer *ui_renderer=NULL;
@@ -649,6 +651,7 @@ int main(int argc, char **argv)
     demo_menu_capabilities(&s,gl);
     s.desktop_alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(w);
     if(alpha_requested&&!s.desktop_alpha_available)fprintf(stderr,"[Desktop alpha] Window verification failed; transparency disabled\n");
+    pso_native_window_init(&native,w,1920,1080);
     gallery_image=create_gallery_image(ui_renderer);
     char control_path[4096];
     if(demo_asset_path(control_path,sizeof control_path,"assets/controls/kenney/README.md")){char *slash=strrchr(control_path,'/');if(slash){*slash=0;s.control_icons=pso_control_icons_create(ui_renderer,control_path);}}
@@ -735,8 +738,11 @@ int main(int argc, char **argv)
     double ui_cache_at=0.0;
     while (s.run) {
         Uint64 frame_begin=SDL_GetPerformanceCounter();
+        bool want_native=desktop_candidate&&(s.custom_window||(s.desktop_alpha&&s.desktop_alpha_available));
+        if(want_native!=native.active){if(pso_native_window_set(&native,want_native))ui_cache_dirty=true;else if(s.custom_window){s.custom_window=false;s.fps_dirty=true;}}
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            if(native.active){ui_cache_dirty=true;if(pso_native_window_event(&native,&e,&s.run)){s.cursor_point=(SDL_Point){-1,-1};pso_pointer(p,-1,-1,false);continue;}}
             if(gl&&e.type!=SDL_WINDOWEVENT)ui_cache_dirty=true;
             if(args.benchmark_frames){if(e.type==SDL_QUIT)s.run=false;continue;}
             if (e.type==SDL_QUIT) s.run=false;
@@ -811,7 +817,7 @@ int main(int argc, char **argv)
          * retain their usual repeat semantics. */
         if(gl&&s.visible&&input.held)ui_cache_dirty=true;
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
-        SDL_ShowCursor(s.pso_cursor?SDL_DISABLE:SDL_ENABLE);
+        SDL_ShowCursor(s.pso_cursor&&!pso_native_window_hover(&native)?SDL_DISABLE:SDL_ENABLE);
         double seconds=capture?0.0:SDL_GetTicks()/1000.0;
         if(gl&&s.visible&&s.show_fps&&seconds-ui_cache_at>=.5)ui_cache_dirty=true;
         if(gl&&s.visible&&s.pso_cursor&&s.cursor_point.x>=0&&seconds-s.cursor_last_motion<5.2&&seconds-ui_cache_at>=.2)ui_cache_dirty=true;
@@ -833,12 +839,13 @@ int main(int argc, char **argv)
         if(draw_ui){
             if(gl){SDL_SetRenderDrawColor(ui_renderer,0,0,0,0);SDL_RenderClear(ui_renderer);}
             demo_menu_draw(&s,p,gl,seconds);
+            pso_native_window_draw(p,&native,"PSO Menu Prototype");
             if(gl){
                 if(SDL_UpdateTexture(ui_cache,NULL,ui_surface->pixels,ui_surface->pitch)<0)goto cleanup;
                 ui_cache_dirty=false;ui_cache_at=seconds;
             }
         }
-        if(gl&&!desktop_frame&&s.visible&&SDL_RenderCopy(r,ui_cache,NULL,NULL)<0)goto cleanup;
+        if(gl&&!desktop_frame&&(s.visible||native.active)&&SDL_RenderCopy(r,ui_cache,NULL,NULL)<0)goto cleanup;
         bool wants_text_input=demo_menu_text_active(&s);
         if (wants_text_input&&!text_input_started) { SDL_StartTextInput();text_input_started=true; }
         else if (!wants_text_input&&text_input_started) { SDL_StopTextInput();text_input_started=false; }
@@ -851,7 +858,7 @@ int main(int argc, char **argv)
             bool ok;
             if(desktop_frame){
                 PsoGlesTuning tuning=demo_menu_tuning(&s);
-                if(!s.visible){SDL_SetRenderDrawColor(ui_renderer,0,0,0,0);SDL_RenderClear(ui_renderer);ui_cache_dirty=true;}
+                if(!s.visible&&!native.active){SDL_SetRenderDrawColor(ui_renderer,0,0,0,0);SDL_RenderClear(ui_renderer);ui_cache_dirty=true;}
                 ok=pso_gles_present_alpha_fx(gl,ui_surface,s.visible&&s.crt,s.scan/10.f,s.mask/100.f,s.visible&&s.crt&&s.tuned?&tuning:NULL);
             } else if(gpu_cyber){
                 PsoGlesTuning tuning=demo_menu_tuning(&s);
@@ -901,6 +908,7 @@ cleanup:
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
     pso_control_icons_destroy(s.control_icons);s.control_icons=NULL;
+    pso_native_window_detach(&native);
     if (menu_ready) demo_menu_shutdown(&s);
     if (p) pso_destroy(p);
     pso_cyber_destroy(cyber);

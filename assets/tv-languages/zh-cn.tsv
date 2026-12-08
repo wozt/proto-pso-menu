@@ -115,3 +115,11 @@ Automatic	自动
 Always virtual	始终虚拟
 Physical keyboard	实体键盘
 Keyboard	键盘
+Level 0 - Home	级别 0 - 主页
+Level 1 - Submenu	级别 1 - 子菜单
+Level 2 - Nested window	级别 2 - 嵌套窗口
+Level 3 - Extra overlay	级别 3 - 叠加窗口
+Reset opacity levels	重置不透明度级别
+Base opacity	基础不透明度
+Opacity increase	不透明度增幅
+Increase per level	每级增量

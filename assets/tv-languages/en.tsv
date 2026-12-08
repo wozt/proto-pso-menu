@@ -115,3 +115,11 @@ Automatic	Automatic
 Always virtual	Always virtual
 Physical keyboard	Physical keyboard
 Keyboard	Keyboard
+Level 0 - Home	Level 0 - Home
+Level 1 - Submenu	Level 1 - Submenu
+Level 2 - Nested window	Level 2 - Nested window
+Level 3 - Extra overlay	Level 3 - Extra overlay
+Reset opacity levels	Reset opacity levels
+Base opacity	Base opacity
+Opacity increase	Opacity increase
+Increase per level	Increase per level

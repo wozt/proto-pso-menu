@@ -49,6 +49,11 @@ float pso_get_ui_scale(const Pso *p);
 void pso_theme(Pso *p, PsoTheme theme);
 /* Reduce remaining transparency by 20 percent per level, leaving RGB and text unchanged. */
 PsoTheme pso_theme_depth(PsoTheme theme,unsigned depth);
+/* Set absolute panel opacity (0..100), scaling the original track/inner alpha.
+ * Always pass the unscaled theme; RGB, text and borders are unchanged. */
+PsoTheme pso_theme_opacity(PsoTheme theme,int percent);
+/* Constant increment from base, not compounded: clamp(base + depth*base*ratio/100). */
+int pso_opacity_level(int base,int ratio,unsigned depth);
 /* Find a keyboard rectangle inside canvas, disjoint from the complete active field.
  * Returns false if even the minimum supported size cannot fit. */
 bool pso_keyboard_place(SDL_Rect canvas,SDL_Rect field,int width,int height,int gap,PsoKeyboardLayout layout,SDL_Rect *out);

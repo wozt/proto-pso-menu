@@ -8,14 +8,23 @@
 #define SDL_GetPrefPath unused_SDL_GetPrefPath
 #define SDL_free free
 static char *unused_SDL_GetPrefPath(const char *a,const char *b){(void)a;(void)b;return NULL;}
-typedef struct {int theme,language,rate,opacity,keyboard_mode,slots[3];bool cyber_on,grid,glyphs,crt,alpha_available;} Launcher;
+typedef struct {int theme,language,rate,opacity,keyboard_mode,slots[3],opacity_ratio;bool cyber_on,grid,glyphs,crt,alpha_available;} Launcher;
 #include "../examples/tv-launcher/settings_store.h"
 static void write_file(const char *p,const char *s){FILE *f=fopen(p,"wb");assert(f);assert(fputs(s,f)>=0);assert(!fclose(f));}
 int main(int argc,char **argv){
  assert(argc==3);char path[4096];snprintf(path,sizeof path,"%s/tv-settings-0979.conf",argv[2]);
  assert(app_registry_load(argv[1]));assert(app_count==8);assert(app_find("calculator")==0);
- Launcher s={.theme=3,.language=9,.keyboard_mode=2,.rate=2,.opacity=70,.slots={0,7,-1},.alpha_available=true,.crt=true};
- assert(tv_settings_save_path(&s,path));Launcher out={.alpha_available=true};assert(tv_settings_load_path(&out,path));assert(out.keyboard_mode==2&&out.language==9&&out.slots[0]==0&&out.slots[1]==7&&out.slots[2]==-1&&!out.cyber_on);
+ Launcher s={.theme=3,.language=9,.keyboard_mode=2,.rate=2,.opacity=70,.opacity_ratio=35,.slots={0,7,-1},.alpha_available=true,.crt=true};
+ assert(tv_settings_save_path(&s,path));Launcher out={.alpha_available=true};assert(tv_settings_load_path(&out,path));assert(out.opacity_ratio==35);assert(out.keyboard_mode==2&&out.language==9&&out.slots[0]==0&&out.slots[1]==7&&out.slots[2]==-1&&!out.cyber_on);
+ write_file(path,"PSO_TV_SETTINGS_V3\n0\n1\n2\n50\n1\n1\n1\n1\ncalculator\nsystem\n-\n2\n");
+ assert(tv_settings_load_path(&out,path));assert(out.opacity_ratio==20&&out.keyboard_mode==2);
+ write_file(path,"PSO_TV_SETTINGS_V4\n0\n1\n2\n50\n1\n1\n1\n1\ncalculator\nsystem\n-\n2\n60\n101\n74\n");
+ assert(!tv_settings_load_path(&out,path));assert(out.opacity_ratio==20);
+ write_file(path,"PSO_TV_SETTINGS_V4\n0\n1\n2\n50\n1\n1\n1\n1\ncalculator\nsystem\n-\n2\n60\n68\n74\n");
+ assert(tv_settings_load_path(&out,path));assert(out.opacity==50&&out.opacity_ratio==20);
+ write_file(path,"PSO_TV_SETTINGS_V5\n0\n1\n2\n50\n1\n1\n1\n1\ncalculator\nsystem\n-\n2\n51\n");
+ assert(!tv_settings_load_path(&out,path));assert(out.opacity_ratio==20);
+ assert(tv_settings_save_path(&s,path));
  TvApp swap=apps[0];apps[0]=apps[7];apps[7]=swap;assert(tv_settings_load_path(&out,path));assert(out.slots[0]==7&&out.slots[1]==0);
  write_file(path,"PSO_TV_SETTINGS_V1\n0\n1\n2\n80\n1\n1\n1\n1\n0\n7\n-1\n");assert(tv_settings_load_path(&out,path));assert(out.slots[0]==7&&out.slots[1]==0&&out.language==1);
  write_file(path,"PSO_TV_SETTINGS_V2\n0\n99\n");assert(!tv_settings_load_path(&out,path));assert(out.language==1&&out.slots[0]==7);

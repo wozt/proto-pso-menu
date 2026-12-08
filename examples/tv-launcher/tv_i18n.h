@@ -124,7 +124,15 @@ static const char *const tv_keys[]={
  "Automatic",
  "Always virtual",
  "Physical keyboard",
- "Keyboard"
+ "Keyboard",
+ "Level 0 - Home",
+ "Level 1 - Submenu",
+ "Level 2 - Nested window",
+ "Level 3 - Extra overlay",
+ "Reset opacity levels",
+ "Base opacity",
+ "Opacity increase",
+ "Increase per level"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])
 static char tv_values[TV_LANG_COUNT][TV_KEY_COUNT][TV_I18N_CAP];
