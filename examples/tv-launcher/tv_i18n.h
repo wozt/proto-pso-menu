@@ -37,6 +37,7 @@ static const char *const tv_keys[]={
  "ASSIGN FAVORITE",
  "APPLICATION INFO",
  "Cyber Background",
+ "Cyber opacity",
  "Desktop alpha unavailable on this backend",
  "Cyber grid",
  "Cyber glyphs",

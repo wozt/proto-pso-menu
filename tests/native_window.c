@@ -29,5 +29,9 @@ int main(void){
  assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){10,500})==SDL_HITTEST_RESIZE_LEFT);
  assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){1870,25})==SDL_HITTEST_NORMAL);
  assert(pso_native_window_hit_contour(&n,1920,1080,false,(SDL_Point){500,25})==SDL_HITTEST_DRAGGABLE);
+ SDL_Rect fitted=pso_window_memory_fit((SDL_Rect){9000,-500,3000,2000},(SDL_Rect){-1920,0,1920,1040});
+ assert(fitted.x==-1920&&fitted.y==0&&fitted.w==1920&&fitted.h==1040);
+ fitted=pso_window_memory_fit((SDL_Rect){100,100,800,600},(SDL_Rect){0,0,1920,1080});
+ assert(fitted.x==100&&fitted.y==100&&fitted.w==800&&fitted.h==600);
  return 0;
 }

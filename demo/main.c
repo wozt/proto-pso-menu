@@ -549,7 +549,7 @@ int main(int argc, char **argv)
     if(!demo_resolve_font(args.font,resolved_font,sizeof resolved_font,&font))return 1;
     fprintf(stderr,"[Display] Native render target: %dx%d (logical UI 1920x1080)\n",args.w,args.h);
     SDL_Window *w=NULL;
-    PsoNativeWindow native={0};
+    PsoNativeWindow native={0};PsoWindowMemory window_memory={0};
     SDL_Renderer *r=NULL;
     SDL_Surface *surface=NULL;
     SDL_Renderer *ui_renderer=NULL;
@@ -652,6 +652,7 @@ int main(int argc, char **argv)
     s.desktop_alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(w);
     if(alpha_requested&&!s.desktop_alpha_available)fprintf(stderr,"[Desktop alpha] Window verification failed; transparency disabled\n");
     pso_native_window_init(&native,w,1920,1080);
+    if(desktop_candidate)pso_window_memory_open(&window_memory,w,"wozt","proto-pso-menu");
     gallery_image=create_gallery_image(ui_renderer);
     char control_path[4096];
     if(demo_asset_path(control_path,sizeof control_path,"assets/controls/kenney/README.md")){char *slash=strrchr(control_path,'/');if(slash){*slash=0;s.control_icons=pso_control_icons_create(ui_renderer,control_path);}}
@@ -822,7 +823,7 @@ int main(int argc, char **argv)
          * retain their usual repeat semantics. */
         if(gl&&s.visible&&input.held)ui_cache_dirty=true;
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
-        pso_native_window_update(&native);
+        pso_native_window_update(&native);pso_window_memory_poll(&window_memory);
         SDL_ShowCursor(s.pso_cursor&&!pso_native_window_hover(&native)?SDL_DISABLE:SDL_ENABLE);
         double seconds=capture?0.0:SDL_GetTicks()/1000.0;
         if(gl&&s.visible&&s.show_fps&&seconds-ui_cache_at>=.5)ui_cache_dirty=true;
@@ -914,6 +915,7 @@ cleanup:
     SDL_StopTextInput();
     if (pad) SDL_GameControllerClose(pad);
     pso_control_icons_destroy(s.control_icons);s.control_icons=NULL;
+    pso_window_memory_close(&window_memory);
     pso_native_window_detach(&native);
     if (menu_ready) demo_menu_shutdown(&s);
     if (p) pso_destroy(p);

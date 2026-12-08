@@ -3,6 +3,9 @@
 #include "native_contour.h"
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
 #ifdef PSO_NATIVE_X11_MOVE
 #include <SDL_syswm.h>
 #if defined(SDL_VIDEO_DRIVER_X11)
@@ -294,4 +297,71 @@ void pso_native_window_draw(Pso *p,const PsoNativeWindow *n,const char *title){
  }
  p->ui_scale=scale;p->ui_offset_x=ox;p->ui_offset_y=oy;p->dx=dx;
  SDL_SetRenderDrawBlendMode(r,blend);SDL_SetRenderDrawColor(r,red,green,blue,alpha);
+}
+
+
+SDL_Rect pso_window_memory_fit(SDL_Rect r,SDL_Rect a){
+ if(a.w<1||a.h<1)return r;
+ if(r.w<320)r.w=320;
+ if(r.h<180)r.h=180;
+ if(r.w>a.w)r.w=a.w;
+ if(r.h>a.h)r.h=a.h;
+ if(r.x<a.x)r.x=a.x;
+ if(r.y<a.y)r.y=a.y;
+ if((long long)r.x+r.w>(long long)a.x+a.w)r.x=a.x+a.w-r.w;
+ if((long long)r.y+r.h>(long long)a.y+a.h)r.y=a.y+a.h-r.h;
+ return r;
+}
+static bool memory_equal(SDL_Rect a,SDL_Rect b){return a.x==b.x&&a.y==b.y&&a.w==b.w&&a.h==b.h;}
+static SDL_Rect memory_rect(SDL_Window *w){SDL_Rect r;SDL_GetWindowPosition(w,&r.x,&r.y);SDL_GetWindowSize(w,&r.w,&r.h);return r;}
+static bool memory_write(PsoWindowMemory *m){
+ char tmp[4110];int n=snprintf(tmp,sizeof tmp,"%s.tmp",m->path);if(n<0||(size_t)n>=sizeof tmp)return false;
+ FILE *f=fopen(tmp,"wb");if(!f)return false;
+ bool ok=fprintf(f,"PSO_WINDOW_V1\n%d %d %d %d %d\n",m->normal.x,m->normal.y,m->normal.w,m->normal.h,m->maximized?1:0)>0;
+ if(fclose(f)!=0)ok=false;
+ if(ok&&rename(tmp,m->path)==0){m->saved=m->normal;m->saved_maximized=m->maximized;m->dirty=false;return true;}
+ remove(tmp);return false;
+}
+static bool memory_read(const char *path,SDL_Rect *r,bool *maximized){
+ FILE *f=fopen(path,"rb");if(!f)return false;
+ char header[64],line[160],extra;long x,y,w,h,max;
+ bool ok=fgets(header,sizeof header,f)&&!strcmp(header,"PSO_WINDOW_V1\n")&&fgets(line,sizeof line,f)&&sscanf(line,"%ld %ld %ld %ld %ld %c",&x,&y,&w,&h,&max,&extra)==5&&fgetc(f)==EOF;
+ fclose(f);
+ if(!ok||x< -100000||x>100000||y< -100000||y>100000||w<1||w>32768||h<1||h>32768||(max!=0&&max!=1))return false;
+ *r=(SDL_Rect){(int)x,(int)y,(int)w,(int)h};*maximized=max!=0;return true;
+}
+static SDL_Rect memory_monitor(SDL_Window *w,SDL_Rect r){
+ int count=SDL_GetNumVideoDisplays(),best=-1;long long area=0;SDL_Rect bounds;
+ for(int i=0;i<count;i++)if(SDL_GetDisplayUsableBounds(i,&bounds)==0){SDL_Rect overlap;if(SDL_IntersectRect(&r,&bounds,&overlap)){long long a=(long long)overlap.w*overlap.h;if(a>area){area=a;best=i;}}}
+ if(best<0)best=SDL_GetWindowDisplayIndex(w);
+ if(best<0)best=0;
+ if(SDL_GetDisplayUsableBounds(best,&bounds)==0)return pso_window_memory_fit(r,bounds);
+ return r;
+}
+bool pso_window_memory_open(PsoWindowMemory *m,SDL_Window *w,const char *org,const char *app){
+ if(!m||!w||!org||!app)return false;
+ memset(m,0,sizeof *m);m->window=w;
+ char *dir=SDL_GetPrefPath(org,app);if(!dir)return false;
+ int n=snprintf(m->path,sizeof m->path,"%swindow.conf",dir);SDL_free(dir);
+ if(n<0||(size_t)n>=sizeof m->path)return false;
+ m->normal=memory_rect(w);m->maximized=(SDL_GetWindowFlags(w)&SDL_WINDOW_MAXIMIZED)!=0;
+ SDL_Rect r;bool max;
+ if(memory_read(m->path,&r,&max)){
+  r=memory_monitor(w,r);SDL_RestoreWindow(w);SDL_SetWindowSize(w,r.w,r.h);SDL_SetWindowPosition(w,r.x,r.y);
+  m->normal=r;m->maximized=max;if(max)SDL_MaximizeWindow(w);
+ }
+ m->saved=m->normal;m->saved_maximized=m->maximized;m->enabled=true;return true;
+}
+void pso_window_memory_poll(PsoWindowMemory *m){
+ if(!m||!m->enabled||!m->window)return;
+ Uint32 flags=SDL_GetWindowFlags(m->window);if(flags&(SDL_WINDOW_MINIMIZED|SDL_WINDOW_FULLSCREEN))return;
+ bool max=(flags&SDL_WINDOW_MAXIMIZED)!=0;SDL_Rect r=max?m->normal:memory_rect(m->window);
+ if(r.w<1||r.h<1)return;
+ Uint32 now=SDL_GetTicks();
+ if(!memory_equal(r,m->normal)||max!=m->maximized){m->normal=r;m->maximized=max;m->changed_at=now;m->dirty=true;}
+ if(m->dirty&&now-m->changed_at>=500u){if(!memory_write(m))m->changed_at=now;}
+}
+void pso_window_memory_close(PsoWindowMemory *m){
+ if(!m||!m->enabled)return;
+ pso_window_memory_poll(m);memory_write(m);m->enabled=false;m->window=NULL;
 }

@@ -31,6 +31,20 @@ bool pso_native_window_hover(const PsoNativeWindow *n);
 bool pso_native_window_event(PsoNativeWindow *n,const SDL_Event *event,bool *running);
 /* Draw after application content, before presentation. Does not register widgets. */
 void pso_native_window_draw(Pso *p,const PsoNativeWindow *n,const char *title);
+/* Optional per-application geometry store. Zero initialize before opening.
+ * Poll from the main loop, close before destroying the window. */
+typedef struct {
+ SDL_Window *window;
+ SDL_Rect normal, saved;
+ bool enabled, maximized, saved_maximized, dirty;
+ Uint32 changed_at;
+ char path[4096];
+} PsoWindowMemory;
+bool pso_window_memory_open(PsoWindowMemory *m,SDL_Window *window,const char *org,const char *app);
+void pso_window_memory_poll(PsoWindowMemory *m);
+void pso_window_memory_close(PsoWindowMemory *m);
+/* Clamp a normal window to the usable area of a monitor. */
+SDL_Rect pso_window_memory_fit(SDL_Rect rect,SDL_Rect usable);
 #ifdef __cplusplus
 }
 #endif
