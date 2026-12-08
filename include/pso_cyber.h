@@ -86,7 +86,8 @@ PsoCyber *pso_cyber_create(SDL_Renderer *renderer, const char *fallback_font);
 void pso_cyber_destroy(PsoCyber *cyber);
 void pso_cyber_configure(PsoCyber *cyber, const PsoCyberSettings *settings);
 const PsoCyberSettings *pso_cyber_settings(const PsoCyber *cyber);
-/* Color-only palette: changing it never invalidates the frozen geometry cache. */
+/* Color-only palette: changing it never invalidates the frozen geometry cache.
+ * CLEAR honors background.a and writes premultiplied RGBA. */
 void pso_cyber_palette(PsoCyber *cyber,const PsoCyberPalette *palette);
 void pso_cyber_get_palette(const PsoCyber *cyber,PsoCyberPalette *out);
 

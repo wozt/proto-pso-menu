@@ -747,7 +747,7 @@ int main(int argc, char **argv)
         if(want_native!=native.active){if(pso_native_window_set(&native,want_native))ui_cache_dirty=true;else if(s.custom_window){s.custom_window=false;s.fps_dirty=true;}}
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
-            if(native.active){ui_cache_dirty=true;if(pso_native_window_event(&native,&e,&s.run)){s.cursor_point=(SDL_Point){-1,-1};pso_pointer(p,-1,-1,false);continue;}}
+            if(native.active){if(e.type!=SDL_WINDOWEVENT||e.window.event!=SDL_WINDOWEVENT_MOVED)ui_cache_dirty=true;if(pso_native_window_event(&native,&e,&s.run)){s.cursor_point=(SDL_Point){-1,-1};pso_pointer(p,-1,-1,false);continue;}}
             if(gl&&e.type!=SDL_WINDOWEVENT)ui_cache_dirty=true;
             if(args.benchmark_frames){if(e.type==SDL_QUIT)s.run=false;continue;}
             if (e.type==SDL_QUIT) s.run=false;

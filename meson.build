@@ -22,8 +22,15 @@ if host_machine.system() == 'linux' and vterm.found()
   terminal_deps += [vterm,util]
   terminal_args += '-DPSO_HAVE_TERMINAL=1'
 endif
-lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/control_icons.c','src/i18n.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/ui_window.c','src/native_window.c','src/theme_file.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps,c_args:image_args+terminal_args,install:true,version:'1.0.0',soversion:'1')
-pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps)
+desktop_x11=dependency('x11',required:get_option('desktop_x11_alpha'))
+native_window_args=[]
+native_window_deps=[]
+if desktop_x11.found()
+  native_window_args=['-DPSO_NATIVE_X11_MOVE=1']
+  native_window_deps=[desktop_x11]
+endif
+lib=both_libraries('psomenu',['src/core.c','src/render.c','src/widgets.c','src/control_icons.c','src/i18n.c','src/ui_navigation.c','src/ui_feedback.c','src/ui_settings.c','src/ui_window.c','src/native_window.c','src/theme_file.c','src/crt.c','src/layout.c','src/input.c','src/config.c','src/text.c','src/extra.c','src/image.c','src/filter.c','src/cyber.c']+terminal_sources,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps+native_window_deps,c_args:image_args+terminal_args+native_window_args,install:true,version:'1.0.0',soversion:'1')
+pso_dep=declare_dependency(link_with:lib,include_directories:inc,dependencies:[sdl,ttf,m]+image_deps+terminal_deps+native_window_deps)
 install_headers('include/psomenu.h','include/pso_crt.h','include/pso_gles.h','include/pso_retro_fx.h','include/pso_config.h','include/pso_input.h','include/pso_layout.h','include/pso_text.h','include/pso_extra.h','include/pso_image.h','include/pso_terminal.h','include/pso_cyber.h','include/pso_settings.h','include/pso_window.h','include/pso_native_window.h','include/pso_theme_file.h','include/pso_ui.h','include/pso_ui_controls.h','include/pso_control_icons.h','include/pso_i18n.h','include/pso_ui_forms.h','include/pso_ui_navigation.h','include/pso_ui_content.h','include/pso_ui_feedback.h','include/pso_ui_data.h')
 gles=dependency('glesv2',required:gles_option)
 have_gles=gles.found()
@@ -33,7 +40,6 @@ if have_gles
 else
   gles_sources += 'src/gles_stub.c'
 endif
-desktop_x11=dependency('x11',required:get_option('desktop_x11_alpha'))
 desktop_xrender=dependency('xrender',required:get_option('desktop_x11_alpha'))
 desktop_alpha_args=[]
 desktop_alpha_deps=[]

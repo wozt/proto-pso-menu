@@ -48,6 +48,11 @@ bool pso_gles_alpha_stats(PsoGles *g,PsoGlesAlphaStats *out);
  * scene, then composite the transparent SDL glyph/UI layer and run the same
  * presenter/CRT path as pso_gles_present. */
 bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background);
+/* Same Cyber compositor, with optional lattice and a premultiplied alpha
+ * target. The palette color itself is supplied as straight RGBA. */
+bool pso_gles_cyber_begin_layers(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background,bool draw_grid);
+/* Present a premultiplied SDL overlay on the Cyber scene to an ARGB window. */
+bool pso_gles_cyber_present_alpha(PsoGles *g,SDL_Surface *overlay,bool enabled,float scan,float mask,const PsoGlesTuning *tuning);
 bool pso_gles_cyber_glyphs(PsoGles *g,const PsoCyberGlyphBatch *glyphs);
 bool pso_gles_cyber_present(PsoGles *g,SDL_Surface *overlay,bool enabled,float scan,
                             float mask,const PsoGlesTuning *tuning);

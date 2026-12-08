@@ -27,6 +27,13 @@ int main(int argc,char **argv){
  if(!pso_gles_present_alpha_fx(g,s,true,2,.1f,NULL)||!pso_gles_alpha_stats(g,&stats)||!stats.transparent||!stats.partial||stats.invalid_rgb)goto done;
  if(!pso_gles_present(g,s,false,0,0))goto done;
  if(!pso_gles_present_alpha_fx(g,s,false,0,0,NULL)||!pso_gles_alpha_stats(g,&stats)||!stats.transparent||!stats.partial||stats.invalid_rgb)goto done;
+ /* GPU Cyber background: a premultiplied tint and a translucent UI. */
+ if(!pso_gles_present(g,s,false,0,0))goto done;
+ SDL_FillRect(s,NULL,SDL_MapRGBA(s->format,0,0,0,0));
+ SDL_FillRect(s,&center,SDL_MapRGBA(s->format,20,60,80,128));
+ if(!pso_gles_cyber_begin_layers(g,NULL,(SDL_Color){20,90,110,64},false))goto done;
+ if(!pso_gles_cyber_present_alpha(g,s,false,0,0,NULL)||!pso_gles_alpha_stats(g,&stats))goto done;
+ if(stats.min_alpha!=64||stats.max_alpha<159||stats.max_alpha>161||stats.partial!=96u*96u||stats.invalid_rgb)goto done;
  rc=0;
  done: SDL_FreeSurface(s);pso_gles_destroy(g);if(w)SDL_DestroyWindow(w);SDL_Quit();if(rc==1)fprintf(stderr,"Desktop alpha regression failed\n");return rc;
 }

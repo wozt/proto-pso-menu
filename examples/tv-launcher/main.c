@@ -116,7 +116,7 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
   pso_theme(p,pso_theme_opacity(base,pso_opacity_level(s->opacity,s->opacity_ratio,popup_depth)));int target=s->popup;bool close=false;
   pso_panel(p,s->popup==8?(SDL_Rect){240,200,1440,680}:(SDL_Rect){480,200,960,680},s->popup==8?tv_tr("Opacity"):s->popup==1?tv_tr("VIDEO EFFECTS"):s->popup==2?translated_names[s->context_app]:s->popup==3?tv_tr("ASSIGN FAVORITE"):s->popup==5?tv_tr("Empty slot"):s->popup==6?tv_tr("Application pages"):s->popup==7?tv_tr("Keyboard mode"):tv_tr("APPLICATION INFO"));
   if(s->popup==1){
-   pso_widget_enabled(p,s->alpha_available);pso_toggle(p,(SDL_Rect){530,290,860,58},tv_tr("Cyber Background"),&s->cyber_on);pso_widget_enabled(p,true);
+   pso_toggle(p,(SDL_Rect){530,290,860,58},tv_tr("Cyber Background"),&s->cyber_on);
    if(!s->alpha_available)pso_text_ellipsis(p,(SDL_Rect){530,350,860,40},tv_tr("Desktop alpha unavailable on this backend"),PSO_TEXT_LEFT);
    pso_toggle(p,(SDL_Rect){530,400,860,58},tv_tr("Cyber grid"),&s->grid);
    pso_toggle(p,(SDL_Rect){530,470,860,58},tv_tr("Cyber glyphs"),&s->glyphs);
@@ -196,7 +196,7 @@ int main(int argc,char **argv){
   retry_gles: SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE,alpha_requested?8:0);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
-  window=SDL_CreateWindow("PSO TV Launcher - 0981d",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0981f",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_alpha.glsl",assets);
   if(window)gl=pso_gles_create(window,path,W,H);
   if(gl&&config.tuned){snprintf(path,sizeof path,"%s/shaders/zfast_crt_geo_tuned_alpha.glsl",assets);if(!pso_gles_load_tuned(gl,path)){pso_gles_destroy(gl);gl=NULL;}}
@@ -204,13 +204,19 @@ int main(int argc,char **argv){
   if(!r){pso_gles_destroy(gl);gl=NULL;SDL_FreeSurface(surface);surface=NULL;if(window)SDL_DestroyWindow(window);window=NULL;if(alpha_requested){alpha_requested=false;pso_desktop_alpha_reset();goto retry_gles;}}
  }
  if(!r&&!force_gl){pso_desktop_alpha_reset();if(want_gl)fprintf(stderr,"GLES unavailable: SDL fallback, CRT/retro FX unavailable\n");
-  window=SDL_CreateWindow("PSO TV Launcher - 0981d (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
+  window=SDL_CreateWindow("PSO TV Launcher - 0981f (SDL)",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_RESIZABLE|(smoke?SDL_WINDOW_HIDDEN:0));
   if(window)r=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);}
  Pso *p=NULL;PsoControlIcons *prompts=NULL;PsoCyber *cyber=NULL;SDL_Texture *icons[N]={0};SDL_GameController *controller=NULL;int result=1;
  if(!r||SDL_RenderSetLogicalSize(r,W,H)!=0)goto done;
  p=pso_create(r,font,PSO_SS_FONT_SIZE);cyber=pso_cyber_create(r,font);if(!p||!cyber)goto done;
- const char *atlas=SDL_getenv("PSO_GLYPH_ATLAS");if(!atlas){snprintf(path,sizeof path,"%s/assets/pso-glyph-demo-atlas.bmp",assets);atlas=path;}if(!pso_cyber_load_atlas(cyber,atlas))fprintf(stderr,"Glyph atlas unavailable; using font fallback\n");
- fprintf(stderr,"[0981d] Outward CRT frame (16 logical pixels)\n");pso_native_window_init(&native,window,W,H);if(!smoke)pso_native_window_set(&native,true);
+ const char *atlas=SDL_getenv("PSO_GLYPH_ATLAS");
+ if(!atlas||!*atlas){
+  snprintf(path,sizeof path,"%s/assets/local/pso-glyph-reference-0948.bmp",assets);
+  FILE *reference=fopen(path,"rb");
+  if(reference)fclose(reference);else snprintf(path,sizeof path,"%s/assets/pso-glyph-demo-atlas.bmp",assets);
+  atlas=path;
+ }if(!pso_cyber_load_atlas(cyber,atlas))fprintf(stderr,"Glyph atlas unavailable; using font fallback\n");
+ fprintf(stderr,"[0981f] Native window move and independent Cyber alpha\n");pso_native_window_init(&native,window,W,H);if(!smoke)pso_native_window_set(&native,true);
  if(!reload_icons(r,assets,icons))goto done;
  PsoTheme theme;pso_get_theme(p,&theme);PsoTheme initial=theme;theme.fill=(SDL_Color){config.red,config.green,config.blue,255};initial=theme;
  pso_panel_material(p,(PsoPanelMaterial){config.thickness,config.gap,config.contrast,config.gradient,config.radius});
@@ -259,11 +265,32 @@ int main(int argc,char **argv){
   if(applied!=s.theme){theme=initial;if(s.theme){snprintf(path,sizeof path,"%s/%s",assets,theme_paths[s.theme]);if(!pso_theme_load_file(path,&theme))theme=initial;}applied=s.theme;}
   pso_theme(p,theme); /* draw() applies exactly one absolute opacity per layer. */
   if(gl&&!s.crt)pso_crt(p,(PsoCrt){0,0,0});else pso_crt(p,(PsoCrt){0,0,config.jitter/100.f});
-  PsoCyberPalette palette=pso_ss_cyber_palettes[s.theme];pso_cyber_palette(cyber,&palette);
+  PsoCyberPalette palette=pso_ss_cyber_palettes[s.theme];
+  /* Keep the factory geometry and glyph/grid strengths. Only the base tint
+   * is translucent in desktop-alpha mode; glyphs retain their own alpha. */
+  if(s.alpha_available){
+   palette.background.a=64;
+   const char *alpha_env=SDL_getenv("PSO_CYBER_ALPHA");
+   if(alpha_env&&*alpha_env){char *end=NULL;long percent=strtol(alpha_env,&end,10);if(end&&!*end&&percent>=0&&percent<=100)palette.background.a=(Uint8)((percent*255+50)/100);}
+  }
+  pso_cyber_palette(cyber,&palette);
   pso_cyber_configure(cyber,&config.cyber);
-  if(s.cyber_on){if(!pso_cyber_render_layers(cyber,t,PSO_CYBER_LAYER_CLEAR|(s.grid?PSO_CYBER_LAYER_GRID:0)|(s.glyphs?PSO_CYBER_LAYER_GLYPHS:0)))goto done;}else{SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);}
-  bool cyber_frame=s.cyber_on; static bool previous_cyber=true; if(cyber_frame!=previous_cyber){if(!cyber_frame&&s.alpha_available)pso_desktop_alpha_check(window);previous_cyber=cyber_frame;} pso_input_apply(&input,p,SDL_GetTicks());draw(p,&s,r,icons,t);pso_native_window_contour(&native,gl&&s.crt,config.tuned?tuning.warp_x:.0276f,config.tuned?tuning.warp_y:.0414f,config.tuned?tuning.corner:.0001f,gl!=NULL);pso_gles_native_frame(gl,native.active&&native.gpu_contour?(float)native.frame_width/native.canvas_h:0.f);pso_native_window_draw(p,&native,"PSO TV Launcher");SDL_RenderPresent(r);
-  if(gl){pso_gles_retro_settings(gl,&config.fx);bool ok=!cyber_frame?pso_gles_present_alpha_fx(gl,surface,s.crt,config.scan/10.f,config.mask/100.f,s.crt&&config.tuned?&tuning:NULL):s.crt&&config.tuned?pso_gles_present_tuned(gl,surface,config.scan/10.f,config.mask/100.f,&tuning):pso_gles_present(gl,surface,s.crt,config.scan/10.f,config.mask/100.f);if(!ok||(force_gl&&cyber_frame&&config.tuned&&s.crt&&!pso_gles_retro_ready(gl)))goto done;}
+  bool gpu_cyber=false;
+  if(s.cyber_on){
+   PsoCyberGrid lattice={0};
+   if(gl&&s.alpha_available&&(!s.grid||pso_cyber_grid(cyber,&lattice))&&pso_gles_cyber_begin_layers(gl,s.grid?&lattice:NULL,palette.background,s.grid)){
+    /* The GPU owns the tinted Cyber scene; SDL draws a transparent UI layer. */
+    SDL_SetRenderDrawColor(r,0,0,0,0);SDL_RenderClear(r);
+    if(s.glyphs){PsoCyberGlyphBatch glyphs={0};
+     if(!pso_cyber_glyph_batch(cyber,t,&glyphs)||!pso_gles_cyber_glyphs(gl,&glyphs)){
+      if(!pso_cyber_render_layers(cyber,t,PSO_CYBER_LAYER_GLYPHS))goto done;
+     }
+    }
+    gpu_cyber=true;
+   }else if(!pso_cyber_render_layers(cyber,t,PSO_CYBER_LAYER_CLEAR|(s.grid?PSO_CYBER_LAYER_GRID:0)|(s.glyphs?PSO_CYBER_LAYER_GLYPHS:0)))goto done;
+  }else{SDL_SetRenderDrawColor(r,0,0,0,s.alpha_available?0:255);SDL_RenderClear(r);}
+  bool cyber_frame=s.cyber_on; pso_input_apply(&input,p,SDL_GetTicks());draw(p,&s,r,icons,t);pso_native_window_contour(&native,gl&&s.crt,config.tuned?tuning.warp_x:.0276f,config.tuned?tuning.warp_y:.0414f,config.tuned?tuning.corner:.0001f,gl!=NULL);pso_gles_native_frame(gl,native.active&&native.gpu_contour?(float)native.frame_width/native.canvas_h:0.f);pso_native_window_draw(p,&native,"PSO TV Launcher");SDL_RenderPresent(r);
+  if(gl){pso_gles_retro_settings(gl,&config.fx);bool ok=gpu_cyber?pso_gles_cyber_present_alpha(gl,surface,s.crt,config.scan/10.f,config.mask/100.f,s.crt&&config.tuned?&tuning:NULL):s.alpha_available?pso_gles_present_alpha_fx(gl,surface,s.crt,config.scan/10.f,config.mask/100.f,s.crt&&config.tuned?&tuning:NULL):s.crt&&config.tuned?pso_gles_present_tuned(gl,surface,config.scan/10.f,config.mask/100.f,&tuning):pso_gles_present(gl,surface,s.crt,config.scan/10.f,config.mask/100.f);if(!ok||(force_gl&&cyber_frame&&config.tuned&&s.crt&&!pso_gles_retro_ready(gl)))goto done;}
   if(smoke&&++frames>=6)break;
   double elapsed=(double)(SDL_GetPerformanceCounter()-frame)/freq;double remaining=1.0/fps_values[s.rate]-elapsed;if(remaining>0)SDL_Delay((Uint32)(remaining*1000.0));
  }

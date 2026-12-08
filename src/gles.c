@@ -244,21 +244,26 @@ static bool ensure_cyber_target(PsoGles *g){
  glBindFramebuffer(GL_FRAMEBUFFER,g->cyber_fbo);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,g->cyber_tex,0);
  return glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE;
 }
-bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background){
- if(!g||!grid||SDL_GL_MakeCurrent(g->window,g->ctx))return false;
- if(!ensure_cyber_target(g)||!cyber_upload(g,grid))return false;
+bool pso_gles_cyber_begin_layers(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background,bool draw_grid){
+ if(!g)return false;
+ g->cyber_active=false;
+ if((draw_grid&&!grid)||SDL_GL_MakeCurrent(g->window,g->ctx))return false;
+ if(!ensure_cyber_target(g)||(draw_grid&&!cyber_upload(g,grid)))return false;
  glBindFramebuffer(GL_FRAMEBUFFER,g->cyber_fbo);glViewport(0,0,g->w,g->h);glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);glDisable(GL_SCISSOR_TEST);
- glClearColor(background.r/255.f,background.g/255.f,background.b/255.f,1.f);glClear(GL_COLOR_BUFFER_BIT);
- if(g->cyber_vertices){
+ float alpha=background.a/255.f;
+ glClearColor(background.r/255.f*alpha,background.g/255.f*alpha,background.b/255.f*alpha,alpha);glClear(GL_COLOR_BUFFER_BIT);
+ glBlendEquation(GL_FUNC_ADD);
+ if(draw_grid&&g->cyber_vertices){
   glUseProgram(g->cyber);glUniform2f(g->cyber_size,(float)grid->logical_width,(float)grid->logical_height);glBindBuffer(GL_ARRAY_BUFFER,g->cyber_vbo);
   glEnableVertexAttribArray(g->cyber_position);glEnableVertexAttribArray(g->cyber_color);
   glVertexAttribPointer(g->cyber_position,2,GL_FLOAT,GL_FALSE,sizeof(CyberVertex),0);
   glVertexAttribPointer(g->cyber_color,4,GL_FLOAT,GL_FALSE,sizeof(CyberVertex),(void *)(2*sizeof(GLfloat)));
-  glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDrawArrays(GL_LINES,0,g->cyber_vertices);
+  glEnable(GL_BLEND);glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);glDrawArrays(GL_LINES,0,g->cyber_vertices);
   glDisableVertexAttribArray(g->cyber_position);glDisableVertexAttribArray(g->cyber_color);
  }
  g->cyber_active=glGetError()==GL_NO_ERROR;return g->cyber_active;
 }
+bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *grid,SDL_Color background){background.a=255;return pso_gles_cyber_begin_layers(g,grid,background,true);}
 typedef struct { GLfloat x,y,r,g,b,a,u,v; } GlyphVertex;
 bool pso_gles_cyber_glyphs(PsoGles *g,const PsoCyberGlyphBatch *batch){
  if(!g||!g->cyber_active||!batch||!batch->atlas||!batch->vertices||!batch->indices||batch->index_count<=0||batch->logical_width<=0||batch->logical_height<=0)return false;
@@ -278,13 +283,16 @@ bool pso_gles_cyber_glyphs(PsoGles *g,const PsoCyberGlyphBatch *batch){
  size_t count=(size_t)batch->index_count;GlyphVertex *vertices=malloc(count*sizeof *vertices);if(!vertices)return false;
  for(size_t i=0;i<count;i++){int index=batch->indices[i];if(index<0||index>=batch->vertex_count){free(vertices);return false;}const SDL_Vertex *in=&batch->vertices[index];vertices[i]=(GlyphVertex){in->position.x,in->position.y,in->color.r/255.f,in->color.g/255.f,in->color.b/255.f,in->color.a/255.f,in->tex_coord.x,in->tex_coord.y};}
  glBindFramebuffer(GL_FRAMEBUFFER,g->cyber_fbo);glViewport(0,0,g->w,g->h);glUseProgram(g->glyph);glUniform2f(g->glyph_size,(float)batch->logical_width,(float)batch->logical_height);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,g->glyph_tex);glUniform1i(g->glyph_atlas,0);glBindBuffer(GL_ARRAY_BUFFER,g->glyph_vbo);glBufferData(GL_ARRAY_BUFFER,count*sizeof *vertices,vertices,GL_STREAM_DRAW);free(vertices);
- glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glEnableVertexAttribArray(g->glyph_position);glEnableVertexAttribArray(g->glyph_color);glEnableVertexAttribArray(g->glyph_uv);glVertexAttribPointer(g->glyph_position,2,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),0);glVertexAttribPointer(g->glyph_color,4,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),(void *)(2*sizeof(GLfloat)));glVertexAttribPointer(g->glyph_uv,2,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),(void *)(6*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLES,0,(GLsizei)count);glDisableVertexAttribArray(g->glyph_position);glDisableVertexAttribArray(g->glyph_color);glDisableVertexAttribArray(g->glyph_uv);
+ glEnable(GL_BLEND);glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);glEnableVertexAttribArray(g->glyph_position);glEnableVertexAttribArray(g->glyph_color);glEnableVertexAttribArray(g->glyph_uv);glVertexAttribPointer(g->glyph_position,2,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),0);glVertexAttribPointer(g->glyph_color,4,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),(void *)(2*sizeof(GLfloat)));glVertexAttribPointer(g->glyph_uv,2,GL_FLOAT,GL_FALSE,sizeof(GlyphVertex),(void *)(6*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLES,0,(GLsizei)count);glDisableVertexAttribArray(g->glyph_position);glDisableVertexAttribArray(g->glyph_color);glDisableVertexAttribArray(g->glyph_uv);
  return glGetError()==GL_NO_ERROR;
 }
 static bool copy_to_cyber(PsoGles *g){
  const PsoGlesLocations *l=&g->copy_locations;
  glBindFramebuffer(GL_FRAMEBUFFER,g->cyber_fbo);glViewport(0,0,g->w,g->h);glUseProgram(g->copy);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,g->tex);glUniform1i(l->texture,0);
- glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glBindBuffer(GL_ARRAY_BUFFER,g->vbo);glEnableVertexAttribArray(l->vertex);glEnableVertexAttribArray(l->texcoord);glVertexAttribPointer(l->vertex,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(l->texcoord,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void *)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(l->vertex);glDisableVertexAttribArray(l->texcoord);return glGetError()==GL_NO_ERROR;
+ glEnable(GL_BLEND);
+ /* The RGBA software surface is already premultiplied in desktop-alpha mode. */
+ if(g->desktop_alpha)glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);else glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+ glBindBuffer(GL_ARRAY_BUFFER,g->vbo);glEnableVertexAttribArray(l->vertex);glEnableVertexAttribArray(l->texcoord);glVertexAttribPointer(l->vertex,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(l->texcoord,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void *)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(l->vertex);glDisableVertexAttribArray(l->texcoord);return glGetError()==GL_NO_ERROR;
 }
 bool pso_gles_cyber_present(PsoGles *g,SDL_Surface *overlay,bool enabled,float scan,float mask,const PsoGlesTuning *tuning){
  if(!g||!g->cyber_active||!overlay||overlay->w!=g->w||overlay->h!=g->h||overlay->pitch!=g->w*4||overlay->format->format!=SDL_PIXELFORMAT_RGBA32)return false;
@@ -292,6 +300,14 @@ bool pso_gles_cyber_present(PsoGles *g,SDL_Surface *overlay,bool enabled,float s
  g->cyber_active=false;
  if(tuning)return g->tuned&&present_texture(g,g->cyber_tex,g->tuned,&g->tuned_locations,bounded(scan,0,15,7),bounded(mask,0,1,0),tuning,true);
  return present_texture(g,g->cyber_tex,enabled?g->shader:g->copy,enabled?&g->shader_locations:&g->copy_locations,scan,mask,NULL,true);
+}
+bool pso_gles_cyber_present_alpha(PsoGles *g,SDL_Surface *overlay,bool enabled,float scan,float mask,const PsoGlesTuning *tuning){
+ if(!g||SDL_GL_MakeCurrent(g->window,g->ctx))return false;
+ GLuint p=enabled?(tuning?g->tuned:g->shader):g->copy;
+ if(!p||(enabled&&glGetUniformLocation(p,"DesktopAlpha")<0))return false;
+ g->desktop_alpha=true;
+ bool ok=pso_gles_cyber_present(g,overlay,enabled,scan,mask,enabled?tuning:NULL);
+ g->desktop_alpha=false;return ok;
 }
 static bool ensure_overlay_target(PsoGles *g){
  if(g->overlay_fbo&&g->overlay_tex)return true;

@@ -7,6 +7,8 @@ bool pso_gles_diagnostics(PsoGles *g,PsoGlesDiagnostics *out){(void)g;if(out)*ou
 PsoGles *pso_gles_create(SDL_Window *w,const char *p,int x,int y){(void)w;(void)p;(void)x;(void)y;return NULL;}
 void pso_gles_destroy(PsoGles *g){(void)g;}
 bool pso_gles_present(PsoGles *g,SDL_Surface *s,bool e,float a,float b){(void)g;(void)s;(void)e;(void)a;(void)b;return false;}
+bool pso_gles_cyber_begin_layers(PsoGles *g,const PsoCyberGrid *c,SDL_Color b,bool grid){(void)g;(void)c;(void)b;(void)grid;return false;}
+bool pso_gles_cyber_present_alpha(PsoGles *g,SDL_Surface *s,bool e,float a,float b,const PsoGlesTuning *t){(void)g;(void)s;(void)e;(void)a;(void)b;(void)t;return false;}
 bool pso_gles_cyber_begin(PsoGles *g,const PsoCyberGrid *c,SDL_Color b){(void)g;(void)c;(void)b;return false;}
 bool pso_gles_cyber_glyphs(PsoGles *g,const PsoCyberGlyphBatch *b){(void)g;(void)b;return false;}
 bool pso_gles_cyber_present(PsoGles *g,SDL_Surface *s,bool e,float a,float b,const PsoGlesTuning *t){(void)g;(void)s;(void)e;(void)a;(void)b;(void)t;return false;}

@@ -2,6 +2,55 @@
 #include "pso_native_window.h"
 #include "native_contour.h"
 #include <math.h>
+#include <stdio.h>
+#ifdef PSO_NATIVE_X11_MOVE
+#include <SDL_syswm.h>
+#if defined(SDL_VIDEO_DRIVER_X11)
+#include <X11/Xlib.h>
+#include <X11/Xatom.h>
+#endif
+#endif
+
+/* EWMH _NET_WM_MOVERESIZE: the WM moves the existing composited surface
+ * without waiting for our next expensive CRT frame. Keep the SDL fallback
+ * on non-X11 or WMs which do not advertise support. */
+static bool wm_move(SDL_Window *window){
+#if defined(PSO_NATIVE_X11_MOVE) && defined(SDL_VIDEO_DRIVER_X11)
+ if(SDL_getenv("PSO_FORCE_SDL_MOVE"))return false;
+ SDL_SysWMinfo info;SDL_VERSION(&info.version);
+ if(!SDL_GetWindowWMInfo(window,&info)||info.subsystem!=SDL_SYSWM_X11)return false;
+ Display *d=info.info.x11.display;Window win=info.info.x11.window;
+ XWindowAttributes attr;if(!XGetWindowAttributes(d,win,&attr))return false;
+ Window root=attr.root;
+ Atom move=XInternAtom(d,"_NET_WM_MOVERESIZE",True);
+ Atom supported=XInternAtom(d,"_NET_SUPPORTED",True);
+ if(move==None||supported==None)return false;
+ Atom type=None;int format=0;unsigned long count=0,left=0;unsigned char *data=NULL;
+ bool found=false;
+ if(XGetWindowProperty(d,root,supported,0,4096,False,XA_ATOM,&type,&format,&count,&left,&data)==Success&&type==XA_ATOM&&format==32&&data){
+  const Atom *atoms=(const Atom *)data;
+  for(unsigned long i=0;i<count;i++)if(atoms[i]==move){found=true;break;}
+ }
+ if(data)XFree(data);
+ if(!found)return false;
+ Window rr,child;int gx,gy,wx,wy;unsigned mask;
+ if(!XQueryPointer(d,root,&rr,&child,&gx,&gy,&wx,&wy,&mask)||!(mask&Button1Mask))return false;
+ XEvent ev={0};ev.xclient.type=ClientMessage;ev.xclient.display=d;
+ ev.xclient.window=win;ev.xclient.message_type=move;ev.xclient.format=32;
+ ev.xclient.data.l[0]=gx;ev.xclient.data.l[1]=gy;
+ ev.xclient.data.l[2]=8; /* _NET_WM_MOVERESIZE_MOVE */
+ ev.xclient.data.l[3]=1; /* left mouse button */
+ ev.xclient.data.l[4]=1; /* normal application */
+ SDL_CaptureMouse(SDL_FALSE);
+ XUngrabPointer(d,CurrentTime);
+ Status sent=XSendEvent(d,root,False,SubstructureRedirectMask|SubstructureNotifyMask,&ev);
+ XFlush(d);
+ if(sent){fprintf(stderr,"[0981f] X11 WM move requested\n");return true;}
+#else
+ (void)window;
+#endif
+ return false;
+}
 /* Same aspect-preserving canvas as SDL_RenderSetLogicalSize. */
 static SDL_Point logical_point(int w,int h,int cw,int ch,SDL_Point pt){
  if(w<1||h<1||cw<1||ch<1)return (SDL_Point){-1,-1};
@@ -128,7 +177,11 @@ static int cursor_index(SDL_HitTestResult hit){
 static void resize_grab(PsoNativeWindow *n,int gx,int gy){
  SDL_Rect r=n->grab_rect;int dx=gx-n->grab_mouse.x,dy=gy-n->grab_mouse.y;
  SDL_HitTestResult hit=n->grab;
- if(hit==SDL_HITTEST_DRAGGABLE){SDL_SetWindowPosition(n->window,r.x+dx,r.y+dy);return;}
+ if(hit==SDL_HITTEST_DRAGGABLE){
+  int x,y;SDL_GetWindowPosition(n->window,&x,&y);
+  if(x!=r.x+dx||y!=r.y+dy)SDL_SetWindowPosition(n->window,r.x+dx,r.y+dy);
+  return;
+ }
  bool l=hit==SDL_HITTEST_RESIZE_LEFT||hit==SDL_HITTEST_RESIZE_TOPLEFT||hit==SDL_HITTEST_RESIZE_BOTTOMLEFT;
  bool rr=hit==SDL_HITTEST_RESIZE_RIGHT||hit==SDL_HITTEST_RESIZE_TOPRIGHT||hit==SDL_HITTEST_RESIZE_BOTTOMRIGHT;
  bool t=hit==SDL_HITTEST_RESIZE_TOP||hit==SDL_HITTEST_RESIZE_TOPLEFT||hit==SDL_HITTEST_RESIZE_TOPRIGHT;
@@ -194,6 +247,7 @@ bool pso_native_window_event(PsoNativeWindow *n,const SDL_Event *e,bool *running
   if(hit!=SDL_HITTEST_NORMAL){
    if(hit==SDL_HITTEST_DRAGGABLE&&e->button.clicks>=2){if(SDL_GetWindowFlags(n->window)&SDL_WINDOW_MAXIMIZED)SDL_RestoreWindow(n->window);else SDL_MaximizeWindow(n->window);return true;}
    if(!(SDL_GetWindowFlags(n->window)&SDL_WINDOW_MAXIMIZED)){
+    if(hit==SDL_HITTEST_DRAGGABLE&&wm_move(n->window)){n->pressed=0;release_cursor(n);return true;}
     n->grab=hit;SDL_GetWindowPosition(n->window,&n->grab_rect.x,&n->grab_rect.y);SDL_GetWindowSize(n->window,&n->grab_rect.w,&n->grab_rect.h);
     SDL_GetGlobalMouseState(&n->grab_mouse.x,&n->grab_mouse.y);SDL_CaptureMouse(SDL_TRUE);pso_native_window_update(n);
    }

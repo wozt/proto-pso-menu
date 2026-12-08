@@ -42,7 +42,7 @@ static bool tv_settings_load_path(Launcher *s,const char *path){
  if(ok&&fgetc(fp)!=EOF)ok=false;
  if(ferror(fp))ok=false;
  fclose(fp);if(!ok||!tv_settings_valid(v))return false;
- s->keyboard_mode=keyboard_mode;s->theme=v[0];s->language=v[1];s->rate=v[2];s->opacity=v[3];s->opacity_ratio=ratio;s->cyber_on=v[4]||!s->alpha_available;s->grid=v[5];s->glyphs=v[6];s->crt=v[7];for(int i=0;i<3;i++)s->slots[i]=v[8+i];return true;
+ s->keyboard_mode=keyboard_mode;s->theme=v[0];s->language=v[1];s->rate=v[2];s->opacity=v[3];s->opacity_ratio=ratio;s->cyber_on=v[4]!=0;s->grid=v[5];s->glyphs=v[6];s->crt=v[7];for(int i=0;i<3;i++)s->slots[i]=v[8+i];return true;
 }
 static inline bool tv_settings_save(const Launcher *s){char path[4096];return tv_settings_path(path,sizeof path)&&tv_settings_save_path(s,path);}
 static inline bool tv_settings_load(Launcher *s){char path[4096];return tv_settings_path(path,sizeof path)&&tv_settings_load_path(s,path);}

@@ -281,7 +281,11 @@ bool pso_cyber_render_layers(PsoCyber *c,double seconds,unsigned layers){
     if(!cache_ensure(c,&w,&h))return false;
     SDL_BlendMode blend;SDL_GetRenderDrawBlendMode(c->renderer,&blend);
     SDL_SetRenderDrawBlendMode(c->renderer,SDL_BLENDMODE_BLEND);
-    if(layers&PSO_CYBER_LAYER_CLEAR){SDL_SetRenderDrawColor(c->renderer,c->palette.background.r,c->palette.background.g,c->palette.background.b,255);SDL_RenderClear(c->renderer);}
+    if(layers&PSO_CYBER_LAYER_CLEAR){
+        SDL_Color b=c->palette.background;
+        SDL_SetRenderDrawColor(c->renderer,(Uint8)((b.r*b.a+127)/255),(Uint8)((b.g*b.a+127)/255),(Uint8)((b.b*b.a+127)/255),b.a);
+        SDL_RenderClear(c->renderer);
+    }
     c->stats.last_draw_calls=0;c->stats.last_glyph_draws=0;
     if(layers&PSO_CYBER_LAYER_GRID){if(!draw_cached_grid(c,w,h,&c->stats.last_draw_calls))c->stats.last_draw_calls+=draw_grid(c);}
     if((layers&PSO_CYBER_LAYER_GLYPHS)&&c->settings.glyphs&&c->glyph_count){double cycle=fmod(seconds*1000.0/(c->settings.refresh_ms>=60?c->settings.refresh_ms:320),1048576.0);const int indices[]={0,1,2,0,2,3};size_t batched=0;float opacity=c->settings.glyph_intensity/100.f*c->glyph_alpha_gain;if(opacity>1.f)opacity=1.f;
