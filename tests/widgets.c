@@ -36,6 +36,13 @@ int main(void){
     pso_action(ui,PSO_OK);pso_begin(ui,6);pso_widget_enabled(ui,false);assert(!pso_button(ui,(SDL_Rect){8,8,160,32},"Disabled"));pso_widget_enabled(ui,true);assert(pso_button(ui,(SDL_Rect){8,44,160,32},"Enabled"));pso_end(ui);
     int dragged=0;pso_pointer_button(ui,248,24,true);pso_begin(ui,7);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==50);
     pso_pointer_button(ui,288,24,true);pso_begin(ui,8);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==100);pso_pointer_button(ui,288,24,false);
+    /* A thumb can be grabbed off-center without jumping, then dragged outside the track. */
+    dragged=50;
+    pso_pointer_button(ui,253,24,true);pso_begin(ui,8.1);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==50);
+    pso_pointer_button(ui,273,24,true);pso_begin(ui,8.2);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==75);
+    pso_pointer_button(ui,350,80,true);pso_begin(ui,8.3);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==100);
+    pso_pointer_button(ui,100,80,true);pso_begin(ui,8.4);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==0);
+    pso_pointer_button(ui,100,80,false);
     PsoScrollView scroll;pso_scroll_view_init(&scroll);SDL_Rect content,outer={0,0,100,100},restored;pso_wheel(ui,20,20,-3);SDL_RenderSetClipRect(renderer,&outer);pso_begin(ui,9);assert(pso_scroll_view_begin(ui,&scroll,(SDL_Rect){8,8,200,80},240,&content));assert(scroll.scroll.offset==144&&content.y==8-144);pso_button(ui,(SDL_Rect){content.x,content.y+144,160,32},"Clipped row");pso_scroll_view_end(ui,&scroll);assert(SDL_RenderIsClipEnabled(renderer));SDL_RenderGetClipRect(renderer,&restored);assert(SDL_memcmp(&outer,&restored,sizeof outer)==0);pso_end(ui);
     pso_pointer(ui,20,0,true);pso_begin(ui,10);assert(pso_scroll_view_begin(ui,&scroll,(SDL_Rect){8,8,200,80},240,&content));assert(!pso_button(ui,(SDL_Rect){content.x,content.y+120,160,32},"Outside clip"));pso_scroll_view_end(ui,&scroll);pso_end(ui);
     /* The host clip must include the scrollbar before dragging it. */

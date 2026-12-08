@@ -419,12 +419,37 @@ bool pso_slider(Pso *p,SDL_Rect r,const char *s,int *v,int lo,int hi){
  long long next=*v;int delta=wheel(p,r);if(delta){pso_focus_widget(p,id);next+=delta;}
  if(focus&&p->open<0){if(pso_has(p,PSO_LEFT))--next;if(pso_has(p,PSO_RIGHT))++next;}
  int bx=r.x+r.w/2,bw=r.w/2-120;
- bool track=bw>0&&p->pointer_x>=bx+p->dx&&p->pointer_x<=bx+p->dx+bw;
- if(click&&track)p->pointer_capture=id;
- if(p->pointer_down&&p->pointer_capture==id&&track)next=lo+(long long)(p->pointer_x-bx-p->dx)*(hi-lo)/bw;
- else if(click&&track)next=lo+(long long)(p->pointer_x-bx-p->dx)*(hi-lo)/bw;
  if(click)p->actions&=~(1u<<PSO_OK);
- *v=next<lo?lo:next>hi?hi:(int)next;char b[32];snprintf(b,sizeof b,"%d",*v);pso_text(p,r.x+r.w-96,r.y+6,b);pso_bar(p,(SDL_Rect){bx,r.y+16,bw,28},(float)(((double)*v-lo)/((double)hi-lo)),(SDL_Color){108,224,91,255});return old!=*v;
+ if(bw<12||r.h<8){*v=next<lo?lo:next>hi?hi:(int)next;return old!=*v;}
+ const int tw=14,th=r.h<36?r.h:36,ty=r.y+(r.h-th)/2;
+ const int bh=r.h<28?r.h:28,by=r.y+(r.h-bh)/2;
+ const long long span=(long long)hi-lo;
+ int current=*v<lo?lo:*v>hi?hi:*v;
+ int center=bx+(int)(((long long)current-lo)*bw/span);
+ int px=p->pointer_x-p->dx;
+ bool thumb=hit(p,(SDL_Rect){center-tw/2,ty,tw,th},p->pointer_x,p->pointer_y);
+ bool track=px>=bx&&px<=bx+bw;
+ if(click&&(thumb||track)){
+  p->pointer_capture=id;
+  p->slider_grab_offset=thumb?px-center:0;
+  if(!thumb)next=lo+(long long)(px-bx)*span/bw;
+ }
+ /* Preserve the grab offset; keep dragging beyond the track and clamp. */
+ if(p->enabled&&p->open<0&&p->pointer_down&&p->pointer_capture==id&&p->pointer_x>=0&&p->pointer_y>=0){
+  int x=px-bx-p->slider_grab_offset;
+  if(x<0)x=0;
+  if(x>bw)x=bw;
+  if(!click||!thumb)next=lo+((long long)x*span+bw/2)/bw;
+ }
+ *v=next<lo?lo:next>hi?hi:(int)next;
+ char b[32];snprintf(b,sizeof b,"%d",*v);pso_text(p,r.x+r.w-96,r.y+6,b);
+ pso_bar(p,(SDL_Rect){bx,by,bw,bh},(float)(((double)*v-lo)/((double)hi-lo)),(SDL_Color){108,224,91,255});
+ center=bx+(int)((((long long)*v-lo)*bw+span/2)/span);
+ SDL_Rect handle={center-tw/2,ty,tw,th};
+ bool grabbed=p->enabled&&p->pointer_down&&p->pointer_capture==id;
+ SDL_Color color=(grabbed||focus||thumb)&&p->enabled?p->theme.selected:p->theme.edge;
+ pso_fill(p,handle,color);
+ return old!=*v;
 }
 void pso_range_slider_init(PsoRangeSlider *slider){if(slider)slider->active_handle=0;}
 bool pso_range_slider(Pso *p,SDL_Rect r,const char *s,PsoRangeSlider *slider,int *low,int *high,int lo,int hi){
