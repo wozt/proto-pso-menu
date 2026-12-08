@@ -63,7 +63,7 @@ static GLuint stage(const char *src, GLenum type){
  GLint ok=0;glGetShaderiv(sh,GL_COMPILE_STATUS,&ok);if(!ok){char log[2048]={0};glGetShaderInfoLog(sh,sizeof log,NULL,log);fprintf(stderr,"GLSL compile: %s\n",log);glDeleteShader(sh);return 0;}return sh;
 }
 static GLuint program(const char *src){GLuint v=stage(src,GL_VERTEX_SHADER),f=stage(src,GL_FRAGMENT_SHADER),p=0;if(v&&f){p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){char log[2048]={0};glGetProgramInfoLog(p,sizeof log,NULL,log);fprintf(stderr,"GLSL link: %s\n",log);glDeleteProgram(p);p=0;}}if(v)glDeleteShader(v);if(f)glDeleteShader(f);return p;}
-static void view(PsoGles *g,int *x,int *y,int *w,int *h){int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);*w=dw;*h=(int)((double)dw*g->h/g->w);if(*h>dh){*h=dh;*w=(int)((double)dh*g->w/g->h);}*x=(dw-*w)/2;*y=(dh-*h)/2;}
+static void view(PsoGles *g,int *x,int *y,int *w,int *h){int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);*w=dw;*h=(int)((double)dw*g->h/g->w);if(*h>dh){*h=dh;*w=(int)((double)dh*g->w/g->h);}if(g->native_frame_width>0.f){double f=1.0+2.0*(g->native_frame_width+4.0/1080.0);*w=(int)(*w/f);*h=(int)(*h/f);}*x=(dw-*w)/2;*y=(dh-*h)/2;}
 void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->fx_fbo||g->fx_final||g->fx_blur||g->fx_history)retro_release(g);if(g->native_contour_program)glDeleteProgram(g->native_contour_program);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->overlay)glDeleteProgram(g->overlay);if(g->cyber)glDeleteProgram(g->cyber);if(g->glyph)glDeleteProgram(g->glyph);if(g->overlay_fbo)glDeleteFramebuffers(1,&g->overlay_fbo);if(g->overlay_tex)glDeleteTextures(1,&g->overlay_tex);if(g->cyber_fbo)glDeleteFramebuffers(1,&g->cyber_fbo);if(g->cyber_tex)glDeleteTextures(1,&g->cyber_tex);if(g->glyph_tex)glDeleteTextures(1,&g->glyph_tex);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);if(g->flip_vbo)glDeleteBuffers(1,&g->flip_vbo);if(g->cyber_vbo)glDeleteBuffers(1,&g->cyber_vbo);if(g->glyph_vbo)glDeleteBuffers(1,&g->glyph_vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
 PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
  PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->contour_smoothing=2.f;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
@@ -114,7 +114,9 @@ static bool native_contour_final(PsoGles *g,int x,int y,int w,int h,const PsoGle
  }
  GLuint p=g->native_contour_program;
  PsoGlesTuning q={.warp_x=.0276f,.warp_y=.0414f,.corner=.0001f};if(tuning)q=normalized(*tuning);
- glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(x,y,w,h);
+ /* Draw over the reserved outer area as well as the content viewport. */
+ int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);
+ glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,dw,dh);
  glDisable(GL_DEPTH_TEST);glDisable(GL_SCISSOR_TEST);glUseProgram(p);
  f2(p,"Size",(float)w,(float)h);f2(p,"Origin",(float)x,(float)y);f2(p,"WarpAmount",q.warp_x,q.warp_y);f1(p,"Corner",q.corner);
  f1(p,"FrameWidth",g->native_frame_width*h);f1(p,"SmoothWidth",g->contour_smoothing);

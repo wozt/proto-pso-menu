@@ -11,6 +11,7 @@ static SDL_Point logical_point(int w,int h,int cw,int ch,SDL_Point pt){
 static SDL_Point contour_point(const PsoNativeWindow *n,int w,int h,SDL_Point pt){
  if(w<1||h<1||n->canvas_w<1||n->canvas_h<1)return (SDL_Point){-1,-1};
  double scale=fmin((double)w/n->canvas_w,(double)h/n->canvas_h);
+ if(n->gpu_contour)scale/=1.0+2.0*(n->frame_width+4.0)/n->canvas_h;
  double u=(pt.x-(w-n->canvas_w*scale)/2)/(n->canvas_w*scale);
  double v=(pt.y-(h-n->canvas_h*scale)/2)/(n->canvas_h*scale);
  if(n->crt)pso_contour_warp(&u,&v,n->warp_x,n->warp_y);
@@ -46,6 +47,7 @@ void pso_native_window_contour(PsoNativeWindow *n,bool crt,float wx,float wy,flo
 SDL_HitTestResult pso_native_window_hit_contour(const PsoNativeWindow *n,int w,int h,bool max,SDL_Point pt){
  if(!n||w<1||h<1||n->canvas_w<1||n->canvas_h<1||pt.x<0||pt.y<0||pt.x>=w||pt.y>=h)return SDL_HITTEST_NORMAL;
  double scale=fmin((double)w/n->canvas_w,(double)h/n->canvas_h);
+ if(n->gpu_contour)scale/=1.0+2.0*(n->frame_width+4.0)/n->canvas_h;
  double vw=n->canvas_w*scale,vh=n->canvas_h*scale;
  double u=(pt.x-(w-vw)/2)/vw,v=(pt.y-(h-vh)/2)/vh;
  double wx=n->crt?n->warp_x:0,wy=n->crt?n->warp_y:0,c=n->crt?n->corner:0;
@@ -54,8 +56,10 @@ SDL_HitTestResult pso_native_window_hit_contour(const PsoNativeWindow *n,int w,i
  int button=button_at(n->canvas_w,n->title_height,n->button_width,q);
  if(!max){
   double band=fmax((double)n->resize_border,n->frame_width*scale);
-  /* Visible ring plus a small outer tolerance. No invisible letterbox band. */
-  if(distance>=-fmax(4.0,band*.30)&&distance<=band){
+  /* The GPU ring is outside the content; flat SDL keeps its inward ring. */
+  double outer=n->gpu_contour?band+2.0:fmax(4.0,band*.30);
+  double inner=n->gpu_contour?1.0:band;
+  if(distance>=-outer&&distance<=inner){
    double a=u,z=v;pso_contour_warp(&a,&z,wx,wy);
    double ex=fmin(a,1-a)*vw,ey=fmin(z,1-z)*vh;
    bool left=a<.5,top=z<.5;
@@ -76,7 +80,7 @@ static SDL_HitTestResult SDLCALL native_hit(SDL_Window *w,const SDL_Point *pt,vo
  return pso_native_window_hit_contour(n,width,height,(SDL_GetWindowFlags(w)&SDL_WINDOW_MAXIMIZED)!=0,*pt);
 }
 void pso_native_window_init(PsoNativeWindow *n,SDL_Window *w,int cw,int ch){
- if(n)*n=(PsoNativeWindow){.window=w,.canvas_w=cw,.canvas_h=ch,.title_height=44,.button_width=72,.resize_border=10,.frame_width=20};
+ if(n)*n=(PsoNativeWindow){.window=w,.canvas_w=cw,.canvas_h=ch,.title_height=44,.button_width=72,.resize_border=10,.frame_width=16};
 }
 static void release_grab(PsoNativeWindow *n){
  if(n->grab!=SDL_HITTEST_NORMAL)SDL_CaptureMouse(SDL_FALSE);
