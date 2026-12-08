@@ -219,7 +219,7 @@ void pso_native_window_draw(Pso *p,const PsoNativeWindow *n,const char *title){
  /* Silver frame palette, from the SDK's PSO_FRAME_SILVER material. */
  if(!n->gpu_contour){
   for(int i=0;i<n->frame_width;i++){
-   Uint8 a=i<2?255:i==n->frame_width-1?210:145;
+   Uint8 a=i<2?191:i==n->frame_width-1?158:109;
    SDL_SetRenderDrawColor(r,i<2?196:115,i<2?207:136,i<2?208:140,a);
    SDL_RenderDrawRect(r,&(SDL_Rect){i,i,w-2*i,h-2*i});
   }

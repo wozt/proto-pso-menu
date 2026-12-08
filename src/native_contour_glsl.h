@@ -16,7 +16,7 @@ static const char *pso_native_contour_glsl =
 " vec2 gy=s.y*vec2(2.0*x*y*wy*Size.y/Size.x,1.0+x*x*wy);\n"
 " float dx=e.x/max(length(gx),0.000001),dy=e.y/max(length(gy),0.000001);\n"
 " float d=min(dx,dy);\n"
-" if(Corner>0.0){float c=(e.x*e.y-Corner)/max(length(e.y*gx+e.x*gy),0.000001);d=min(d,c);}\n"
+" if(Corner>0.0){float delta=e.x-e.y;float q=sqrt(delta*delta+4.0*Corner);vec2 grad=(1.0-delta/q)*gx+(1.0+delta/q)*gy;float c=(e.x+e.y-q)/max(length(grad),0.000001);d=min(d,c);}\n"
 " return d*Size.y;}\n"
 "void main(){\n"
 " vec2 uv=(gl_FragCoord.xy-Origin)/Size;uv.y=1.0-uv.y;\n"
@@ -29,7 +29,7 @@ static const char *pso_native_contour_glsl =
 " float band=outer*innerCut;\n"
 " float rim=1.0-smoothstep(0.5,2.0,abs(d+width));\n"
 " float inner=1.0-smoothstep(0.5,2.0,abs(d));\n"
-" float a=band*max(0.80,max(rim,0.92*inner));\n"
+" float a=0.75*band*max(0.80,max(rim,0.92*inner));\n"
 " vec3 silver=mix(vec3(0.50,0.62,0.65),vec3(0.86,0.93,0.95),max(rim,inner));\n"
 " gl_FragColor=vec4(silver*a,a);}\n"
 "#endif\n";
