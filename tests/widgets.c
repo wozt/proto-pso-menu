@@ -1,5 +1,6 @@
 /* 0935: bounded text and explicit pointer focus */
 #include "psomenu.h"
+#include "pso_input.h"
 #include <assert.h>
 
 /* A popup is drawn by pso_end(), after this helper has returned. */
@@ -43,6 +44,25 @@ int main(void){
     pso_pointer_button(ui,350,80,true);pso_begin(ui,8.3);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==100);
     pso_pointer_button(ui,100,80,true);pso_begin(ui,8.4);pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==0);
     pso_pointer_button(ui,100,80,false);
+    /* The launcher uses PsoInput: verify press, hold, move and release. */
+    PsoInput drag_input;pso_input_init(&drag_input,NULL);
+    SDL_Event drag_event={0};dragged=50;
+    drag_event.type=SDL_MOUSEBUTTONDOWN;drag_event.button.button=SDL_BUTTON_LEFT;
+    assert(pso_input_event(&drag_input,&drag_event,248,24));
+    pso_input_apply(&drag_input,ui,100);pso_begin(ui,8.5);
+    pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==50);
+    drag_event.type=SDL_MOUSEMOTION;drag_event.motion.state=SDL_BUTTON_LMASK;
+    assert(pso_input_event(&drag_input,&drag_event,268,24));
+    pso_input_apply(&drag_input,ui,110);pso_begin(ui,8.6);
+    pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==75);
+    drag_event.type=SDL_MOUSEBUTTONUP;drag_event.button.button=SDL_BUTTON_LEFT;
+    assert(pso_input_event(&drag_input,&drag_event,268,24));
+    pso_input_apply(&drag_input,ui,120);pso_begin(ui,8.7);
+    pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);
+    drag_event.type=SDL_MOUSEMOTION;drag_event.motion.state=0;
+    assert(pso_input_event(&drag_input,&drag_event,288,24));
+    pso_input_apply(&drag_input,ui,130);pso_begin(ui,8.8);
+    pso_slider(ui,(SDL_Rect){8,8,400,32},"Drag",&dragged,0,100);pso_end(ui);assert(dragged==75);
     PsoScrollView scroll;pso_scroll_view_init(&scroll);SDL_Rect content,outer={0,0,100,100},restored;pso_wheel(ui,20,20,-3);SDL_RenderSetClipRect(renderer,&outer);pso_begin(ui,9);assert(pso_scroll_view_begin(ui,&scroll,(SDL_Rect){8,8,200,80},240,&content));assert(scroll.scroll.offset==144&&content.y==8-144);pso_button(ui,(SDL_Rect){content.x,content.y+144,160,32},"Clipped row");pso_scroll_view_end(ui,&scroll);assert(SDL_RenderIsClipEnabled(renderer));SDL_RenderGetClipRect(renderer,&restored);assert(SDL_memcmp(&outer,&restored,sizeof outer)==0);pso_end(ui);
     pso_pointer(ui,20,0,true);pso_begin(ui,10);assert(pso_scroll_view_begin(ui,&scroll,(SDL_Rect){8,8,200,80},240,&content));assert(!pso_button(ui,(SDL_Rect){content.x,content.y+120,160,32},"Outside clip"));pso_scroll_view_end(ui,&scroll);pso_end(ui);
     /* The host clip must include the scrollbar before dragging it. */

@@ -27,7 +27,7 @@ typedef struct {
     PsoInputBindings bindings;
     Uint32 held, keyboard_held, controller_button_held, controller_axis_held, next_repeat[6];
     int pointer_x, pointer_y, wheel;
-    bool pointer_valid, pointer_click;
+    bool pointer_valid, pointer_click, pointer_down;
 } PsoInput;
 
 void pso_input_defaults(PsoInputBindings *out);

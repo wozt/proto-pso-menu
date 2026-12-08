@@ -88,8 +88,20 @@ PsoInputEvent pso_input_handle_event(PsoInput *input, const SDL_Event *e, int x,
     else if(e->type==SDL_CONTROLLERDEVICEADDED)return PSO_INPUT_CONTROLLER_ADDED;
     else if(e->type==SDL_CONTROLLERDEVICEREMOVED){input->controller_button_held=0;input->controller_axis_held=0;input->held=input->keyboard_held;return PSO_INPUT_CONTROLLER_REMOVED;}
     else if(e->type==SDL_MOUSEMOTION||e->type==SDL_FINGERMOTION) { input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true; }
-    else if(e->type==SDL_MOUSEBUTTONDOWN&&e->button.button!=SDL_BUTTON_LEFT)return PSO_INPUT_IGNORED;
-    else if(e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_FINGERDOWN) { input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true;input->pointer_click=true; }
+    else if((e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_MOUSEBUTTONUP)&&e->button.button!=SDL_BUTTON_LEFT)return PSO_INPUT_IGNORED;
+    else if(e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_FINGERDOWN) {
+        input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true;
+        input->pointer_click=true;input->pointer_down=true;
+    }
+    else if(e->type==SDL_MOUSEBUTTONUP||e->type==SDL_FINGERUP) {
+        input->pointer_x=x;input->pointer_y=y;input->pointer_valid=true;
+        input->pointer_down=false;return PSO_INPUT_HANDLED;
+    }
+    else if(e->type==SDL_WINDOWEVENT&&e->window.event==SDL_WINDOWEVENT_FOCUS_LOST) {
+        input->pointer_down=false;input->pointer_click=false;
+        input->pointer_x=input->pointer_y=-1;input->pointer_valid=true;
+        return PSO_INPUT_HANDLED;
+    }
     else if(e->type==SDL_MOUSEWHEEL) { int d=e->wheel.y; input->wheel += e->wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-d:d; }
     else return PSO_INPUT_IGNORED;
     return action>=0||e->type==SDL_MOUSEMOTION||e->type==SDL_MOUSEBUTTONDOWN||e->type==SDL_MOUSEWHEEL||e->type==SDL_FINGERMOTION||e->type==SDL_FINGERDOWN?PSO_INPUT_HANDLED:PSO_INPUT_IGNORED;
@@ -101,7 +113,11 @@ bool pso_input_event(PsoInput *input,const SDL_Event *event,int x,int y)
 void pso_input_apply(PsoInput *input, Pso *ui, Uint32 now) {
     if(!input||!ui)return;
     for(int a=0;a<6;++a) if(input->held&(1u<<a)) { if(!input->next_repeat[a] || (Sint32)(now-input->next_repeat[a])>=0) { PsoInputSource source=(input->controller_button_held|input->controller_axis_held)&(1u<<a)?PSO_SOURCE_CONTROLLER:PSO_SOURCE_KEYBOARD;pso_action_from(ui,(PsoAction)a,source); input->next_repeat[a]=now+(input->next_repeat[a]?input->bindings.repeat_interval_ms:input->bindings.repeat_delay_ms); } }
-    if(input->pointer_valid) pso_pointer(ui,input->pointer_x,input->pointer_y,input->pointer_click);
+    if(input->pointer_valid) {
+        pso_pointer_button(ui,input->pointer_x,input->pointer_y,input->pointer_down);
+        /* Preserve a press and release delivered within the same frame. */
+        if(input->pointer_click)pso_pointer(ui,input->pointer_x,input->pointer_y,true);
+    }
     if(input->wheel) pso_wheel(ui,input->pointer_x,input->pointer_y,input->wheel);
     input->pointer_click=false; input->wheel=0;
 }

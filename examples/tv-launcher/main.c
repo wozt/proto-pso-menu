@@ -234,7 +234,13 @@ int main(int argc,char **argv){
   pso_gles_native_frame(gl,native.active&&native.gpu_contour?(float)native.frame_width/native.canvas_h:0.f);
   pso_native_window_update(&native);pso_window_memory_poll(&window_memory);
   while(SDL_PollEvent(&e)){
-   if(pso_native_window_event(&native,&e,&running)){pso_pointer(p,-1,-1,false);continue;}
+   if(pso_native_window_event(&native,&e,&running)){
+    if(e.type==SDL_MOUSEBUTTONUP&&e.button.button==SDL_BUTTON_LEFT){
+     input.pointer_down=false;input.pointer_click=false;input.pointer_valid=true;
+    }
+    input.pointer_x=input.pointer_y=-1;
+    pso_pointer(p,-1,-1,false);continue;
+   }
    if(e.type==SDL_QUIT){running=false;continue;}
    if(e.type==SDL_CONTROLLERDEVICEADDED&&!controller&&SDL_IsGameController(e.cdevice.which))controller=SDL_GameControllerOpen(e.cdevice.which);
    if(e.type==SDL_CONTROLLERDEVICEREMOVED&&controller&&SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller))==e.cdevice.which){SDL_GameControllerClose(controller);controller=NULL;}
