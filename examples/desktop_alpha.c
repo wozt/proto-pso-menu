@@ -11,11 +11,13 @@ int main(int argc,char **argv){
  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,0);
  SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE,8);SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
  w=SDL_CreateWindow("PSO Desktop Alpha - Esc to quit",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,640,360,SDL_WINDOW_OPENGL);
- if(!w)goto done;g=pso_gles_create(w,shader,640,360);if(!g||!pso_desktop_alpha_check(w))goto done;
+ if(!w)goto done;
+ g=pso_gles_create(w,shader,640,360);if(!g||!pso_desktop_alpha_check(w))goto done;
  s=SDL_CreateRGBSurfaceWithFormat(0,640,360,32,SDL_PIXELFORMAT_RGBA32);if(!s)goto done;
  SDL_FillRect(s,NULL,SDL_MapRGBA(s->format,0,0,0,0));SDL_Rect panel={80,70,480,220},line={100,100,440,4};
  SDL_FillRect(s,&panel,SDL_MapRGBA(s->format,10,60,75,150));SDL_FillRect(s,&line,SDL_MapRGBA(s->format,80,170,170,200));
  bool run=true;while(run){SDL_Event e;while(SDL_PollEvent(&e))if(e.type==SDL_QUIT||(e.type==SDL_KEYDOWN&&e.key.keysym.sym==SDLK_ESCAPE))run=false;
- if(!pso_gles_present_alpha_fx(g,s,true,4,0,NULL))goto done;SDL_Delay(16);}rc=0;
+ if(!pso_gles_present_alpha_fx(g,s,true,4,0,NULL))goto done;
+ SDL_Delay(16);}rc=0;
  done:SDL_FreeSurface(s);pso_gles_destroy(g);if(w)SDL_DestroyWindow(w);pso_desktop_alpha_reset();SDL_Quit();return rc;
 }
