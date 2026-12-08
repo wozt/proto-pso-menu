@@ -739,6 +739,11 @@ int main(int argc, char **argv)
     while (s.run) {
         Uint64 frame_begin=SDL_GetPerformanceCounter();
         bool want_native=desktop_candidate&&(s.custom_window||(s.desktop_alpha&&s.desktop_alpha_available));
+        PsoGlesTuning native_tuning=demo_menu_tuning(&s);
+        bool native_crt=gl&&s.crt&&s.visible;
+        bool native_gpu=gl!=NULL;
+        pso_native_window_contour(&native,native_crt,s.tuned?native_tuning.warp_x:.0276f,s.tuned?native_tuning.warp_y:.0414f,s.tuned?native_tuning.corner:.0001f,native_gpu);
+        pso_gles_native_frame(gl,want_native&&native_crt&&native_gpu?(float)native.frame_width/native.canvas_h:0.f);
         if(want_native!=native.active){if(pso_native_window_set(&native,want_native))ui_cache_dirty=true;else if(s.custom_window){s.custom_window=false;s.fps_dirty=true;}}
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -817,6 +822,7 @@ int main(int argc, char **argv)
          * retain their usual repeat semantics. */
         if(gl&&s.visible&&input.held)ui_cache_dirty=true;
         if(s.visible)pso_input_apply(&input,p,SDL_GetTicks());
+        pso_native_window_update(&native);
         SDL_ShowCursor(s.pso_cursor&&!pso_native_window_hover(&native)?SDL_DISABLE:SDL_ENABLE);
         double seconds=capture?0.0:SDL_GetTicks()/1000.0;
         if(gl&&s.visible&&s.show_fps&&seconds-ui_cache_at>=.5)ui_cache_dirty=true;

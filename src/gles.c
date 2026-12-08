@@ -8,7 +8,7 @@ typedef struct {
  GLuint program; GLint texture,output_size,texture_size,input_size,mvp,scan,mask,frame_direction,frame_count,vertex,texcoord;
  GLint warp_x,warp_y,vignette,corner,gamma,sharpness,phosphor,compensation,flicker,time,virtual_lines,cross_strength,cross_frequency,cross_softness;
 } PsoGlesLocations;
-struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,overlay,tex,vbo,flip_vbo,tuned,overlay_fbo,overlay_tex,cyber,cyber_vbo,cyber_fbo,cyber_tex,glyph,glyph_vbo,glyph_tex; PsoGlesLocations shader_locations,copy_locations,overlay_locations,tuned_locations; GLint overlay_color,overlay_alpha,cyber_position,cyber_color,cyber_size,glyph_position,glyph_color,glyph_uv,glyph_size,glyph_atlas; int w,h,glyph_capacity,glyph_w,glyph_h; unsigned cyber_revision,glyph_revision; int cyber_vertices; bool cyber_active,rendered,desktop_alpha,alpha_measured,previous_alpha; PsoGlesAlphaStats alpha_stats;
+struct PsoGles { SDL_Window *window; SDL_GLContext ctx; GLuint shader,copy,overlay,tex,vbo,flip_vbo,tuned,overlay_fbo,overlay_tex,cyber,cyber_vbo,cyber_fbo,cyber_tex,glyph,glyph_vbo,glyph_tex; PsoGlesLocations shader_locations,copy_locations,overlay_locations,tuned_locations; GLint overlay_color,overlay_alpha,cyber_position,cyber_color,cyber_size,glyph_position,glyph_color,glyph_uv,glyph_size,glyph_atlas; int w,h,glyph_capacity,glyph_w,glyph_h; unsigned cyber_revision,glyph_revision; int cyber_vertices; bool cyber_active,rendered,desktop_alpha,alpha_measured,previous_alpha; PsoGlesAlphaStats alpha_stats; float native_frame_width,contour_smoothing; GLuint native_contour_program;
  PsoRetroFx fx; GLuint fx_fbo,fx_tex[5],fx_blur,fx_history,fx_final;
  int fx_w,fx_h,fx_div,fx_ping,fx_jitter_sign; bool fx_history_valid,fx_failed;
  uint32_t fx_last,fx_rng,fx_next_jitter,fx_jitter_until;
@@ -64,9 +64,9 @@ static GLuint stage(const char *src, GLenum type){
 }
 static GLuint program(const char *src){GLuint v=stage(src,GL_VERTEX_SHADER),f=stage(src,GL_FRAGMENT_SHADER),p=0;if(v&&f){p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){char log[2048]={0};glGetProgramInfoLog(p,sizeof log,NULL,log);fprintf(stderr,"GLSL link: %s\n",log);glDeleteProgram(p);p=0;}}if(v)glDeleteShader(v);if(f)glDeleteShader(f);return p;}
 static void view(PsoGles *g,int *x,int *y,int *w,int *h){int dw,dh;SDL_GL_GetDrawableSize(g->window,&dw,&dh);*w=dw;*h=(int)((double)dw*g->h/g->w);if(*h>dh){*h=dh;*w=(int)((double)dh*g->w/g->h);}*x=(dw-*w)/2;*y=(dh-*h)/2;}
-void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->fx_fbo||g->fx_final||g->fx_blur||g->fx_history)retro_release(g);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->overlay)glDeleteProgram(g->overlay);if(g->cyber)glDeleteProgram(g->cyber);if(g->glyph)glDeleteProgram(g->glyph);if(g->overlay_fbo)glDeleteFramebuffers(1,&g->overlay_fbo);if(g->overlay_tex)glDeleteTextures(1,&g->overlay_tex);if(g->cyber_fbo)glDeleteFramebuffers(1,&g->cyber_fbo);if(g->cyber_tex)glDeleteTextures(1,&g->cyber_tex);if(g->glyph_tex)glDeleteTextures(1,&g->glyph_tex);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);if(g->flip_vbo)glDeleteBuffers(1,&g->flip_vbo);if(g->cyber_vbo)glDeleteBuffers(1,&g->cyber_vbo);if(g->glyph_vbo)glDeleteBuffers(1,&g->glyph_vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
+void pso_gles_destroy(PsoGles *g){if(!g)return;if(g->ctx){SDL_GL_MakeCurrent(g->window,g->ctx);if(g->fx_fbo||g->fx_final||g->fx_blur||g->fx_history)retro_release(g);if(g->native_contour_program)glDeleteProgram(g->native_contour_program);if(g->shader)glDeleteProgram(g->shader);if(g->tuned)glDeleteProgram(g->tuned);if(g->copy)glDeleteProgram(g->copy);if(g->overlay)glDeleteProgram(g->overlay);if(g->cyber)glDeleteProgram(g->cyber);if(g->glyph)glDeleteProgram(g->glyph);if(g->overlay_fbo)glDeleteFramebuffers(1,&g->overlay_fbo);if(g->overlay_tex)glDeleteTextures(1,&g->overlay_tex);if(g->cyber_fbo)glDeleteFramebuffers(1,&g->cyber_fbo);if(g->cyber_tex)glDeleteTextures(1,&g->cyber_tex);if(g->glyph_tex)glDeleteTextures(1,&g->glyph_tex);if(g->tex)glDeleteTextures(1,&g->tex);if(g->vbo)glDeleteBuffers(1,&g->vbo);if(g->flip_vbo)glDeleteBuffers(1,&g->flip_vbo);if(g->cyber_vbo)glDeleteBuffers(1,&g->cyber_vbo);if(g->glyph_vbo)glDeleteBuffers(1,&g->glyph_vbo);SDL_GL_DeleteContext(g->ctx);}free(g);}
 PsoGles *pso_gles_create(SDL_Window *window,const char *path,int w,int h){
- PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
+ PsoGles *g=calloc(1,sizeof *g);if(!g)return NULL;g->window=window;g->w=w;g->h=h;g->contour_smoothing=2.f;g->ctx=SDL_GL_CreateContext(window);if(!g->ctx){fprintf(stderr,"GLES context: %s\n",SDL_GetError());goto fail;}
  char *src=read_source(path);if(!src){fprintf(stderr,"Cannot read shader: %s\n",path);goto fail;}g->shader=program(src);free(src);g->copy=program(copy_src);g->overlay=program(overlay_src);g->cyber=program(cyber_src);g->glyph=program(glyph_src);if(!g->shader||!g->copy||!g->overlay||!g->cyber||!g->glyph)goto fail;
  g->shader_locations=locations(g->shader);g->copy_locations=locations(g->copy);g->overlay_locations=locations(g->overlay);g->overlay_color=glGetUniformLocation(g->overlay,"Color");g->overlay_alpha=glGetUniformLocation(g->overlay,"Alpha");
  if(g->shader_locations.mvp<0||g->shader_locations.scan<0||g->shader_locations.mask<0){fprintf(stderr,"Dogway shader missing required uniforms\n");goto fail;}
@@ -93,6 +93,7 @@ static void loc_f2(GLint location,float x,float y){if(location>=0)glUniform2f(lo
 static void f1(GLuint p,const char *n,float v){glUniform1f(glGetUniformLocation(p,n),v);}
 static void f2(GLuint p,const char *n,float x,float y){glUniform2f(glGetUniformLocation(p,n),x,y);}
 #include "retro_fx.inc.c"
+#include "native_contour_glsl.h"
 static float bounded(float v,float lo,float hi,float fallback){
  return !isfinite(v)?fallback:v<lo?lo:v>hi?hi:v;
 }
@@ -104,6 +105,32 @@ static PsoGlesTuning normalized(PsoGlesTuning q){
  q.flicker=bounded(q.flicker,0,.03f,0);q.virtual_lines=bounded(q.virtual_lines,120,540,270);
  q.cross_strength=bounded(q.cross_strength,0,1,1);q.cross_frequency=bounded(q.cross_frequency,.25f,2,1);
  q.cross_softness=bounded(q.cross_softness,0,1,0);return q;
+}
+static bool native_contour_final(PsoGles *g,int x,int y,int w,int h,const PsoGlesTuning *tuning){
+ if(!g->native_contour_program){
+  g->native_contour_program=program(pso_native_contour_glsl);
+  if(!g->native_contour_program){fprintf(stderr,"[0981c] Native contour shader failed\n");return false;}
+  fprintf(stderr,"[0981c] Native CRT contour shader ready (final pass)\n");
+ }
+ GLuint p=g->native_contour_program;
+ PsoGlesTuning q={.warp_x=.0276f,.warp_y=.0414f,.corner=.0001f};if(tuning)q=normalized(*tuning);
+ glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(x,y,w,h);
+ glDisable(GL_DEPTH_TEST);glDisable(GL_SCISSOR_TEST);glUseProgram(p);
+ f2(p,"Size",(float)w,(float)h);f2(p,"Origin",(float)x,(float)y);f2(p,"WarpAmount",q.warp_x,q.warp_y);f1(p,"Corner",q.corner);
+ f1(p,"FrameWidth",g->native_frame_width*h);f1(p,"SmoothWidth",g->contour_smoothing);
+ GLint vertex=glGetAttribLocation(p,"VertexCoord");
+ if(vertex<0)return false;
+ glBindBuffer(GL_ARRAY_BUFFER,g->vbo);glEnableVertexAttribArray(vertex);
+ glVertexAttribPointer(vertex,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);
+ glEnable(GL_BLEND);glBlendEquation(GL_FUNC_ADD);
+ if(g->desktop_alpha){
+  /* Destination RGB and alpha are both multiplied by geometric coverage. */
+  f1(p,"MaskPass",1.f);glBlendFunc(GL_ZERO,GL_SRC_ALPHA);glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+ }
+ /* Premultiplied Silver rim over the completed scene. */
+ f1(p,"MaskPass",0.f);glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);glDrawArrays(GL_TRIANGLE_STRIP,0,4);
+ glDisableVertexAttribArray(vertex);glDisable(GL_BLEND);
+ return glGetError()==GL_NO_ERROR;
 }
 static void measure_desktop_alpha(PsoGles *g,int x,int y,int w,int h){
  if(w<=0||h<=0||w>16384||h>16384)return;
@@ -132,6 +159,8 @@ static bool present_texture(PsoGles *g,GLuint texture,GLuint p,const PsoGlesLoca
  glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,texture);
  glUseProgram(p);if(l->texture>=0)glUniform1i(l->texture,0);
  loc_f1(glGetUniformLocation(p,"DesktopAlpha"),g->desktop_alpha?1.f:0.f);
+ loc_f1(glGetUniformLocation(p,"NativeFrameWidth"),0.f); /* 0981c: frame is composed after Retro FX */
+ loc_f1(glGetUniformLocation(p,"ContourSmoothing"),g->contour_smoothing);
  loc_f2(l->output_size,w,h);loc_f2(l->texture_size,g->w,g->h);loc_f2(l->input_size,g->w,g->h);loc_f1(l->scan,scan);loc_f1(l->mask,mask);
  /* The original/copy path passes NULL and executes no additional GL calls. */
  if(tuning){
@@ -144,6 +173,7 @@ static bool present_texture(PsoGles *g,GLuint texture,GLuint p,const PsoGlesLoca
  }
  static const GLfloat identity[]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};if(l->mvp>=0)glUniformMatrix4fv(l->mvp,1,GL_FALSE,identity);if(l->frame_direction>=0)glUniform1i(l->frame_direction,1);if(l->frame_count>=0)glUniform1i(l->frame_count,SDL_GetTicks()/16);
  glBindBuffer(GL_ARRAY_BUFFER,flip_y?g->flip_vbo:g->vbo);GLint a=l->vertex,b=l->texcoord;if(a<0||b<0)return false;glEnableVertexAttribArray(a);glEnableVertexAttribArray(b);glVertexAttribPointer(a,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),0);glVertexAttribPointer(b,2,GL_FLOAT,GL_FALSE,4*sizeof(GLfloat),(void*)(2*sizeof(GLfloat)));glDrawArrays(GL_TRIANGLE_STRIP,0,4);glDisableVertexAttribArray(a);glDisableVertexAttribArray(b);GLenum err=glGetError();if(err!=GL_NO_ERROR){fprintf(stderr,"[CRT] draw GL error 0x%x\n",(unsigned)err);return false;}if(tuning){if(!retro_process(g,x,y,w,h))return false;}else{g->fx_history_valid=false;g->fx_next_jitter=0;}g->rendered=true;
+ if(g->native_frame_width>0.f&&p!=g->copy&&!native_contour_final(g,x,y,w,h,tuning))return false;
  if(g->desktop_alpha!=g->previous_alpha){g->alpha_measured=false;g->previous_alpha=g->desktop_alpha;g->fx_history_valid=false;}
  if(g->desktop_alpha&&!g->alpha_measured)measure_desktop_alpha(g,x,y,w,h);
  SDL_GL_SwapWindow(g->window);return true;
@@ -157,6 +187,8 @@ static bool present_program(PsoGles *g,SDL_Surface *s,GLuint p,const PsoGlesLoca
  if(SDL_MUSTLOCK(s))SDL_UnlockSurface(s);
  return glGetError()==GL_NO_ERROR&&present_texture(g,g->tex,p,l,scan,mask,tuning,false);
 }
+void pso_gles_native_frame(PsoGles *g,float width){if(g)g->native_frame_width=isfinite(width)?fmaxf(0.f,fminf(.05f,width)):0.f;}
+void pso_gles_contour_smoothing(PsoGles *g,float pixels){if(g)g->contour_smoothing=isfinite(pixels)?fmaxf(0.f,fminf(5.f,pixels)):2.f;}
 bool pso_gles_present_alpha(PsoGles *g,SDL_Surface *s){if(!g)return false;g->desktop_alpha=true;bool ok=present_program(g,s,g->copy,&g->copy_locations,0,0,NULL);g->desktop_alpha=false;return ok;}
 bool pso_gles_present_alpha_fx(PsoGles *g,SDL_Surface *s,bool enabled,float scan,float mask,const PsoGlesTuning *tuning){
  if(!g)return false;

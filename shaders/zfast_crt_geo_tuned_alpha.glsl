@@ -181,6 +181,43 @@ float dogway_beam(float phase)
 }
 
 uniform float DesktopAlpha;
+uniform float NativeFrameWidth, ContourSmoothing;
+// 0981b: signed contour in warped UV, normalized by the local pixel gradient.
+// This uses the same corner predicate as the original/tuned CRT mask.
+float contour_field(vec2 uv, float corner) {
+    vec2 p = Warp(uv);
+    vec2 e = min(p, 1.0-p);
+    float d = min(e.x,e.y);
+    return corner>0.0 ? min(d,(e.x*e.y-corner)/max(max(e.x,e.y),0.0001)) : d;
+}
+float contour_distance(vec2 uv,float corner) {
+    vec2 step_uv=0.5/max(OutputSize,vec2(1.0));
+    float d=contour_field(uv,corner);
+    // The expensive gradient is needed only near the visible silhouette.
+    if(abs(d)>0.08) return d*max(OutputSize.x,OutputSize.y);
+    float gx=contour_field(uv+vec2(step_uv.x,0.0),corner)-contour_field(uv-vec2(step_uv.x,0.0),corner);
+    float gy=contour_field(uv+vec2(0.0,step_uv.y),corner)-contour_field(uv-vec2(0.0,step_uv.y),corner);
+    return d/max(length(vec2(gx,gy)),0.00000001);
+}
+vec4 contour_finish(vec3 rgb,float alpha,vec2 uv,float corner) {
+    float dist=contour_distance(uv,corner);
+    float half_width=0.5*ContourSmoothing;
+    if(dist < -half_width) return vec4(0.0);
+    float coverage=half_width>0.0?smoothstep(-half_width,half_width,dist):step(0.0,dist);
+    rgb=clamp(rgb,0.0,alpha);
+    if(NativeFrameWidth>0.0) {
+        float width=max(2.0,NativeFrameWidth*OutputSize.y);
+        float band=1.0-smoothstep(width-1.0,width+0.5,dist);
+        float rim=1.0-smoothstep(1.0,2.5,dist);
+        float inner=1.0-smoothstep(0.0,1.5,abs(dist-width+1.0));
+        float a=band*max(0.80,max(1.0*rim,0.92*inner));
+        vec3 silver=mix(vec3(0.50,0.62,0.65),vec3(0.86,0.93,0.95),max(rim,inner));
+        rgb=silver*a+rgb*(1.0-a);
+        alpha=a+alpha*(1.0-a);
+    }
+    return vec4(min(rgb,vec3(alpha)),alpha)*coverage;
+}
+
 void main()
 {
     vec2 uv = vTexCoord*scale;
@@ -240,8 +277,8 @@ void main()
                                 COMPAT_TEXTURE(Source,sample_uv+vec2(0.0,d.y)).a)*0.25;
             out_alpha = mix(soft_alpha,out_alpha,Sharpness);
         }
-        out_alpha = clamp(out_alpha*rounded,0.0,1.0);
-        out_rgb = min(out_rgb,vec3(out_alpha));
+        FragColor = contour_finish(clamp(colour,0.0,1.0),clamp(out_alpha,0.0,1.0),uv,Corner);
+        return;
     }
     FragColor = vec4(out_rgb,out_alpha);
 }

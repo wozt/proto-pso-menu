@@ -16,6 +16,8 @@ bool pso_gles_load_tuned(PsoGles *g,const char *p){(void)g;(void)p;return false;
 bool pso_gles_present_tuned(PsoGles *g,SDL_Surface *s,float a,float b,const PsoGlesTuning *t){(void)g;(void)s;(void)a;(void)b;(void)t;return false;}
 void pso_gles_pointer_tuned(PsoGles *g,int x,int y,const PsoGlesTuning *t,int *lx,int *ly){(void)g;(void)x;(void)y;(void)t;if(lx)*lx=-1;if(ly)*ly=-1;}
 
+void pso_gles_native_frame(PsoGles *g,float width){(void)g;(void)width;}
+void pso_gles_contour_smoothing(PsoGles *g,float pixels){(void)g;(void)pixels;}
 bool pso_gles_present_alpha(PsoGles *g,SDL_Surface *s){(void)g;(void)s;return false;}
 
 bool pso_gles_present_alpha_fx(PsoGles *g,SDL_Surface *s,bool e,float a,float b,const PsoGlesTuning *t){(void)g;(void)s;(void)e;(void)a;(void)b;(void)t;return false;}

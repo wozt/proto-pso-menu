@@ -33,6 +33,10 @@ void pso_gles_destroy(PsoGles *g);
 bool pso_gles_present(PsoGles *g, SDL_Surface *surface, bool enabled, float scan, float mask);
 /* Present premultiplied RGBA UI to an alpha-capable desktop window. */
 bool pso_gles_present_alpha(PsoGles *g,SDL_Surface *surface);
+/* Native alpha frame width as fraction of viewport height; zero disables frame. */
+void pso_gles_native_frame(PsoGles *g,float relative_width);
+/* Full anti-aliasing transition in physical output pixels, default 2, range 0..5. */
+void pso_gles_contour_smoothing(PsoGles *g,float pixels);
 /* Requires the *_alpha.glsl CRT assets. Pass NULL tuning for original CRT.
  * RGBA input and desktop output use premultiplied RGB. */
 #define PSO_GLES_DESKTOP_ALPHA_FX 1

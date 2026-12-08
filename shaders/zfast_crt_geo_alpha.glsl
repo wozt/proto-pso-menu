@@ -168,9 +168,47 @@ vec2 Warp(vec2 pos)
 
 
 uniform float DesktopAlpha;
+uniform float NativeFrameWidth, ContourSmoothing;
+// 0981b: signed contour in warped UV, normalized by the local pixel gradient.
+// This uses the same corner predicate as the original/tuned CRT mask.
+float contour_field(vec2 uv, float corner) {
+    vec2 p = Warp(uv);
+    vec2 e = min(p, 1.0-p);
+    float d = min(e.x,e.y);
+    return corner>0.0 ? min(d,(e.x*e.y-corner)/max(max(e.x,e.y),0.0001)) : d;
+}
+float contour_distance(vec2 uv,float corner) {
+    vec2 step_uv=0.5/max(OutputSize,vec2(1.0));
+    float d=contour_field(uv,corner);
+    // The expensive gradient is needed only near the visible silhouette.
+    if(abs(d)>0.08) return d*max(OutputSize.x,OutputSize.y);
+    float gx=contour_field(uv+vec2(step_uv.x,0.0),corner)-contour_field(uv-vec2(step_uv.x,0.0),corner);
+    float gy=contour_field(uv+vec2(0.0,step_uv.y),corner)-contour_field(uv-vec2(0.0,step_uv.y),corner);
+    return d/max(length(vec2(gx,gy)),0.00000001);
+}
+vec4 contour_finish(vec3 rgb,float alpha,vec2 uv,float corner) {
+    float dist=contour_distance(uv,corner);
+    float half_width=0.5*ContourSmoothing;
+    if(dist < -half_width) return vec4(0.0);
+    float coverage=half_width>0.0?smoothstep(-half_width,half_width,dist):step(0.0,dist);
+    rgb=clamp(rgb,0.0,alpha);
+    if(NativeFrameWidth>0.0) {
+        float width=max(2.0,NativeFrameWidth*OutputSize.y);
+        float band=1.0-smoothstep(width-1.0,width+0.5,dist);
+        float rim=1.0-smoothstep(1.0,2.5,dist);
+        float inner=1.0-smoothstep(0.0,1.5,abs(dist-width+1.0));
+        float a=band*max(0.80,max(1.0*rim,0.92*inner));
+        vec3 silver=mix(vec3(0.50,0.62,0.65),vec3(0.86,0.93,0.95),max(rim,inner));
+        rgb=silver*a+rgb*(1.0-a);
+        alpha=a+alpha*(1.0-a);
+    }
+    return vec4(min(rgb,vec3(alpha)),alpha)*coverage;
+}
+
 void main()
 {
     vec2 vpos   = vTexCoord*scale;
+    vec2 contour_uv=vpos;
     vec2 xy     = Warp(vpos);
 
     vec2 corn   = min(xy,1.0-xy); // This is used to mask the rounded
@@ -202,14 +240,15 @@ void main()
 
     COMPAT_PRECISION float scanLineWeight = (1.5 - SCANLINE_WEIGHT*(Y - Y*Y));
 
-    if (corn.y <= corn.x || corn.x < 0.0001 )
+    if (DesktopAlpha <= 0.5 && (corn.y <= corn.x || corn.x < 0.0001))
     colour = vec3(0.0);
 
     vec3 out_rgb = inv_gamma(colour.rgb*mix(scanLineWeight*mask, 1.0, colour.r*0.26667+colour.g*0.26667+colour.b*0.26667),pwr);
     float out_alpha = 1.0;
     if (DesktopAlpha > 0.5) {
-        out_alpha = (corn.y <= corn.x || corn.x < 0.0001) ? 0.0 : COMPAT_TEXTURE(Source,vec2(xy.x,p)).a;
-        out_rgb = clamp(out_rgb,0.0,out_alpha);
+        out_alpha = COMPAT_TEXTURE(Source,clamp(vec2(xy.x,p),0.0,1.0)).a;
+        FragColor = contour_finish(out_rgb,out_alpha,contour_uv,0.0001);
+        return;
     }
     FragColor.rgba = vec4(out_rgb,out_alpha);
 
