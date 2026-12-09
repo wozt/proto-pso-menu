@@ -131,3 +131,6 @@ Return to application	Revenir à l'application
 Close application	Fermer l'application
 Application close requested	Fermeture demandée
 Application close failed	Échec de la fermeture
+Install .psoapp	Installer un .psoapp
+Install only trusted packages	Installer uniquement des paquets de confiance
+Package rejected	Paquet refusé

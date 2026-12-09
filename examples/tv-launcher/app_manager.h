@@ -7,6 +7,38 @@ typedef struct {
  bool changed, writable; char path[4096]; const char *status;
 } TvManager;
 static TvManager manager;
+static char package_tool[4096]="tools/pso-package";
+static TvApp package_draft;
+static char package_path[4096];
+static bool package_record(const char *verb,const char *path,TvApp *out){
+#if defined(__unix__)
+ int fd[2];if(pipe(fd))return false;
+ posix_spawn_file_actions_t actions;
+ if(posix_spawn_file_actions_init(&actions)){close(fd[0]);close(fd[1]);return false;}
+ int err=posix_spawn_file_actions_addclose(&actions,fd[0]);
+ if(!err)err=posix_spawn_file_actions_adddup2(&actions,fd[1],STDOUT_FILENO);
+ if(!err)err=posix_spawn_file_actions_addclose(&actions,fd[1]);
+ char *argv[]={"python3",package_tool,(char*)verb,(char*)path,NULL};pid_t pid;
+ if(!err)err=posix_spawnp(&pid,"python3",&actions,NULL,argv,environ);
+ posix_spawn_file_actions_destroy(&actions);close(fd[1]);
+ if(err){close(fd[0]);return false;}
+ char line[2048],chunk[256];size_t used=0;bool ok=true;ssize_t n;
+ while((n=read(fd[0],chunk,sizeof chunk))!=0){if(n<0){if(errno==EINTR)continue;ok=false;break;}if((size_t)n>=sizeof line-used)ok=false;else if(ok){memcpy(line+used,chunk,(size_t)n);used+=(size_t)n;}}
+ close(fd[0]);int status;pid_t got;do{got=waitpid(pid,&status,0);}while(got<0&&errno==EINTR);
+ if(!ok||got!=pid||!WIFEXITED(status)||WEXITSTATUS(status)||!used||line[used-1]!='\n')return false;
+ line[--used]=0;TvApp d={0};char *fields[]={d.id,d.name,d.desc,d.command,d.icon,d.args};size_t caps[]={64,96,512,256,256,512};char *v=line;
+ for(int i=0;i<6;i++){char *sep=strchr(v,'|');if(i<5){if(!sep)return false;*sep=0;}else if(sep)return false;if(strlen(v)>=caps[i])return false;strcpy(fields[i],v);if(i<5)v=sep+1;}
+ if(!app_record_valid(&d))return false;
+ *out=d;return true;
+#else
+ (void)verb;(void)path;(void)out;return false;
+#endif
+}
+static bool package_begin(Pso *p,int position){
+ const char *home=SDL_getenv("HOME");if(!home)home="/";
+ if(!pso_file_browser_open(&manager.browser,home,false))return false;
+ manager.add_position=position;manager.mode=4;manager.status=NULL;pso_focus_reset(p);return true;
+}
 static void manager_begin(Pso *p,int index){
  TvManager *m=&manager;m->edit_index=index;m->draft=index>=0?apps[index]:(TvApp){0};
  if(index<0){m->draft.position=m->add_position;for(unsigned n=1;n<100000;n++){snprintf(m->draft.id,sizeof m->draft.id,"user-%u",n);if(app_find(m->draft.id)<0)break;}}
@@ -47,6 +79,27 @@ static bool manager_open_keyboard(Pso *p,TvManager *m,int i){
 }
 static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
  TvManager *m=&manager;int index=m->list.selected;
+ if(m->mode==4){
+  pso_text(p,100,170,tv_tr("Install .psoapp"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
+  if(r<0){m->mode=0;return true;}
+  if(r>0){const char *v=m->browser.result;size_t n=strlen(v);
+   if(n>=sizeof package_path||n<7||strcmp(v+n-7,".psoapp")||!package_record("launcher-preview",v,&package_draft)||app_find(package_draft.id)>=0){m->status="Package rejected";pso_focus_reset(p);}
+   else{strcpy(package_path,v);m->mode=5;m->status=NULL;pso_focus_reset(p);}
+  }return false;
+ }
+ if(m->mode==5){
+  pso_text(p,100,220,package_draft.name);pso_text_wrapped(p,(SDL_Rect){100,300,1720,180},package_draft.desc,80,3);
+  pso_text(p,100,510,tv_tr("Install only trusted packages"));
+  if(pso_button(p,(SDL_Rect){100,650,840,74},tv_tr("Install .psoapp"))){
+   TvApp installed={0};int pos=m->add_position;
+   if(!m->writable||s->test_mode||app_count>=N||pos<1||pos>N||app_at(pos)>=0||app_find(package_draft.id)>=0)m->status="Package rejected";
+   else if(!package_record("launcher-install",package_path,&installed)||strcmp(installed.id,package_draft.id)||strcmp(installed.command,package_draft.command)||strcmp(installed.name,package_draft.name)||strcmp(installed.desc,package_draft.desc)||strcmp(installed.icon,package_draft.icon))m->status="Package rejected";
+   else{TvApp next[N];memcpy(next,apps,sizeof next);installed.position=pos;next[app_count]=installed;
+    if(manager_commit(s,next,app_count+1)){s->grid_page=(pos-1)/TV_CELLS;s->apps.selected=(pos-1)%TV_CELLS;m->mode=0;return true;}}
+  }
+  if(pso_button(p,(SDL_Rect){980,650,840,74},tv_tr("Cancel"))||pso_back(p)){m->mode=0;return true;}
+  if(m->status)pso_text(p,100,760,tv_tr(m->status));return false;
+ }
  if(m->mode==2){
   pso_text(p,100,170,tv_tr("Choose file"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
   if(r){if(r>0&&!pso_text_buffer_set(&m->buffers[m->browse_field],m->browser.result,NULL,NULL))m->status="Path too long";m->mode=1;pso_focus_reset(p);}return false;

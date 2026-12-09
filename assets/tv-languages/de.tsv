@@ -131,3 +131,6 @@ Return to application	Zur Anwendung zurückkehren
 Close application	Anwendung schließen
 Application close requested	Schließen angefordert
 Application close failed	Schließen fehlgeschlagen
+Install .psoapp	.psoapp installieren
+Install only trusted packages	Nur vertrauenswürdige Pakete installieren
+Package rejected	Paket abgelehnt

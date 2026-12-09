@@ -17,6 +17,9 @@ with tempfile.TemporaryDirectory() as tmp:
     package=p/'test.psoapp'; run('build',src,package); run('verify',package); run('inspect',package); run('install',package)
     target=p/'xdg/pso/packages/test-app'; assert (target/'bin/app').read_bytes()==(src/'bin/app').read_bytes(); assert os.access(target/'bin/app',os.X_OK)
     run('install',package,ok=False)
+    run('launcher-preview',package); run('launcher-install',package)
+    record=subprocess.check_output([sys.executable,str(tool),'launcher-install',str(package)],env=env,text=True).strip().split('|')
+    assert record[0]=='test-app' and record[3]==str(target/'bin/app') and len(record)==6
     with zipfile.ZipFile(package) as z, zipfile.ZipFile(p/'tampered.psoapp','w') as bad:
         for n in z.namelist(): bad.writestr(n,b'bad' if n=='assets/icon.bmp' else z.read(n))
     run('verify',p/'tampered.psoapp',ok=False)

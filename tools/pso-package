@@ -138,13 +138,40 @@ def install(package):
     if m.get('icon'): print('Icon:',target/m['icon'])
     return m
 
+def launcher_record(package, commit=False):
+    with zipfile.ZipFile(package) as z:
+        m=validate(z)
+        check(m['arch']==platform.machine(),'Package architecture does not match host')
+    target=root()/m['id']
+    fields=[m['id'],m['name'],m.get('description',''),str(target/m['entrypoint']),str(target/m['icon']) if m.get('icon') else '', '']
+    for value, cap in zip(fields,(64,96,512,256,256,512)):
+        check(len(value.encode('utf-8'))<cap and not any(ord(c)<32 or c=='|' for c in value),'Registry field too long or invalid')
+    if commit:
+        if target.exists():
+            check(not target.is_symlink() and target.is_dir(),'Invalid installed package')
+            installed=load_json((target/'manifest.json').read_bytes())
+            check(installed==m,'Installed package differs; update not supported')
+            for name, meta in m['files'].items():
+                path=target/name
+                check(path.resolve()==path and path.is_file(),'Invalid installed file')
+                with path.open('rb') as f: h,n=digest(f)
+                check(h==meta['sha256'] and n==meta['size'],'Installed file mismatch')
+            check(os.access(target/m['entrypoint'],os.X_OK),'Entrypoint not executable')
+        else:
+            # Keep installer diagnostics out of the registry protocol.
+            import contextlib, sys
+            with contextlib.redirect_stdout(sys.stderr): install(package)
+    print('|'.join(fields))
+
 def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='command',required=True)
     b=sub.add_parser('build'); b.add_argument('source',type=Path); b.add_argument('output',type=Path)
-    for cmd in ('verify','inspect','install'):
+    for cmd in ('verify','inspect','install','launcher-preview','launcher-install'):
         b=sub.add_parser(cmd); b.add_argument('package',type=Path)
     a=p.parse_args()
     try:
+        if a.command in ('launcher-preview','launcher-install'):
+            launcher_record(a.package,a.command=='launcher-install'); return
         if a.command=='build': m=build(a.source,a.output)
         elif a.command=='install': m=install(a.package)
         else:

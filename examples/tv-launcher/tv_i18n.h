@@ -140,6 +140,9 @@ static const char *const tv_keys[]={
  "Reset opacity levels",
  "Base opacity",
  "Opacity increase",
+ "Install .psoapp",
+ "Install only trusted packages",
+ "Package rejected",
  "Increase per level"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])

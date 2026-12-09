@@ -131,3 +131,6 @@ Return to application	Volver a la aplicación
 Close application	Cerrar aplicación
 Application close requested	Cierre solicitado
 Application close failed	Error al cerrar
+Install .psoapp	Instalar .psoapp
+Install only trusted packages	Instala solo paquetes de confianza
+Package rejected	Paquete rechazado

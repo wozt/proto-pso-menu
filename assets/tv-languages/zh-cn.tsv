@@ -131,3 +131,6 @@ Return to application	返回应用
 Close application	关闭应用
 Application close requested	已请求关闭应用
 Application close failed	关闭应用失败
+Install .psoapp	安装 .psoapp
+Install only trusted packages	仅安装可信软件包
+Package rejected	软件包被拒绝

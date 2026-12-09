@@ -131,3 +131,6 @@ Return to application	アプリに戻る
 Close application	アプリを閉じる
 Application close requested	終了を要求しました
 Application close failed	終了に失敗しました
+Install .psoapp	.psoapp をインストール
+Install only trusted packages	信頼できるパッケージのみインストール
+Package rejected	パッケージが拒否されました

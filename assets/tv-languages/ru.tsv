@@ -131,3 +131,6 @@ Return to application	Вернуться к приложению
 Close application	Закрыть приложение
 Application close requested	Запрошено закрытие
 Application close failed	Ошибка закрытия
+Install .psoapp	Установить .psoapp
+Install only trusted packages	Устанавливайте только доверенные пакеты
+Package rejected	Пакет отклонён

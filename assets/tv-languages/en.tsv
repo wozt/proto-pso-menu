@@ -131,3 +131,6 @@ Return to application	Return to application
 Close application	Close application
 Application close requested	Application close requested
 Application close failed	Application close failed
+Install .psoapp	Install .psoapp
+Install only trusted packages	Install only trusted packages
+Package rejected	Package rejected

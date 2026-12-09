@@ -37,7 +37,7 @@ static void open_context(Launcher *s,int i){if(s->popup||s->moving||i<0)return;i
 static void change_page(Pso *p,Launcher *s,int delta){int page=s->grid_page+delta;if(page>=0&&page<registry_pages){s->grid_page=page;s->previous_app=-1;s->status=NULL;/* same slot focus */ (void)p;}}
 static void header(Pso *p,Launcher *s,int *next){
  pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,48,W-2*PSO_SS_MARGIN,PSO_SS_HEADER},NULL);
- pso_text(p,80,72,tv_tr(s->page==3?(manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
+ pso_text(p,80,72,tv_tr(s->page==3?(manager.mode>=4?"Install .psoapp":manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
  if(s->page==0){
   char number[48];snprintf(number,sizeof number,"%d / %d",s->grid_page+1,registry_pages);
   pso_widget_enabled(p,s->grid_page>0);if(pso_button(p,(SDL_Rect){680,64,100,54},"<"))change_page(p,s,-1);
@@ -171,7 +171,8 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
     pso_widget_enabled(p,true);
    }
   }else if(s->popup==5){
-   pso_widget_enabled(p,manager.writable&&app_count<N);if(pso_button(p,(SDL_Rect){530,340,860,76},tv_tr("Add application"))){manager.add_position=s->context_position;manager_begin(p,-1);next=3;close=true;}pso_widget_enabled(p,true);
+   pso_widget_enabled(p,manager.writable&&app_count<N);if(pso_button(p,(SDL_Rect){530,340,860,76},tv_tr("Add application"))){manager.add_position=s->context_position;manager_begin(p,-1);next=3;close=true;}
+   if(pso_button(p,(SDL_Rect){530,450,860,76},tv_tr("Install .psoapp"))&&package_begin(p,s->context_position)){next=3;close=true;}pso_widget_enabled(p,true);
   }else if(s->popup==6){
    char number[48];snprintf(number,sizeof number,"%d / %d",registry_pages,TV_MAX_PAGES);pso_key_value(p,(SDL_Rect){530,300,860,64},tv_tr("Application pages"),number);
    for(int d=-1;d<=1;d+=2){int wanted=registry_pages+d;pso_widget_enabled(p,manager.writable&&wanted>=app_min_pages(apps,app_count)&&wanted>=1&&wanted<=TV_MAX_PAGES);
@@ -222,6 +223,8 @@ int main(int argc,char **argv){
  PsoConfig config;
  int preset_n=snprintf(path,sizeof path,"%s/presets/sweetspot.conf",assets);
  if(preset_n<0||(size_t)preset_n>=sizeof path||!pso_config_load_path(path,&config)){fprintf(stderr,"Cannot load Sweet Spot from %s\n",assets);return 1;}
+ const char *helper=SDL_getenv("PSO_PACKAGE_TOOL");
+ if(helper&&*helper)snprintf(package_tool,sizeof package_tool,"%s",helper);else snprintf(package_tool,sizeof package_tool,"%s/tools/pso-package",assets);
  const char *registry=SDL_getenv("PSO_TV_APPS");
  if(!smoke&&!registry){char *dir=SDL_GetPrefPath("wozt","pso-tv-launcher");if(dir){int n=snprintf(manager.path,sizeof manager.path,"%sapps.conf",dir);SDL_free(dir);manager.writable=n>0&&(size_t)n<sizeof manager.path;}if(manager.writable){FILE *probe=fopen(manager.path,"rb");if(probe){fclose(probe);registry=manager.path;}else if(errno!=ENOENT)manager.writable=false;}}
  if(!registry||smoke){snprintf(path,sizeof path,"%s/assets/tv-apps/apps.conf",assets);registry=path;}
