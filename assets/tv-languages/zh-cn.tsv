@@ -124,3 +124,10 @@ Base opacity	基础不透明度
 Opacity increase	不透明度增幅
 Increase per level	每级增量
 Cyber opacity	赛博背景不透明度
+Application already running	应用已在运行
+Application activation requested	已请求激活应用
+Application exited	应用已退出
+Return to application	返回应用
+Close application	关闭应用
+Application close requested	已请求关闭应用
+Application close failed	关闭应用失败
