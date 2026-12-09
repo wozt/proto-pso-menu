@@ -54,6 +54,37 @@ static bool wm_move(SDL_Window *window){
 #endif
  return false;
 }
+/* Best-effort EWMH activation of a managed top-level window belonging to
+ * a tracked PID. No process-name matching, no forced keyboard focus. */
+bool pso_native_window_activate_pid(SDL_Window *window,long pid){
+#if defined(PSO_NATIVE_X11_MOVE) && defined(SDL_VIDEO_DRIVER_X11)
+ if(!window||pid<=0)return false;
+ SDL_SysWMinfo info;SDL_VERSION(&info.version);
+ if(!SDL_GetWindowWMInfo(window,&info)||info.subsystem!=SDL_SYSWM_X11)return false;
+ Display *d=info.info.x11.display;XWindowAttributes attr;
+ if(!XGetWindowAttributes(d,info.info.x11.window,&attr))return false;
+ Atom clients=XInternAtom(d,"_NET_CLIENT_LIST_STACKING",True),pid_atom=XInternAtom(d,"_NET_WM_PID",True),active=XInternAtom(d,"_NET_ACTIVE_WINDOW",True);
+ if(clients==None||pid_atom==None||active==None)return false;
+ Atom type;int format;unsigned long count,left;unsigned char *data=NULL;Window target=None;
+ if(XGetWindowProperty(d,attr.root,clients,0,65536,False,XA_WINDOW,&type,&format,&count,&left,&data)==Success&&type==XA_WINDOW&&format==32&&data){
+  Window *wins=(Window *)data;
+  for(unsigned long i=count;i>0;i--){
+   unsigned char *v=NULL;Atom pt;int pf;unsigned long pn,pl;
+   if(XGetWindowProperty(d,wins[i-1],pid_atom,0,1,False,XA_CARDINAL,&pt,&pf,&pn,&pl,&v)==Success&&pt==XA_CARDINAL&&pf==32&&pn==1&&v&&*(unsigned long *)v==(unsigned long)pid)target=wins[i-1];
+   if(v)XFree(v);
+   if(target!=None)break;
+  }
+ }
+ if(data)XFree(data);
+ if(target==None)return false;
+ XEvent e={0};e.xclient.type=ClientMessage;e.xclient.display=d;e.xclient.window=target;e.xclient.message_type=active;e.xclient.format=32;
+ e.xclient.data.l[0]=1;e.xclient.data.l[1]=CurrentTime;e.xclient.data.l[2]=info.info.x11.window;
+ Status sent=XSendEvent(d,attr.root,False,SubstructureRedirectMask|SubstructureNotifyMask,&e);XFlush(d);return sent!=0;
+#else
+ (void)window;(void)pid;return false;
+#endif
+}
+
 /* Same aspect-preserving canvas as SDL_RenderSetLogicalSize. */
 static SDL_Point logical_point(int w,int h,int cw,int ch,SDL_Point pt){
  if(w<1||h<1||cw<1||ch<1)return (SDL_Point){-1,-1};

@@ -27,7 +27,7 @@ static const char *translated_names[N],*translated_descriptions[N],*translated_t
 static const char *const rates[]={"15","30","60"};
 static const int fps_values[]={15,30,60};
 
-typedef struct {int page,theme,language,rate,opacity,previous_app,keyboard_mode,grid_page,context_position,move_position,pointer_x,pointer_y;int opacity_ratio,cyber_alpha;bool moving,pointer_used; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status; PsoControlIcons *prompts; const PsoInputBindings *bindings; int prompt_page,prompt_popup; bool prompt_controller; double prompt_at;} Launcher;
+typedef struct {int page,theme,language,rate,opacity,previous_app,keyboard_mode,grid_page,context_position,move_position,pointer_x,pointer_y;int opacity_ratio,cyber_alpha;SDL_Window *host_window;char foreground_app[64];bool minimize_pending;bool moving,pointer_used; bool effects,grid,glyphs,crt; PsoList apps,favorites; PsoModal modal; int popup, slots[3], context_app, context_slot; bool cyber_on, alpha_available, controller_used, test_mode; double selected_at; const char *status; PsoControlIcons *prompts; const PsoInputBindings *bindings; int prompt_page,prompt_popup; bool prompt_controller; double prompt_at;} Launcher;
 #include "settings_store.h"
 #include "app_manager.h"
 static const char *const slot_names[]={"YouTube","Browser","Prime Video"};
@@ -69,6 +69,33 @@ static void footer(Pso *p,Launcher *s,double t){
  pso_text_marquee(p,(SDL_Rect){72,996,854,44},desc,t-s->selected_at,75.f);
  pso_panel(p,(SDL_Rect){970,980,902,PSO_SS_FOOTER},NULL);pso_controls_marquee(p,(SDL_Rect){994,996,854,44},hints,n,t-s->prompt_at,PSO_SS_MARQUEE_SPEED);
 }
+static const char *launcher_open(Launcher *s,int index){
+ if(s->test_mode)return app_launch(index,true);
+ PsoProcess *child=app_running(index);
+ if(child){
+  if(!pso_native_window_activate_pid(s->host_window,child->pid))return "Application already running";
+ }else{
+  const char *status=app_launch(index,false);
+  if(strcmp(status,"Application started"))return status;
+ }
+ snprintf(s->foreground_app,sizeof s->foreground_app,"%s",apps[index].id);
+ s->minimize_pending=true;return child?"Application activation requested":"Application started";
+}
+static void launcher_process_tick(Launcher *s){
+ if(!s->foreground_app[0])return;
+ if(!pso_process_find(&app_processes,s->foreground_app)){
+  s->foreground_app[0]=0;s->minimize_pending=false;
+  if(SDL_GetWindowFlags(s->host_window)&SDL_WINDOW_MINIMIZED){SDL_RestoreWindow(s->host_window);SDL_RaiseWindow(s->host_window);}
+  s->status="Application exited";
+ }else if(s->minimize_pending){s->minimize_pending=false;SDL_MinimizeWindow(s->host_window);}
+}
+static void running_marker(Pso *p,int page,int cell,int index){
+ PsoProcess *child=app_running(index);if(!child)return;
+ SDL_Rect g=grid_rect(page);int cols=page==0?TV_COLS:3,rows=page==0?TV_ROWS:1;
+ int cw=(g.w-(cols-1)*PSO_SS_GAP)/cols,ch=(g.h-(rows-1)*PSO_SS_GAP)/rows;
+ /* Use public status widget rather than changing the renderer state. */
+ pso_status(p,(SDL_Rect){g.x+(cell%cols)*(cw+PSO_SS_GAP)+8,g.y+(cell/cols)*(ch+PSO_SS_GAP)+8,18,18},"",child->stopping?(SDL_Color){235,175,70,255}:(SDL_Color){108,224,91,255});
+}
 static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,double t){
  int next=s->page; bool modal=s->popup!=0; pso_begin(p,t); if(modal)pso_modal_begin(p,&s->modal);
  PsoTheme base;pso_get_theme(p,&base);unsigned depth=s->page==0?0:s->page==3?(manager.mode==2?3:2):1;
@@ -81,7 +108,7 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
   if(pso_icon_cards_selectable(p,grid_rect(0),labels,textures,TV_CELLS,TV_COLS,TV_ROWS,PSO_SS_GAP,&s->apps.selected,true)){
    int pos=s->grid_page*TV_CELLS+s->apps.selected+1,a=app_at(pos);
    if(s->moving){int from=app_at(s->move_position);if(from>=0&&pos!=s->move_position){TvApp draft[N];memcpy(draft,apps,sizeof draft);draft[from].position=pos;if(a>=0)draft[a].position=s->move_position;if(manager_commit(s,draft,app_count)){s->moving=false;s->status=manager.status;}else s->status=manager.status;}else s->moving=false;}
-   else if(a<0)open_context(s,s->apps.selected);else s->status=app_launch(a,s->test_mode);
+   else if(a<0)open_context(s,s->apps.selected);else s->status=launcher_open(s,a);
   }
   if(s->moving&&pso_back(p)){s->moving=false;s->status=NULL;}
   if(s->moving){SDL_Rect g=grid_rect(0);int cw=(g.w-(TV_COLS-1)*PSO_SS_GAP)/TV_COLS,ch=(g.h-(TV_ROWS-1)*PSO_SS_GAP)/TV_ROWS;
@@ -94,6 +121,7 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
    int from=app_at(s->move_position);int x=s->pointer_used?s->pointer_x:target.x+cw/2,y=s->pointer_used?s->pointer_y:target.y+ch/2;
    if(from>=0&&icons[from])pso_image_fit(p,(SDL_Rect){x-80,y-80,160,160},icons[from]);
   }
+  for(int i=0;i<TV_CELLS;i++)running_marker(p,0,i,app_at(s->grid_page*TV_CELLS+i+1));
   /* Launch feedback is shown in the footer, not over the cards. */
  }else if(s->page==1){
   pso_choice(p,(SDL_Rect){100,206,1720,90},tv_tr("Language"),tv_language_names,TV_LANG_COUNT,&s->language);
@@ -108,7 +136,8 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
  }else if(s->page==3){if(manager_draw(p,s,base))next=0;}else{
   const char *labels[3];SDL_Texture *textures[3];
   for(int i=0;i<3;i++){int app=s->slots[i];labels[i]=app>=0?translated_names[app]:NULL;textures[i]=app>=0?icons[app]:NULL;pso_text_aligned(p,(SDL_Rect){230+i*493,220,474,52},tv_tr(slot_names[i]),PSO_TEXT_CENTER);}
-  if(pso_icon_cards(p,grid_rect(2),labels,textures,3,3,1,PSO_SS_GAP,&s->favorites.selected))s->status=app_launch(s->slots[s->favorites.selected],s->test_mode);
+  if(pso_icon_cards(p,grid_rect(2),labels,textures,3,3,1,PSO_SS_GAP,&s->favorites.selected))s->status=launcher_open(s,s->slots[s->favorites.selected]);
+  for(int i=0;i<3;i++)running_marker(p,2,i,s->slots[i]);
  }
  footer(p,s,t);
  if(modal){
@@ -125,9 +154,17 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
    pso_choice(p,(SDL_Rect){530,540,860,58},tv_tr("FPS limit"),rates,3,&s->rate);
    pso_toggle(p,(SDL_Rect){530,610,860,58},tv_tr("CRT / Sweet Spot FX"),&s->crt);
   }else if(s->popup==2){
+   PsoProcess *child=app_running(s->context_app);
+   if(child){
+    pso_widget_enabled(p,!child->stopping);
+    if(pso_button(p,(SDL_Rect){530,670,420,58},tv_tr("Return to application"))){s->status=launcher_open(s,s->context_app);close=true;}
+    if(pso_button(p,(SDL_Rect){970,670,420,58},tv_tr("Close application"))){s->status=pso_process_stop(&app_processes,apps[s->context_app].id)?"Application close requested":"Application close failed";close=true;}
+    pso_widget_enabled(p,true);
+   }
+
    if(pso_button(p,(SDL_Rect){530,270,860,64},s->context_slot<0?tv_tr("Add to favorites"):tv_tr("Remove from favorites"))){if(s->context_slot<0)target=3;else{s->slots[s->context_slot]=-1;close=true;}}
    if(pso_button(p,(SDL_Rect){530,350,860,64},tv_tr("Information")))target=4;
-   if(s->context_slot<0){pso_widget_enabled(p,manager.writable);
+   if(s->context_slot<0){pso_widget_enabled(p,manager.writable&&!child);
     if(pso_button(p,(SDL_Rect){530,430,860,64},tv_tr("Edit application"))){manager_begin(p,s->context_app);next=3;close=true;}
     if(pso_button(p,(SDL_Rect){530,510,860,64},tv_tr("Move application"))){s->moving=true;s->move_position=s->context_position;s->pointer_used=false;close=true;}
     if(pso_button(p,(SDL_Rect){530,590,860,64},tv_tr("Remove application"))){manager.list.selected=s->context_app;manager.mode=3;manager.status=NULL;next=3;close=true;}
@@ -223,7 +260,7 @@ int main(int argc,char **argv){
  PsoTheme theme;pso_get_theme(p,&theme);PsoTheme initial=theme;theme.fill=(SDL_Color){config.red,config.green,config.blue,255};initial=theme;
  pso_panel_material(p,(PsoPanelMaterial){config.thickness,config.gap,config.contrast,config.gradient,config.radius});
  pso_frame_material(p,(PsoFrameMaterial){(PsoFrameStyle)config.frame_style,config.frame_width,config.frame_shadow_depth,config.frame_shadow,config.frame_highlight});pso_crt(p,(PsoCrt){0,0,config.jitter/100.f});
- Launcher s={.rate=2,.opacity=config.opacity,.previous_app=-1,.grid=true,.glyphs=config.cyber.glyphs!=0,.crt=config.crt,.slots={-1,-1,-1},.context_slot=-1,.cyber_on=true,.alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(window)};PsoInput input;pso_input_init(&input,NULL);s.test_mode=smoke;s.opacity_ratio=20;s.cyber_alpha=25;if(!smoke)tv_settings_load(&s);
+ Launcher s={.host_window=window,.rate=2,.opacity=config.opacity,.previous_app=-1,.grid=true,.glyphs=config.cyber.glyphs!=0,.crt=config.crt,.slots={-1,-1,-1},.context_slot=-1,.cyber_on=true,.alpha_available=gl&&alpha_requested&&pso_desktop_alpha_check(window)};PsoInput input;pso_input_init(&input,NULL);s.test_mode=smoke;s.opacity_ratio=20;s.cyber_alpha=25;if(!smoke)tv_settings_load(&s);
  snprintf(path,sizeof path,"%s/assets/controls/kenney",assets);prompts=pso_control_icons_create(r,path);s.prompts=prompts;s.bindings=&input.bindings;
  for(int i=0;i<SDL_NumJoysticks()&&!controller;i++)if(SDL_IsGameController(i))controller=SDL_GameControllerOpen(i);
  PsoGlesTuning tuning={.warp_x=config.warp_x/10000.f,.warp_y=config.warp_y/10000.f,.vignette=config.vignette/100.f,.corner=config.corner/10000.f,.gamma=config.gamma/100.f,.sharpness=config.sharpness/100.f,.phosphor=config.phosphor/100.f,.compensation=config.compensation/100.f,.flicker=config.flicker/100.f,.virtual_lines=(float)config.lines,.cross_strength=config.cross/100.f,.cross_frequency=config.frequency/100.f,.cross_softness=config.softness/100.f};
@@ -260,7 +297,7 @@ int main(int argc,char **argv){
    pso_input_event(&input,&e,x,y);
   }
   if(!running)break;
-  app_reap();
+  app_reap();launcher_process_tick(&s);
   if(smoke){s.page=frames%3;s.popup=frames==3?1:0;if(frames==3)s.page=1;if(frames>=4){s.page=3;s.popup=0;if(frames==4)manager_begin(p,0);if(frames==5){manager_exit_editor(p);s.page=0;s.grid_page=1;s.apps.selected=0;s.context_position=TV_CELLS+1;s.context_app=-1;s.popup=5;}}pso_focus_reset(p);}
   if(manager.changed){if(!reload_icons(r,assets,icons))goto done;manager.changed=false;applied_language=-1;}
   if(applied_language!=s.language){

@@ -4,6 +4,7 @@
 #define TV_APP_TR(x) (x)
 #endif
 #include <sys/stat.h>
+#include "../../include/pso_process.h"
 #include <time.h>
 #if defined(__unix__)
 #include <unistd.h>
@@ -106,22 +107,22 @@ static bool app_resolve(const char *cmd,char *out,size_t cap){
 #endif
  return false;
 }
-#if defined(__unix__)
-static pid_t children[TV_APP_MAX_CHILDREN];
-static void app_reap(void){for(int i=0;i<TV_APP_MAX_CHILDREN;i++)if(children[i]>0){pid_t r=waitpid(children[i],NULL,WNOHANG);if(r!=0)children[i]=0;}}
-#else
-static void app_reap(void){}
-#endif
+static PsoProcessTable app_processes;
+static void app_reap(void){pso_process_poll(&app_processes);}
+static PsoProcess *app_running(int index){return index>=0&&index<app_count?pso_process_find(&app_processes,apps[index].id):NULL;}
 static const char *app_launch(int index,bool test){
  if(index<0||index>=app_count)return "No application assigned";
  if(test)return "Launch suppressed in smoke test";
+ if(app_running(index))return "Application already running";
  char path[4096];if(!app_resolve(apps[index].command,path,sizeof path))return "Application not installed or not executable";
-#if defined(__unix__)
- app_reap();int slot=-1;for(int i=0;i<TV_APP_MAX_CHILDREN;i++)if(!children[i]){slot=i;break;}if(slot<0)return "Too many running applications";
- char argbuf[512],*argv[TV_ARG_MAX+2];argv[0]=path;if(!app_args_parse(apps[index].args,argbuf,argv+1))return "Invalid application fields";pid_t pid;int rc=posix_spawn(&pid,path,NULL,NULL,argv,environ);if(rc){fprintf(stderr,"Launch %s: %s\n",path,strerror(rc));return "Application launch failed";}children[slot]=pid;return "Application started";
-#else
- return "Application launching unavailable on this platform";
-#endif
+ char argbuf[512],*argv[TV_ARG_MAX+2];argv[0]=path;
+ if(!app_args_parse(apps[index].args,argbuf,argv+1))return "Invalid application fields";
+ int rc=pso_process_start(&app_processes,apps[index].id,path,argv);
+ if(rc==ENOSPC)return "Too many running applications";
+ if(rc==EALREADY)return "Application already running";
+ if(rc==ENOSYS)return "Application launching unavailable on this platform";
+ if(rc){fprintf(stderr,"Launch %s: %s\n",path,strerror(rc));return "Application launch failed";}
+ return "Application started";
 }
 static void app_info(int i,char *path,size_t cap,char *info,size_t size){
  struct stat st;if(!app_resolve(apps[i].command,path,cap)||stat(path,&st)){snprintf(path,cap,"%s",apps[i].command);snprintf(info,size,"%s",TV_APP_TR("Not installed"));return;}

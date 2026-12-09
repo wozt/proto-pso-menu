@@ -27,6 +27,7 @@ void pso_native_window_contour(PsoNativeWindow *n,bool crt,float warp_x,float wa
 SDL_HitTestResult pso_native_window_hit_contour(const PsoNativeWindow *n,int width,int height,bool maximized,SDL_Point point);
 /* Poll once per frame, even when SDL supplies no mouse-motion event. */
 void pso_native_window_update(PsoNativeWindow *n);
+bool pso_native_window_activate_pid(SDL_Window *window,long pid);
 bool pso_native_window_hover(const PsoNativeWindow *n);
 bool pso_native_window_event(PsoNativeWindow *n,const SDL_Event *event,bool *running);
 /* Draw after application content, before presentation. Does not register widgets. */
