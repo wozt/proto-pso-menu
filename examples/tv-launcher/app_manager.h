@@ -182,7 +182,10 @@ static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
     m->status="Package rejected";}
   }
   if(pso_button(p,(SDL_Rect){980,450,840,90},tv_tr("Cancel"))||pso_back(p)){m->mode=0;return true;}
-  if(m->status)pso_text(p,100,760,tv_tr(m->status));return false;
+  if(m->status){
+   pso_text(p,100,760,tv_tr(m->status));
+  }
+  return false;
  }
  if(m->mode==5){
   pso_text(p,100,220,package_draft.name);pso_text(p,100,280,package_version);pso_text_wrapped(p,(SDL_Rect){100,340,1720,130},package_draft.desc,80,2);
@@ -197,7 +200,10 @@ static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
    m->status="Package rejected";
   }
   if(pso_button(p,(SDL_Rect){980,650,840,74},tv_tr("Cancel"))||pso_back(p)){m->mode=0;return true;}
-  if(m->status)pso_text(p,100,760,tv_tr(m->status));return false;
+  if(m->status){
+   pso_text(p,100,760,tv_tr(m->status));
+  }
+  return false;
  }
  if(m->mode==2){
   pso_text(p,100,170,tv_tr("Choose file"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
