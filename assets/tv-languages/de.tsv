@@ -134,3 +134,5 @@ Application close failed	Schließen fehlgeschlagen
 Install .psoapp	.psoapp installieren
 Install only trusted packages	Nur vertrauenswürdige Pakete installieren
 Package rejected	Paket abgelehnt
+Update .psoapp	.psoapp aktualisieren
+Uninstall .psoapp	.psoapp deinstallieren

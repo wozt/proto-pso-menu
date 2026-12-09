@@ -143,6 +143,8 @@ static const char *const tv_keys[]={
  "Install .psoapp",
  "Install only trusted packages",
  "Package rejected",
+ "Update .psoapp",
+ "Uninstall .psoapp",
  "Increase per level"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])

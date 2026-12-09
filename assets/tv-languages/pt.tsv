@@ -134,3 +134,5 @@ Application close failed	Falha ao fechar
 Install .psoapp	Instalar .psoapp
 Install only trusted packages	Instale apenas pacotes confiáveis
 Package rejected	Pacote rejeitado
+Update .psoapp	Atualizar .psoapp
+Uninstall .psoapp	Desinstalar .psoapp

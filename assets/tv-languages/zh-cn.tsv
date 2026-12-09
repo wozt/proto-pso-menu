@@ -134,3 +134,5 @@ Application close failed	关闭应用失败
 Install .psoapp	安装 .psoapp
 Install only trusted packages	仅安装可信软件包
 Package rejected	软件包被拒绝
+Update .psoapp	更新 .psoapp
+Uninstall .psoapp	卸载 .psoapp

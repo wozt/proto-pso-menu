@@ -10,7 +10,8 @@ static TvManager manager;
 static char package_tool[4096]="tools/pso-package";
 static TvApp package_draft;
 static char package_path[4096];
-static bool package_record(const char *verb,const char *path,TvApp *out){
+static int package_update_index=-1;
+static bool package_record_ex(const char *verb,const char *path,const char *id,TvApp *out){
 #if defined(__unix__)
  int fd[2];if(pipe(fd))return false;
  posix_spawn_file_actions_t actions;
@@ -18,7 +19,7 @@ static bool package_record(const char *verb,const char *path,TvApp *out){
  int err=posix_spawn_file_actions_addclose(&actions,fd[0]);
  if(!err)err=posix_spawn_file_actions_adddup2(&actions,fd[1],STDOUT_FILENO);
  if(!err)err=posix_spawn_file_actions_addclose(&actions,fd[1]);
- char *argv[]={"python3",package_tool,(char*)verb,(char*)path,NULL};pid_t pid;
+ char *argv[]={"python3",package_tool,(char*)verb,(char*)path,(char*)id,NULL};pid_t pid;
  if(!err)err=posix_spawnp(&pid,"python3",&actions,NULL,argv,environ);
  posix_spawn_file_actions_destroy(&actions);close(fd[1]);
  if(err){close(fd[0]);return false;}
@@ -31,10 +32,19 @@ static bool package_record(const char *verb,const char *path,TvApp *out){
  if(!app_record_valid(&d))return false;
  *out=d;return true;
 #else
- (void)verb;(void)path;(void)out;return false;
+ (void)verb;(void)path;(void)id;(void)out;return false;
 #endif
 }
+static bool package_record(const char *verb,const char *path,TvApp *out){return package_record_ex(verb,path,NULL,out);}
+static bool package_managed(int i){
+ if(i<0||i>=app_count)return false;
+ const char *base=SDL_getenv("XDG_DATA_HOME"),*home=SDL_getenv("HOME");char prefix[4096];int n;
+ if(base&&*base)n=snprintf(prefix,sizeof prefix,"%s/pso/packages/%s/bin/",base,apps[i].id);
+ else if(home)n=snprintf(prefix,sizeof prefix,"%s/.local/share/pso/packages/%s/bin/",home,apps[i].id);else return false;
+ return n>0&&(size_t)n<sizeof prefix&&!strncmp(apps[i].command,prefix,(size_t)n);
+}
 static bool package_begin(Pso *p,int position){
+ package_update_index=-1;
  const char *home=SDL_getenv("HOME");if(!home)home="/";
  if(!pso_file_browser_open(&manager.browser,home,false))return false;
  manager.add_position=position;manager.mode=4;manager.status=NULL;pso_focus_reset(p);return true;
@@ -80,17 +90,43 @@ static bool manager_open_keyboard(Pso *p,TvManager *m,int i){
 static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
  TvManager *m=&manager;int index=m->list.selected;
  if(m->mode==4){
-  pso_text(p,100,170,tv_tr("Install .psoapp"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
+  pso_text(p,100,170,tv_tr(package_update_index<0?"Install .psoapp":"Update .psoapp"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
   if(r<0){m->mode=0;return true;}
   if(r>0){const char *v=m->browser.result;size_t n=strlen(v);
-   if(n>=sizeof package_path||n<7||strcmp(v+n-7,".psoapp")||!package_record("launcher-preview",v,&package_draft)||app_find(package_draft.id)>=0){m->status="Package rejected";pso_focus_reset(p);}
+   if(n>=sizeof package_path||n<7||strcmp(v+n-7,".psoapp")||!package_record("launcher-preview",v,&package_draft)||(package_update_index<0?app_find(package_draft.id)>=0:app_find(package_draft.id)!=package_update_index)){m->status="Package rejected";pso_focus_reset(p);}
    else{strcpy(package_path,v);m->mode=5;m->status=NULL;pso_focus_reset(p);}
   }return false;
+ }
+ if(m->mode==6){
+  int i=m->list.selected;
+  if(!package_managed(i)){m->mode=0;return true;}
+  pso_text(p,100,220,tv_tr("Uninstall .psoapp"));pso_text(p,100,310,apps[i].name);
+  if(pso_button(p,(SDL_Rect){100,450,840,90},tv_tr("Uninstall .psoapp"))){
+   TvApp removed={0};char id[64];strcpy(id,apps[i].id);
+   if(!m->writable||s->test_mode||app_running(i)||!package_record("launcher-remove",id,&removed))m->status="Package rejected";
+   else if(strcmp(removed.command,apps[i].command)){package_record("launcher-rollback",id,&removed);m->status="Package rejected";}
+   else{TvApp next[N];memcpy(next,apps,sizeof next);memmove(next+i,next+i+1,(size_t)(app_count-i-1)*sizeof *next);memset(next+app_count-1,0,sizeof *next);
+    if(manager_commit(s,next,app_count-1)){if(!package_record("launcher-finalize",id,&removed))fprintf(stderr,"Package cleanup pending: %s\n",id);m->mode=0;return true;}
+    if(!package_record("launcher-rollback",id,&removed))fprintf(stderr,"Package recovery pending: %s\n",id);
+   }
+  }
+  if(pso_button(p,(SDL_Rect){980,450,840,90},tv_tr("Cancel"))||pso_back(p)){m->mode=0;return true;}
+  if(m->status)pso_text(p,100,760,tv_tr(m->status));
+  return false;
  }
  if(m->mode==5){
   pso_text(p,100,220,package_draft.name);pso_text_wrapped(p,(SDL_Rect){100,300,1720,180},package_draft.desc,80,3);
   pso_text(p,100,510,tv_tr("Install only trusted packages"));
-  if(pso_button(p,(SDL_Rect){100,650,840,74},tv_tr("Install .psoapp"))){
+  if(pso_button(p,(SDL_Rect){100,650,840,74},tv_tr(package_update_index<0?"Install .psoapp":"Update .psoapp"))){
+   if(package_update_index>=0){
+    int i=package_update_index;TvApp installed={0};
+    if(!m->writable||s->test_mode||!package_managed(i)||app_running(i)||strcmp(apps[i].id,package_draft.id)||!package_record_ex("launcher-update",package_path,apps[i].id,&installed))m->status="Package rejected";
+    else{char id[64];strcpy(id,apps[i].id);TvApp next[N];memcpy(next,apps,sizeof next);installed.position=apps[i].position;strcpy(installed.args,apps[i].args);next[i]=installed;
+     if(manager_commit(s,next,app_count)){if(!package_record("launcher-finalize",id,&installed))fprintf(stderr,"Package cleanup pending: %s\n",id);m->mode=0;return true;}
+     if(!package_record("launcher-rollback",id,&installed))fprintf(stderr,"Package recovery pending: %s\n",id);
+    }
+    return false;
+   }
    TvApp installed={0};int pos=m->add_position;
    if(!m->writable||s->test_mode||app_count>=N||pos<1||pos>N||app_at(pos)>=0||app_find(package_draft.id)>=0)m->status="Package rejected";
    else if(!package_record("launcher-install",package_path,&installed)||strcmp(installed.id,package_draft.id)||strcmp(installed.command,package_draft.command)||strcmp(installed.name,package_draft.name)||strcmp(installed.desc,package_draft.desc)||strcmp(installed.icon,package_draft.icon))m->status="Package rejected";

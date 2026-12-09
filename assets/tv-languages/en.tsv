@@ -134,3 +134,5 @@ Application close failed	Application close failed
 Install .psoapp	Install .psoapp
 Install only trusted packages	Install only trusted packages
 Package rejected	Package rejected
+Update .psoapp	Update .psoapp
+Uninstall .psoapp	Uninstall .psoapp

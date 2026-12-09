@@ -134,3 +134,5 @@ Application close failed	終了に失敗しました
 Install .psoapp	.psoapp をインストール
 Install only trusted packages	信頼できるパッケージのみインストール
 Package rejected	パッケージが拒否されました
+Update .psoapp	.psoapp を更新
+Uninstall .psoapp	.psoapp をアンインストール

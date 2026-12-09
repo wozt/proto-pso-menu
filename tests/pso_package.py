@@ -27,5 +27,14 @@ with tempfile.TemporaryDirectory() as tmp:
         for n in z.namelist(): bad.writestr(n,z.read(n))
         bad.writestr('../escape',b'bad')
     run('install',p/'traversal.psoapp',ok=False); assert not (p/'escape').exists()
+    run('verify-installed','test-app')
+    manifest=src/'manifest.json'; m=json.loads(manifest.read_text()); m['version']='1.1.0'; manifest.write_text(json.dumps(m))
+    new=p/'update.psoapp'; run('build',src,new)
+    run('launcher-update',new,'test-app'); assert json.loads((target/'manifest.json').read_text())['version']=='1.1.0'
+    run('launcher-rollback','test-app'); assert json.loads((target/'manifest.json').read_text())['version']=='1.0.0'
+    run('update',new,'test-app'); assert json.loads((target/'manifest.json').read_text())['version']=='1.1.0'
+    run('launcher-remove','test-app'); assert not target.exists()
+    run('launcher-rollback','test-app'); assert target.exists()
+    run('uninstall','test-app'); assert not target.exists()
     (src/'assets/link').symlink_to('/bin/true'); run('build',src,p/'bad.psoapp',ok=False)
 print('PSO package tests passed')

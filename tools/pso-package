@@ -122,7 +122,7 @@ def install(package):
     with zipfile.ZipFile(package) as z:
         m=validate(z); check(m['arch']==platform.machine(),'Package architecture does not match host')
         base=root(); base.mkdir(parents=True,exist_ok=True,mode=0o700)
-        target=base/m['id']; check(not target.exists() and not target.is_symlink(),'Already installed; upgrades are not supported yet')
+        target=base/m['id']; check(not (base/('.pending-'+m['id'])).exists(),'Pending package operation'); check(not target.exists() and not target.is_symlink(),'Already installed; upgrades are not supported yet')
         temp=Path(tempfile.mkdtemp(prefix='.install-',dir=base))
         try:
             validate(z,temp)
@@ -163,13 +163,128 @@ def launcher_record(package, commit=False):
             with contextlib.redirect_stdout(sys.stderr): install(package)
     print('|'.join(fields))
 
+def installed_record(appid, verify=True):
+    check(isinstance(appid,str) and re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}',appid),'Invalid package ID')
+    target=root()/appid
+    check(target.is_dir() and not target.is_symlink() and target.resolve()==target,'Invalid installed package')
+    manifest=target/'manifest.json'
+    check(manifest.is_file() and not manifest.is_symlink(),'Invalid installed manifest')
+    m=load_json(manifest.read_bytes()); check(m['id']==appid,'Installed ID mismatch')
+    files=m.get('files'); check(type(files) is dict and m['entrypoint'] in files and (not m.get('icon') or m['icon'] in files),'Invalid installed file list')
+    if verify:
+        seen=set()
+        for path in target.rglob('*'):
+            check(not path.is_symlink(),'Unexpected symbolic link')
+            if path.is_dir(): continue
+            check(path.is_file(),'Unexpected file type')
+            seen.add(path.relative_to(target).as_posix())
+        check(seen==set(files)|{'manifest.json'},'Unexpected or missing installed files')
+        total=0
+        for name,meta in files.items():
+            check(safe(name).startswith(('bin/','assets/')),'Invalid installed path')
+            check(type(meta) is dict and type(meta.get('size')) is int and isinstance(meta.get('sha256'),str),'Invalid metadata')
+            path=target/name
+            with path.open('rb') as stream: h,n=digest(stream)
+            total+=n; check(total<=MAX_TOTAL and h==meta['sha256'] and n==meta['size'],'Installed integrity mismatch: '+name)
+        with (target/m['entrypoint']).open('rb') as stream: elf(stream.read(20),m['arch'])
+        check(os.access(target/m['entrypoint'],os.X_OK),'Entrypoint not executable')
+    return target,m
+
+def record_fields(target,m):
+    fields=[m['id'],m['name'],m.get('description',''),str(target/m['entrypoint']),str(target/m['icon']) if m.get('icon') else '', '']
+    for value,cap in zip(fields,(64,96,512,256,256,512)):
+        check(len(value.encode('utf-8'))<cap and not any(ord(c)<32 or c=='|' for c in value),'Registry field too long or invalid')
+    return fields
+
+def ensure_stopped(target):
+    # Best-effort Linux check, in addition to the launcher's direct-child table.
+    proc=Path('/proc')
+    if proc.is_dir():
+        for pid in proc.iterdir():
+            if not pid.name.isdecimal(): continue
+            try: exe=os.readlink(pid/'exe')
+            except OSError: continue
+            check(not exe.startswith(str(target)+'/'),'Package executable is running')
+
+def pending_path(target):
+    return target.parent/('.pending-'+target.name)
+
+def update_package(package,appid):
+    target,old=installed_record(appid); ensure_stopped(target)
+    backup=pending_path(target)
+    check(not backup.exists() and not backup.is_symlink(),'Pending operation: recover it first')
+    with zipfile.ZipFile(package) as z:
+        m=validate(z); check(m['id']==appid and m['arch']==old['arch']==platform.machine(),'Update ID/architecture mismatch')
+        # Preserve registry paths even if the registry cannot be written.
+        check(m['entrypoint']==old['entrypoint'] and m.get('icon','')==old.get('icon',''),'Update must preserve entrypoint and icon paths')
+        check(m['version']!=old['version'],'Version already installed')
+        fields=record_fields(target,m)
+        temp=Path(tempfile.mkdtemp(prefix='.update-',dir=target.parent))
+        try:
+            validate(z,temp); ensure_stopped(target)
+            os.rename(target,backup)
+            try: os.rename(temp,target)
+            except BaseException:
+                os.rename(backup,target); raise
+        finally:
+            if temp.exists(): shutil.rmtree(temp)
+    # Keep the old version until the caller explicitly commits the transaction.
+    return fields
+
+def remove_stage(appid):
+    target,m=installed_record(appid); ensure_stopped(target)
+    backup=pending_path(target); check(not backup.exists() and not backup.is_symlink(),'Pending operation: recover it first')
+    fields=record_fields(target,m); os.rename(target,backup); return fields
+
+def resolve_pending(appid,rollback):
+    check(re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}',appid),'Invalid package ID')
+    target=root()/appid; backup=pending_path(target)
+    check(backup.is_dir() and not backup.is_symlink() and backup.resolve()==backup,'No pending package operation')
+    check(not (backup/'manifest.json').is_symlink(),'Invalid backup manifest')
+    m=load_json((backup/'manifest.json').read_bytes()); check(m['id']==appid,'Backup ID mismatch')
+    if rollback:
+        if target.exists() or target.is_symlink():
+            installed_record(appid); ensure_stopped(target)
+            # Keep current files until the old version is restored.
+            temp=Path(tempfile.mkdtemp(prefix='.rollback-',dir=target.parent)); temp.rmdir()
+            os.rename(target,temp)
+            try: os.rename(backup,target)
+            except BaseException: os.rename(temp,target); raise
+            shutil.rmtree(temp)
+        else: os.rename(backup,target)
+    else: shutil.rmtree(backup)
+    return record_fields(target,m)
+
 def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='command',required=True)
     b=sub.add_parser('build'); b.add_argument('source',type=Path); b.add_argument('output',type=Path)
     for cmd in ('verify','inspect','install','launcher-preview','launcher-install'):
         b=sub.add_parser(cmd); b.add_argument('package',type=Path)
+    for cmd in ('verify-installed','launcher-info','launcher-remove','launcher-finalize','launcher-rollback','uninstall'):
+        b=sub.add_parser(cmd); b.add_argument('id')
+    for cmd in ('launcher-update','update'):
+        b=sub.add_parser(cmd); b.add_argument('package',type=Path); b.add_argument('id')
     a=p.parse_args()
     try:
+        if a.command in ('verify-installed','launcher-info','launcher-remove','launcher-finalize','launcher-rollback','uninstall','launcher-update','update'):
+            # Serialize destructive package operations within this user account.
+            import fcntl
+            base=root(); base.mkdir(parents=True,exist_ok=True,mode=0o700)
+            check(base.resolve()==base,'Invalid package root')
+            with (base/'.lock').open('a') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX)
+                if a.command in ('launcher-update','update'):
+                    fields=update_package(a.package,a.id)
+                    if a.command=='update': resolve_pending(a.id,False)
+                elif a.command in ('launcher-remove','uninstall'):
+                    fields=remove_stage(a.id)
+                    if a.command=='uninstall': resolve_pending(a.id,False)
+                elif a.command in ('launcher-finalize','launcher-rollback'):
+                    fields=resolve_pending(a.id,a.command=='launcher-rollback')
+                else:
+                    target,m=installed_record(a.id); fields=record_fields(target,m)
+                    if a.command=='launcher-info': fields[5]=f"{m['version']} / {m['arch']} / ABI {m['sdk_abi']} / {sum(v['size'] for v in m['files'].values())} bytes"
+                print('|'.join(fields)); return
         if a.command in ('launcher-preview','launcher-install'):
             launcher_record(a.package,a.command=='launcher-install'); return
         if a.command=='build': m=build(a.source,a.output)

@@ -37,7 +37,7 @@ static void open_context(Launcher *s,int i){if(s->popup||s->moving||i<0)return;i
 static void change_page(Pso *p,Launcher *s,int delta){int page=s->grid_page+delta;if(page>=0&&page<registry_pages){s->grid_page=page;s->previous_app=-1;s->status=NULL;/* same slot focus */ (void)p;}}
 static void header(Pso *p,Launcher *s,int *next){
  pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,48,W-2*PSO_SS_MARGIN,PSO_SS_HEADER},NULL);
- pso_text(p,80,72,tv_tr(s->page==3?(manager.mode>=4?"Install .psoapp":manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
+ pso_text(p,80,72,tv_tr(s->page==3?(manager.mode==6?"Uninstall .psoapp":manager.mode>=4?(package_update_index<0?"Install .psoapp":"Update .psoapp"):manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
  if(s->page==0){
   char number[48];snprintf(number,sizeof number,"%d / %d",s->grid_page+1,registry_pages);
   pso_widget_enabled(p,s->grid_page>0);if(pso_button(p,(SDL_Rect){680,64,100,54},"<"))change_page(p,s,-1);
@@ -163,11 +163,11 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
    }
 
    if(pso_button(p,(SDL_Rect){530,270,860,64},s->context_slot<0?tv_tr("Add to favorites"):tv_tr("Remove from favorites"))){if(s->context_slot<0)target=3;else{s->slots[s->context_slot]=-1;close=true;}}
-   if(pso_button(p,(SDL_Rect){530,350,860,64},tv_tr("Information")))target=4;
+   if(pso_button(p,(SDL_Rect){530,350,860,64},tv_tr("Information"))){target=4;package_draft=(TvApp){0};if(package_managed(s->context_app))package_record("launcher-info",apps[s->context_app].id,&package_draft);}
    if(s->context_slot<0){pso_widget_enabled(p,manager.writable&&!child);
-    if(pso_button(p,(SDL_Rect){530,430,860,64},tv_tr("Edit application"))){manager_begin(p,s->context_app);next=3;close=true;}
+    if(pso_button(p,(SDL_Rect){530,430,860,64},tv_tr(package_managed(s->context_app)?"Update .psoapp":"Edit application"))){if(package_managed(s->context_app)){if(package_begin(p,s->context_position)){package_update_index=s->context_app;next=3;close=true;}}else{manager_begin(p,s->context_app);next=3;close=true;}}
     if(pso_button(p,(SDL_Rect){530,510,860,64},tv_tr("Move application"))){s->moving=true;s->move_position=s->context_position;s->pointer_used=false;close=true;}
-    if(pso_button(p,(SDL_Rect){530,590,860,64},tv_tr("Remove application"))){manager.list.selected=s->context_app;manager.mode=3;manager.status=NULL;next=3;close=true;}
+    if(pso_button(p,(SDL_Rect){530,590,860,64},tv_tr(package_managed(s->context_app)?"Uninstall .psoapp":"Remove application"))){manager.list.selected=s->context_app;manager.mode=package_managed(s->context_app)?6:3;manager.status=NULL;next=3;close=true;}
     pso_widget_enabled(p,true);
    }
   }else if(s->popup==5){
@@ -195,7 +195,7 @@ static void draw(Pso *p,Launcher *s,SDL_Renderer *renderer,SDL_Texture **icons,d
    pso_choice(p,(SDL_Rect){530,340,860,74},tv_tr("Keyboard mode"),modes,3,&s->keyboard_mode);
   }else if(s->popup==3){
    for(int i=0;i<3;i++){char label[160];snprintf(label,sizeof label,"%s : %s",tv_tr(slot_names[i]),s->slots[i]<0?tv_tr("Empty"):translated_names[s->slots[i]]);if(pso_button(p,(SDL_Rect){530,320+i*80,860,64},label)){for(int j=0;j<3;j++)if(s->slots[j]==s->context_app)s->slots[j]=-1;s->slots[i]=s->context_app;close=true;}}
-  }else{pso_key_value(p,(SDL_Rect){530,320,860,60},tv_tr("Name"),translated_names[s->context_app]);char executable[4096],metadata[128];app_info(s->context_app,executable,sizeof executable,metadata,sizeof metadata);pso_key_value(p,(SDL_Rect){530,390,860,60},tv_tr("Size / date"),metadata);pso_text_ellipsis(p,(SDL_Rect){530,455,860,50},executable,PSO_TEXT_LEFT);pso_text_wrapped(p,(SDL_Rect){530,520,860,170},translated_descriptions[s->context_app],45,3);}
+  }else{pso_key_value(p,(SDL_Rect){530,320,860,60},tv_tr("Name"),translated_names[s->context_app]);char executable[4096],metadata[128];app_info(s->context_app,executable,sizeof executable,metadata,sizeof metadata);pso_key_value(p,(SDL_Rect){530,390,860,60},tv_tr("Size / date"),metadata);pso_text_ellipsis(p,(SDL_Rect){530,455,860,50},executable,PSO_TEXT_LEFT);pso_text_wrapped(p,(SDL_Rect){530,520,860,170},translated_descriptions[s->context_app],45,3);if(package_draft.args[0]&&package_managed(s->context_app))pso_text_ellipsis(p,(SDL_Rect){530,700,860,48},package_draft.args,PSO_TEXT_LEFT);}
   if(pso_button(p,(SDL_Rect){530,760,860,64},tv_tr("Back"))||pso_back(p))close=true;
   if(close||target!=s->popup){pso_modal_end(p,&s->modal,true);s->popup=close?0:target;}else pso_modal_end(p,&s->modal,false);
  }else if(s->page!=0&&s->page!=3&&pso_back(p))next=0;
