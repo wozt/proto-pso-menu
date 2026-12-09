@@ -22,3 +22,14 @@ ${CC:-cc} -std=c11 "$source/examples/minimal.c" $flags -o "$out"
 PSO_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     "$out"
+
+appflags=$(PKG_CONFIG_PATH="$pkgdir" pkg-config --cflags --libs pso-app)
+appflags=$(printf '%s\n' "$appflags" | sed "s|-I/usr/local|-I$stage/usr/local|g;s|-L/usr/local|-L$stage/usr/local|g")
+appout="$stage/pso-installed-app"
+# shellcheck disable=SC2086
+${CC:-cc} -std=c11 "$source/examples/app_runtime.c" $appflags -o "$appout"
+preset=$(find "$stage" -path '*/proto-pso-menu/presets/sweetspot.conf' -print -quit)
+test -n "$preset"
+assets=$(dirname "$(dirname "$preset")")
+SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    "$appout" --smoke --assets "$assets"

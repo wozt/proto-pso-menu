@@ -187,6 +187,24 @@ pkg.generate(lib,description:'Lightweight PSO-inspired SDL2 UI library',subdirs:
              requires:['sdl2','SDL2_ttf'])
 pkg.generate(gleslib,filebase:'pso-gles',description:'Optional PSO Menu GLES2 CRT presenter',subdirs:'.')
 
+# 0984a: additive runtime; existing core and GLES packages are unchanged.
+app_assets=join_paths(get_option('prefix'),get_option('datadir'),'proto-pso-menu')
+applib=both_libraries('pso-app','src/app_runtime.c',include_directories:inc,
+  link_with:gleslib,dependencies:pso_dep,
+  c_args:['-DPSO_APP_ASSETS="'+app_assets+'"'],install:true,version:'1.0.0',soversion:'1')
+app_dep=declare_dependency(link_with:applib,dependencies:pso_dep,include_directories:inc)
+install_headers('include/pso_app.h')
+pkg.generate(applib,filebase:'pso-app',description:'Standalone PSO application runtime',subdirs:'.',requires:['psomenu','pso-gles'])
+app_example=executable('pso-app-example','examples/app_runtime.c',dependencies:app_dep,install:true)
+test('app-runtime-smoke',app_example,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+if have_gles
+  app_xvfb=find_program('xvfb-run',required:false)
+  if app_xvfb.found()
+    test('app-runtime-gles-smoke',app_xvfb,args:['-a',app_example,'--gl-smoke','--assets',meson.project_source_root()],timeout:120)
+  endif
+endif
+
+
 install_subdir('assets/controls/kenney',install_dir:join_paths(get_option('datadir'),'proto-pso-menu','assets','controls'))
 
 control_icons_test=executable('control-icons-test','tests/control_icons.c',dependencies:pso_dep)
