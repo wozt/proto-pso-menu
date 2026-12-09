@@ -218,3 +218,11 @@ if have_gles
     test('app-services-gles-smoke',app_xvfb,args:['-a',app_services,'--gl-smoke','--assets',meson.project_source_root()],timeout:120)
   endif
 endif
+
+# 0985a: portable PSO application packages.
+pso_package_python = find_program('python3', required:false)
+if pso_package_python.found()
+  test('pso-package-format', pso_package_python,
+    args:[files('tests/pso_package.py')[0],files('tools/pso-package')[0]],timeout:120)
+endif
+install_data('tools/pso-package',install_dir:get_option('bindir'),install_mode:'rwxr-xr-x')

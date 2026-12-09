@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""PSO package format v1: local packages, no install scripts, no root required."""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import stat
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+
+MAX_TOTAL = 512 * 1024 * 1024
+MAX_FILES = 4096
+ARCHES = {'x86_64': 62, 'aarch64': 183, 'armv7l': 40}
+
+def check(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+def safe(name):
+    check(isinstance(name, str) and len(name) <= 512 and all(re.fullmatch(r'[A-Za-z0-9._-]+', x) and x not in ('.', '..') for x in name.split('/')), 'Unsafe path: ' + str(name))
+    return name
+
+def identity(m):
+    check(type(m) is dict and type(m.get('format')) is int and m['format'] == 1, 'Unsupported format')
+    check(m.get('sdk_abi') == 1 and type(m['sdk_abi']) is int, 'Unsupported SDK ABI')
+    for key, pattern in [('id', r'[a-z0-9][a-z0-9_-]{0,62}'), ('version', r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?')]:
+        check(isinstance(m.get(key), str) and re.fullmatch(pattern, m[key]) and len(m[key]) < 64, 'Invalid ' + key)
+    check(m.get('arch') in ARCHES, 'Unsupported architecture')
+    for key, limit in [('name', 95), ('description', 511)]:
+        value = m.get(key, '')
+        check(isinstance(value, str) and len(value.encode('utf-8')) <= limit and not any(ord(c)<32 or c=='|' for c in value) and (key!='name' or value), 'Invalid ' + key)
+    check(safe(m.get('entrypoint')).startswith('bin/'), 'Entrypoint must be under bin/')
+    if m.get('icon'): check(safe(m['icon']).startswith('assets/'), 'Icon must be under assets/')
+    return m
+
+def unique(pairs):
+    d = {}
+    for k,v in pairs:
+        check(k not in d, 'Duplicate JSON key: '+k)
+        d[k] = v
+    return d
+
+def load_json(data):
+    check(len(data) <= 1024*1024, 'Manifest too large')
+    return identity(json.loads(data, object_pairs_hook=unique))
+
+def elf(data, arch):
+    check(len(data)>=20 and data[:4]==b'\x7fELF' and data[5]==1 and data[4]==(1 if arch=='armv7l' else 2) and int.from_bytes(data[18:20],'little')==ARCHES[arch] and int.from_bytes(data[16:18],'little') in (2,3), 'Entrypoint ELF architecture/type mismatch')
+
+def digest(stream, out=None):
+    h=hashlib.sha256(); n=0
+    while True:
+        b=stream.read(65536)
+        if not b: break
+        n+=len(b); check(n<=MAX_TOTAL,'File too large'); h.update(b)
+        if out is not None: out.write(b)
+    return h.hexdigest(), n
+
+def validate(z, dest=None):
+    infos=z.infolist(); check(0<len(infos)<=MAX_FILES+1,'Invalid number of files')
+    names=set(); total=0
+    for i in infos:
+        safe(i.filename); check(i.filename not in names,'Duplicate archive path'); names.add(i.filename)
+        check(not i.is_dir() and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and not i.flag_bits&1,'Only unencrypted regular files allowed')
+        check(i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),'Unsupported compression')
+        total+=i.file_size; check(total<=MAX_TOTAL,'Package too large')
+    check('manifest.json' in names and z.getinfo('manifest.json').file_size<=1024*1024,'Missing/oversized manifest')
+    m=load_json(z.read('manifest.json')); files=m.get('files')
+    check(type(files) is dict and set(files)==names-{'manifest.json'},'Manifest file list mismatch')
+    check(m['entrypoint'] in files and (not m.get('icon') or m['icon'] in files),'Missing entrypoint/icon')
+    with z.open(m['entrypoint']) as f: elf(f.read(20),m['arch'])
+    for name in sorted(files):
+        check(name.startswith(('bin/','assets/')),'Unexpected package member')
+        meta=files[name]; check(type(meta) is dict and type(meta.get('size')) is int and meta['size']==z.getinfo(name).file_size and isinstance(meta.get('sha256'),str) and re.fullmatch('[a-f0-9]{64}',meta['sha256']), 'Invalid file metadata')
+        with z.open(name) as f:
+            if dest is None: h,n=digest(f)
+            else:
+                p=dest/name; p.parent.mkdir(parents=True,exist_ok=True)
+                with p.open('xb') as out: h,n=digest(f,out)
+                p.chmod(0o700 if name.startswith('bin/') else 0o600)
+        check(h==meta['sha256'] and n==meta['size'],'Integrity mismatch: '+name)
+    if dest is not None: (dest/'manifest.json').write_text(json.dumps(m,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    return m
+
+def build(source, output):
+    source=source.resolve(); output=output.resolve()
+    check(not output.is_relative_to(source),'Output must be outside source tree')
+    manifest=source/'manifest.json'; check(manifest.is_file() and not manifest.is_symlink(),'Missing manifest')
+    m=load_json(manifest.read_bytes()); files={}; paths=[]; total=0
+    for p in sorted(source.rglob('*')):
+        check(not p.is_symlink(),'Symlinks not allowed')
+        if p.is_dir(): continue
+        check(p.is_file(),'Not a regular file')
+        name=safe(p.relative_to(source).as_posix())
+        if name=='manifest.json': continue
+        check(name.startswith(('bin/','assets/')),'Unexpected source file: '+name)
+        with p.open('rb') as f: h,n=digest(f)
+        total+=n; check(total<=MAX_TOTAL and len(paths)<MAX_FILES,'Package limits exceeded')
+        files[name]={'sha256':h,'size':n}; paths.append((p,name))
+    m['files']=files
+    output.parent.mkdir(parents=True,exist_ok=True)
+    fd,tmp=tempfile.mkstemp(dir=output.parent); os.close(fd)
+    try:
+        with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr('manifest.json',json.dumps(m,ensure_ascii=False,sort_keys=True));
+            for p,name in paths: z.write(p,name)
+        with zipfile.ZipFile(tmp) as z: validate(z)
+        os.replace(tmp,output)
+    finally: Path(tmp).unlink(missing_ok=True)
+    return m
+
+def root():
+    base=Path(os.environ.get('XDG_DATA_HOME') or Path.home()/'.local/share')
+    check(base.is_absolute(),'XDG_DATA_HOME must be absolute')
+    return base/'pso'/'packages'
+
+def install(package):
+    with zipfile.ZipFile(package) as z:
+        m=validate(z); check(m['arch']==platform.machine(),'Package architecture does not match host')
+        base=root(); base.mkdir(parents=True,exist_ok=True,mode=0o700)
+        target=base/m['id']; check(not target.exists() and not target.is_symlink(),'Already installed; upgrades are not supported yet')
+        temp=Path(tempfile.mkdtemp(prefix='.install-',dir=base))
+        try:
+            validate(z,temp)
+            # Rename into a freshly reserved directory; never replace an installed package.
+            target.mkdir(mode=0o700)
+            try: os.rename(temp,target)
+            except BaseException:
+                target.rmdir(); raise
+        finally:
+            if temp.exists(): shutil.rmtree(temp)
+    print('Installed:',target)
+    print('Executable:',target/m['entrypoint'])
+    if m.get('icon'): print('Icon:',target/m['icon'])
+    return m
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='command',required=True)
+    b=sub.add_parser('build'); b.add_argument('source',type=Path); b.add_argument('output',type=Path)
+    for cmd in ('verify','inspect','install'):
+        b=sub.add_parser(cmd); b.add_argument('package',type=Path)
+    a=p.parse_args()
+    try:
+        if a.command=='build': m=build(a.source,a.output)
+        elif a.command=='install': m=install(a.package)
+        else:
+            with zipfile.ZipFile(a.package) as z: m=validate(z)
+        if a.command=='inspect': print(json.dumps(m,indent=2,ensure_ascii=False))
+        else: print(f"OK: {m['id']} {m['version']} ({m['arch']})")
+    except (ValueError,TypeError,KeyError,OSError,zipfile.BadZipFile,RuntimeError) as e: p.exit(1,f'PSO package: {e}\n')
+if __name__=='__main__': main()
