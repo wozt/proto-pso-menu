@@ -145,6 +145,18 @@ static const char *const tv_keys[]={
  "Package rejected",
  "Update .psoapp",
  "Uninstall .psoapp",
+ "Package operation",
+ "Verifying package",
+ "Extracting package",
+ "Checking installed files",
+ "Finalizing package",
+ "Cancelling operation",
+ "Operation cancelled",
+ "Package installed",
+ "Package updated",
+ "Package removed",
+ "Package recovery pending",
+ "Allow downgrade",
  "Increase per level"
 };
 #define TV_KEY_COUNT (sizeof tv_keys/sizeof tv_keys[0])

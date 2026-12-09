@@ -136,3 +136,15 @@ Install only trusted packages	Nur vertrauenswürdige Pakete installieren
 Package rejected	Paket abgelehnt
 Update .psoapp	.psoapp aktualisieren
 Uninstall .psoapp	.psoapp deinstallieren
+Package operation	Paketvorgang
+Verifying package	Paket wird geprüft
+Extracting package	Paket wird entpackt
+Checking installed files	Installierte Dateien werden geprüft
+Finalizing package	Paket wird fertiggestellt
+Cancelling operation	Vorgang wird abgebrochen
+Operation cancelled	Vorgang abgebrochen
+Package installed	Paket installiert
+Package updated	Paket aktualisiert
+Package removed	Paket deinstalliert
+Package recovery pending	Paketwiederherstellung erforderlich
+Allow downgrade	Downgrade erlauben

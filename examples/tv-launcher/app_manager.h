@@ -11,6 +11,26 @@ static char package_tool[4096]="tools/pso-package";
 static TvApp package_draft;
 static char package_path[4096];
 static int package_update_index=-1;
+#include "package_job.h"
+static bool package_allow_downgrade;
+static char package_expected[65],package_version[64],package_transaction_id[64];
+static PackageKind package_transaction;
+static const char *package_outcome;
+static bool package_cleanup(PackageKind kind,bool rollback){
+ const char *verb=kind==PACKAGE_INSTALL?(rollback?"launcher-install-abort":"launcher-install-finish"):(rollback?"launcher-rollback":"launcher-finalize");
+ return package_job_start(rollback?PACKAGE_ABORT:PACKAGE_FINISH,verb,package_transaction_id,NULL,false,NULL,false);
+}
+/* A normal window close drains the helper and rolls back an unregistered
+ * staged operation. No SIGKILL: the child owns the transactional renames. */
+static void package_job_shutdown(void){
+ if(!package_job.active)return;
+ package_job_cancel();while(!package_job_poll())SDL_Delay(10);
+ PackageKind kind=package_job.kind;
+ if((kind==PACKAGE_INSTALL||kind==PACKAGE_UPDATE||kind==PACKAGE_REMOVE)&&(package_job.success||package_job.commit_seen)){
+  if(package_cleanup(kind,true)){while(!package_job_poll())SDL_Delay(10);if(package_job.success)return;}
+  fprintf(stderr,"Package recovery pending: %s\n",package_transaction_id);
+ }else if((kind==PACKAGE_FINISH||kind==PACKAGE_ABORT)&&!package_job.success)fprintf(stderr,"Package recovery pending: %s\n",package_transaction_id);
+}
 static bool package_record_ex(const char *verb,const char *path,const char *id,TvApp *out){
 #if defined(__unix__)
  int fd[2];if(pipe(fd))return false;
@@ -27,10 +47,7 @@ static bool package_record_ex(const char *verb,const char *path,const char *id,T
  while((n=read(fd[0],chunk,sizeof chunk))!=0){if(n<0){if(errno==EINTR)continue;ok=false;break;}if((size_t)n>=sizeof line-used)ok=false;else if(ok){memcpy(line+used,chunk,(size_t)n);used+=(size_t)n;}}
  close(fd[0]);int status;pid_t got;do{got=waitpid(pid,&status,0);}while(got<0&&errno==EINTR);
  if(!ok||got!=pid||!WIFEXITED(status)||WEXITSTATUS(status)||!used||line[used-1]!='\n')return false;
- line[--used]=0;TvApp d={0};char *fields[]={d.id,d.name,d.desc,d.command,d.icon,d.args};size_t caps[]={64,96,512,256,256,512};char *v=line;
- for(int i=0;i<6;i++){char *sep=strchr(v,'|');if(i<5){if(!sep)return false;*sep=0;}else if(sep)return false;if(strlen(v)>=caps[i])return false;strcpy(fields[i],v);if(i<5)v=sep+1;}
- if(!app_record_valid(&d))return false;
- *out=d;return true;
+ line[--used]=0;return package_parse_record(line,out);
 #else
  (void)verb;(void)path;(void)id;(void)out;return false;
 #endif
@@ -44,7 +61,7 @@ static bool package_managed(int i){
  return n>0&&(size_t)n<sizeof prefix&&!strncmp(apps[i].command,prefix,(size_t)n);
 }
 static bool package_begin(Pso *p,int position){
- package_update_index=-1;
+ package_update_index=-1;package_allow_downgrade=false;package_expected[0]=package_version[0]=0;
  const char *home=SDL_getenv("HOME");if(!home)home="/";
  if(!pso_file_browser_open(&manager.browser,home,false))return false;
  manager.add_position=position;manager.mode=4;manager.status=NULL;pso_focus_reset(p);return true;
@@ -89,12 +106,69 @@ static bool manager_open_keyboard(Pso *p,TvManager *m,int i){
 }
 static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
  TvManager *m=&manager;int index=m->list.selected;
+ if(m->mode==7){
+  if(package_job_poll()){
+   PackageKind kind=package_job.kind;TvApp result=package_job.result;
+   bool ok=package_job.success,cancelled=package_job.cancel_requested||package_job.cancelled;
+   if(kind==PACKAGE_PREVIEW){
+    char extra;bool token=ok&&sscanf(result.args,"%63s %64s %c",package_version,package_expected,&extra)==2&&strlen(package_expected)==64&&strspn(package_expected,"0123456789abcdef")==64;
+    if(!cancelled&&token&&(package_update_index<0?app_find(result.id)<0:app_find(result.id)==package_update_index)){
+     result.args[0]=0;package_draft=result;m->mode=5;m->status=NULL;
+    }else{m->mode=4;m->status=cancelled?"Operation cancelled":"Package rejected";}
+    pso_focus_reset(p);return false;
+   }
+   if(kind==PACKAGE_FINISH||kind==PACKAGE_ABORT){
+    m->mode=8;m->status=ok?package_outcome:"Package recovery pending";pso_focus_reset(p);return false;
+   }
+   bool committed=false;
+   package_outcome=cancelled?"Operation cancelled":"Package rejected";
+   if(ok&&!cancelled&&m->writable&&!s->test_mode&&!strcmp(result.id,package_transaction_id)){
+    TvApp next[N];memcpy(next,apps,sizeof next);
+    int i=app_find(result.id),pos=m->add_position,count=app_count;
+    if(kind==PACKAGE_INSTALL&&i<0&&count<N&&pos>=1&&pos<=N&&app_at(pos)<0&&
+       !strcmp(result.command,package_draft.command)&&!strcmp(result.name,package_draft.name)&&!strcmp(result.desc,package_draft.desc)&&!strcmp(result.icon,package_draft.icon)){
+     result.position=pos;next[count++]=result;committed=manager_commit(s,next,count);
+     if(committed){s->grid_page=(pos-1)/TV_CELLS;s->apps.selected=(pos-1)%TV_CELLS;}
+    }else if(kind==PACKAGE_UPDATE&&i>=0&&i==package_update_index&&package_managed(i)&&!app_running(i)&&!strcmp(result.command,apps[i].command)&&!strcmp(result.icon,apps[i].icon)){
+     result.position=apps[i].position;strcpy(result.args,apps[i].args);next[i]=result;committed=manager_commit(s,next,count);
+    }else if(kind==PACKAGE_REMOVE&&i>=0&&package_managed(i)&&!app_running(i)&&!strcmp(result.command,apps[i].command)){
+     memmove(next+i,next+i+1,(size_t)(count-i-1)*sizeof *next);memset(next+count-1,0,sizeof *next);committed=manager_commit(s,next,count-1);
+    }
+    package_outcome=committed?(kind==PACKAGE_REMOVE?"Package removed":kind==PACKAGE_UPDATE?"Package updated":"Package installed"):"Registry not saved";
+    if(committed&&m->status&&!strcmp(m->status,"Registry saved; settings not saved"))package_outcome=m->status;
+   }
+   if(ok||package_job.commit_seen){
+    if(package_cleanup(kind,!committed)){m->status=NULL;return false;}
+    package_outcome="Package recovery pending";
+   }
+   m->mode=8;m->status=package_outcome;pso_focus_reset(p);return false;
+  }
+  const char *phase=package_job.cancel_requested?"Cancelling operation":(package_job.commit_seen||package_job.kind==PACKAGE_FINISH||package_job.kind==PACKAGE_ABORT)?"Finalizing package":package_job.phase==2?"Extracting package":package_job.phase==3?"Checking installed files":"Verifying package";
+  pso_text(p,100,250,tv_tr(phase));
+  PsoTheme current;pso_get_theme(p,&current);
+  SDL_Rect bar={100,355,1720,48};
+  if(package_job.total&&!package_job.commit_seen&&!package_job.cancel_requested&&package_job.kind!=PACKAGE_FINISH&&package_job.kind!=PACKAGE_ABORT){
+   float fraction=(float)((double)package_job.bytes/(double)package_job.total);
+   char number[128];snprintf(number,sizeof number,"%u%%  /  %.2f / %.2f MiB",(unsigned)(100.0*fraction),(double)package_job.bytes/1048576.0,(double)package_job.total/1048576.0);
+   pso_bar(p,bar,fraction,current.edge);pso_text_aligned(p,(SDL_Rect){100,430,1720,60},number,PSO_TEXT_CENTER);
+  }else pso_progress_indeterminate(p,bar,SDL_GetTicks()/1000.0,current.edge);
+  pso_widget_enabled(p,package_job.cancellable);
+  bool cancel=pso_button(p,(SDL_Rect){540,650,840,74},tv_tr("Cancel"));pso_widget_enabled(p,true);
+  if((cancel||pso_back(p))&&package_job.cancellable)package_job_cancel();
+  return false;
+ }
+ if(m->mode==8){
+  pso_text(p,100,250,tv_tr(m->status?m->status:"Package rejected"));
+  if(pso_button(p,(SDL_Rect){540,650,840,74},tv_tr("Back"))||pso_back(p)){m->mode=0;return true;}
+  return false;
+ }
  if(m->mode==4){
   pso_text(p,100,170,tv_tr(package_update_index<0?"Install .psoapp":"Update .psoapp"));int r=pso_file_browser(p,(SDL_Rect){100,230,1720,680},&m->browser);
   if(r<0){m->mode=0;return true;}
   if(r>0){const char *v=m->browser.result;size_t n=strlen(v);
-   if(n>=sizeof package_path||n<7||strcmp(v+n-7,".psoapp")||!package_record("launcher-preview",v,&package_draft)||(package_update_index<0?app_find(package_draft.id)>=0:app_find(package_draft.id)!=package_update_index)){m->status="Package rejected";pso_focus_reset(p);}
-   else{strcpy(package_path,v);m->mode=5;m->status=NULL;pso_focus_reset(p);}
+   if(n>=sizeof package_path||n<7||strcmp(v+n-7,".psoapp"))m->status="Package rejected";
+   else{strcpy(package_path,v);if(package_job_start(PACKAGE_PREVIEW,"launcher-preview",package_path,NULL,false,NULL,true)){m->mode=7;m->status=NULL;}else m->status="Package rejected";}
+   pso_focus_reset(p);
   }return false;
  }
  if(m->mode==6){
@@ -102,36 +176,25 @@ static bool manager_draw(Pso *p,Launcher *s,PsoTheme base){
   if(!package_managed(i)){m->mode=0;return true;}
   pso_text(p,100,220,tv_tr("Uninstall .psoapp"));pso_text(p,100,310,apps[i].name);
   if(pso_button(p,(SDL_Rect){100,450,840,90},tv_tr("Uninstall .psoapp"))){
-   TvApp removed={0};char id[64];strcpy(id,apps[i].id);
-   if(!m->writable||s->test_mode||app_running(i)||!package_record("launcher-remove",id,&removed))m->status="Package rejected";
-   else if(strcmp(removed.command,apps[i].command)){package_record("launcher-rollback",id,&removed);m->status="Package rejected";}
-   else{TvApp next[N];memcpy(next,apps,sizeof next);memmove(next+i,next+i+1,(size_t)(app_count-i-1)*sizeof *next);memset(next+app_count-1,0,sizeof *next);
-    if(manager_commit(s,next,app_count-1)){if(!package_record("launcher-finalize",id,&removed))fprintf(stderr,"Package cleanup pending: %s\n",id);m->mode=0;return true;}
-    if(!package_record("launcher-rollback",id,&removed))fprintf(stderr,"Package recovery pending: %s\n",id);
-   }
+   if(!m->writable||s->test_mode||app_running(i))m->status="Package rejected";
+   else{strcpy(package_transaction_id,apps[i].id);package_transaction=PACKAGE_REMOVE;
+    if(package_job_start(PACKAGE_REMOVE,"launcher-remove",package_transaction_id,NULL,false,NULL,true)){m->mode=7;m->status=NULL;pso_focus_reset(p);return false;}
+    m->status="Package rejected";}
   }
   if(pso_button(p,(SDL_Rect){980,450,840,90},tv_tr("Cancel"))||pso_back(p)){m->mode=0;return true;}
-  if(m->status)pso_text(p,100,760,tv_tr(m->status));
-  return false;
+  if(m->status)pso_text(p,100,760,tv_tr(m->status));return false;
  }
  if(m->mode==5){
-  pso_text(p,100,220,package_draft.name);pso_text_wrapped(p,(SDL_Rect){100,300,1720,180},package_draft.desc,80,3);
-  pso_text(p,100,510,tv_tr("Install only trusted packages"));
+  pso_text(p,100,220,package_draft.name);pso_text(p,100,280,package_version);pso_text_wrapped(p,(SDL_Rect){100,340,1720,130},package_draft.desc,80,2);
+  pso_text(p,100,490,tv_tr("Install only trusted packages"));
+  if(package_update_index>=0)pso_toggle(p,(SDL_Rect){100,550,1720,64},tv_tr("Allow downgrade"),&package_allow_downgrade);
   if(pso_button(p,(SDL_Rect){100,650,840,74},tv_tr(package_update_index<0?"Install .psoapp":"Update .psoapp"))){
-   if(package_update_index>=0){
-    int i=package_update_index;TvApp installed={0};
-    if(!m->writable||s->test_mode||!package_managed(i)||app_running(i)||strcmp(apps[i].id,package_draft.id)||!package_record_ex("launcher-update",package_path,apps[i].id,&installed))m->status="Package rejected";
-    else{char id[64];strcpy(id,apps[i].id);TvApp next[N];memcpy(next,apps,sizeof next);installed.position=apps[i].position;strcpy(installed.args,apps[i].args);next[i]=installed;
-     if(manager_commit(s,next,app_count)){if(!package_record("launcher-finalize",id,&installed))fprintf(stderr,"Package cleanup pending: %s\n",id);m->mode=0;return true;}
-     if(!package_record("launcher-rollback",id,&installed))fprintf(stderr,"Package recovery pending: %s\n",id);
-    }
-    return false;
+   int i=package_update_index,pos=m->add_position;
+   bool valid=m->writable&&!s->test_mode&&(i>=0?(package_managed(i)&&!app_running(i)&&!strcmp(apps[i].id,package_draft.id)):(app_count<N&&pos>=1&&pos<=N&&app_at(pos)<0&&app_find(package_draft.id)<0));
+   if(valid){strcpy(package_transaction_id,package_draft.id);package_transaction=i>=0?PACKAGE_UPDATE:PACKAGE_INSTALL;
+    if(package_job_start(package_transaction,i>=0?"launcher-update":"launcher-install-stage",package_path,i>=0?package_transaction_id:NULL,i>=0&&package_allow_downgrade,package_expected,true)){m->mode=7;m->status=NULL;pso_focus_reset(p);return false;}
    }
-   TvApp installed={0};int pos=m->add_position;
-   if(!m->writable||s->test_mode||app_count>=N||pos<1||pos>N||app_at(pos)>=0||app_find(package_draft.id)>=0)m->status="Package rejected";
-   else if(!package_record("launcher-install",package_path,&installed)||strcmp(installed.id,package_draft.id)||strcmp(installed.command,package_draft.command)||strcmp(installed.name,package_draft.name)||strcmp(installed.desc,package_draft.desc)||strcmp(installed.icon,package_draft.icon))m->status="Package rejected";
-   else{TvApp next[N];memcpy(next,apps,sizeof next);installed.position=pos;next[app_count]=installed;
-    if(manager_commit(s,next,app_count+1)){s->grid_page=(pos-1)/TV_CELLS;s->apps.selected=(pos-1)%TV_CELLS;m->mode=0;return true;}}
+   m->status="Package rejected";
   }
   if(pso_button(p,(SDL_Rect){980,650,840,74},tv_tr("Cancel"))||pso_back(p)){m->mode=0;return true;}
   if(m->status)pso_text(p,100,760,tv_tr(m->status));return false;

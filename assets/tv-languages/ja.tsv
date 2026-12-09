@@ -136,3 +136,15 @@ Install only trusted packages	信頼できるパッケージのみインスト�
 Package rejected	パッケージが拒否されました
 Update .psoapp	.psoapp を更新
 Uninstall .psoapp	.psoapp をアンインストール
+Package operation	パッケージ操作
+Verifying package	パッケージを検証中
+Extracting package	パッケージを展開中
+Checking installed files	インストール済みファイルを確認中
+Finalizing package	パッケージ処理を確定中
+Cancelling operation	操作をキャンセル中
+Operation cancelled	操作をキャンセルしました
+Package installed	インストール完了
+Package updated	更新完了
+Package removed	削除完了
+Package recovery pending	パッケージの復旧が必要です
+Allow downgrade	ダウングレードを許可

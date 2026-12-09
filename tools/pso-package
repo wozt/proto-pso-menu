@@ -9,12 +9,74 @@ import re
 import shutil
 import stat
 import tempfile
+import select
+import time
+import sys
+from contextlib import contextmanager
 import zipfile
 from pathlib import Path, PurePosixPath
 
 MAX_TOTAL = 512 * 1024 * 1024
 MAX_FILES = 4096
 ARCHES = {'x86_64': 62, 'aarch64': 183, 'armv7l': 40}
+
+# The launcher keeps stdin open. Closing its write end requests cancellation.
+# Cancellation never interrupts the final rename/cleanup transaction.
+JOB = False
+COMMIT = False
+PHASE = 0
+DONE = TOTAL = 0
+LAST_PROGRESS = 0.0
+
+class Cancelled(ValueError):
+    pass
+
+def cancel_check():
+    if JOB and not COMMIT and select.select([0], [], [], 0)[0]:
+        os.read(0, 1)
+        raise Cancelled('Operation cancelled')
+
+def progress_phase(phase, total):
+    global PHASE, DONE, TOTAL, LAST_PROGRESS
+    cancel_check()
+    if not JOB:
+        return
+    PHASE, DONE, TOTAL = phase, 0, total
+    LAST_PROGRESS = time.monotonic()
+    print(f'@progress {PHASE} 0 {TOTAL}', flush=True)
+
+def progress_bytes(n):
+    global DONE, LAST_PROGRESS
+    cancel_check()
+    if not JOB or not PHASE:
+        return
+    DONE += n
+    now = time.monotonic()
+    if now - LAST_PROGRESS >= 0.05 or DONE == TOTAL:
+        print(f'@progress {PHASE} {DONE} {TOTAL}', flush=True)
+        LAST_PROGRESS = now
+
+def commit_barrier():
+    global COMMIT
+    cancel_check()
+    if JOB and not COMMIT:
+        COMMIT = True
+        print('@commit', flush=True)
+
+def manifest_token(m):
+    return hashlib.sha256(json.dumps(m, sort_keys=True, ensure_ascii=False,
+                                    separators=(',', ':')).encode('utf-8')).hexdigest()
+
+def check_token(m, expected):
+    check(expected is None or manifest_token(m) == expected,
+          'Package changed after confirmation; select it again')
+
+def version_key(version):
+    core, sep, suffix = version.partition('-')
+    # Keep format-1 version strings readable; compare numeric core components,
+    # then prerelease identifiers (numeric before text, release after prerelease).
+    return (tuple(map(int, core.split('.'))), not bool(sep),
+            tuple((0, int(x)) if x.isdecimal() else (1, x) for x in suffix.split('.')) if sep else ())
 
 def check(ok, msg):
     if not ok:
@@ -54,16 +116,19 @@ def elf(data, arch):
 def digest(stream, out=None):
     h=hashlib.sha256(); n=0
     while True:
+        cancel_check()
         b=stream.read(65536)
         if not b: break
         n+=len(b); check(n<=MAX_TOTAL,'File too large'); h.update(b)
         if out is not None: out.write(b)
+        progress_bytes(len(b))
     return h.hexdigest(), n
 
 def validate(z, dest=None):
     infos=z.infolist(); check(0<len(infos)<=MAX_FILES+1,'Invalid number of files')
     names=set(); total=0
     for i in infos:
+        cancel_check()
         safe(i.filename); check(i.filename not in names,'Duplicate archive path'); names.add(i.filename)
         check(not i.is_dir() and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG) and not i.flag_bits&1,'Only unencrypted regular files allowed')
         check(i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),'Unsupported compression')
@@ -73,6 +138,7 @@ def validate(z, dest=None):
     check(type(files) is dict and set(files)==names-{'manifest.json'},'Manifest file list mismatch')
     check(m['entrypoint'] in files and (not m.get('icon') or m['icon'] in files),'Missing entrypoint/icon')
     with z.open(m['entrypoint']) as f: elf(f.read(20),m['arch'])
+    progress_phase(2 if dest is not None else 1, total-z.getinfo('manifest.json').file_size)
     for name in sorted(files):
         check(name.startswith(('bin/','assets/')),'Unexpected package member')
         meta=files[name]; check(type(meta) is dict and type(meta.get('size')) is int and meta['size']==z.getinfo(name).file_size and isinstance(meta.get('sha256'),str) and re.fullmatch('[a-f0-9]{64}',meta['sha256']), 'Invalid file metadata')
@@ -118,39 +184,77 @@ def root():
     check(base.is_absolute(),'XDG_DATA_HOME must be absolute')
     return base/'pso'/'packages'
 
-def install(package):
+def new_pending_path(target):
+    return target.parent/('.newtxn-'+target.name)
+
+def no_pending(target):
+    for path in (pending_path(target), new_pending_path(target)):
+        check(not path.exists() and not path.is_symlink(), 'Pending package operation; recover it first')
+
+@contextmanager
+def package_lock():
+    import fcntl
+    base=root(); base.mkdir(parents=True,exist_ok=True,mode=0o700)
+    check(base.resolve()==base,'Invalid package root')
+    with (base/'.lock').open('a') as lock:
+        while True:
+            cancel_check()
+            try:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                time.sleep(0.03)
+        yield
+
+def install(package, expected=None, staged=False, quiet=False):
     with zipfile.ZipFile(package) as z:
         m=validate(z); check(m['arch']==platform.machine(),'Package architecture does not match host')
         base=root(); base.mkdir(parents=True,exist_ok=True,mode=0o700)
-        target=base/m['id']; check(not (base/('.pending-'+m['id'])).exists(),'Pending package operation'); check(not target.exists() and not target.is_symlink(),'Already installed; upgrades are not supported yet')
+        check_token(m,expected)
+        target=base/m['id']; no_pending(target)
+        check(not target.exists() and not target.is_symlink(),'Already installed; use update')
         temp=Path(tempfile.mkdtemp(prefix='.install-',dir=base))
         try:
-            validate(z,temp)
-            # Rename into a freshly reserved directory; never replace an installed package.
-            target.mkdir(mode=0o700)
-            try: os.rename(temp,target)
+            extracted=validate(z,temp); check_token(extracted,manifest_token(m))
+            commit_barrier()
+            marker=new_pending_path(target)
+            reserved=False
+            try:
+                if staged:
+                    with marker.open('x',encoding='utf-8') as stream:
+                        reserved=True
+                        json.dump(m,stream,ensure_ascii=False)
+                target.mkdir(mode=0o700)
+                try: os.rename(temp,target)
+                except BaseException:
+                    target.rmdir(); raise
             except BaseException:
-                target.rmdir(); raise
+                if reserved: marker.unlink(missing_ok=True)
+                raise
         finally:
             if temp.exists(): shutil.rmtree(temp)
-    print('Installed:',target)
-    print('Executable:',target/m['entrypoint'])
-    if m.get('icon'): print('Icon:',target/m['icon'])
+    stream=sys.stderr if quiet else sys.stdout
+    print('Installed:',target,file=stream)
+    print('Executable:',target/m['entrypoint'],file=stream)
+    if m.get('icon'): print('Icon:',target/m['icon'],file=stream)
     return m
 
-def launcher_record(package, commit=False):
+def launcher_record(package, commit=False, staged=False, expected=None):
     with zipfile.ZipFile(package) as z:
         m=validate(z)
         check(m['arch']==platform.machine(),'Package architecture does not match host')
+    check_token(m,expected)
     target=root()/m['id']
     fields=[m['id'],m['name'],m.get('description',''),str(target/m['entrypoint']),str(target/m['icon']) if m.get('icon') else '', '']
     for value, cap in zip(fields,(64,96,512,256,256,512)):
         check(len(value.encode('utf-8'))<cap and not any(ord(c)<32 or c=='|' for c in value),'Registry field too long or invalid')
     if commit:
+        no_pending(target)
         if target.exists():
             check(not target.is_symlink() and target.is_dir(),'Invalid installed package')
             installed=load_json((target/'manifest.json').read_bytes())
             check(installed==m,'Installed package differs; update not supported')
+            progress_phase(3,sum(meta['size'] for meta in m['files'].values()))
             for name, meta in m['files'].items():
                 path=target/name
                 check(path.resolve()==path and path.is_file(),'Invalid installed file')
@@ -158,10 +262,12 @@ def launcher_record(package, commit=False):
                 check(h==meta['sha256'] and n==meta['size'],'Installed file mismatch')
             check(os.access(target/m['entrypoint'],os.X_OK),'Entrypoint not executable')
         else:
-            # Keep installer diagnostics out of the registry protocol.
-            import contextlib, sys
-            with contextlib.redirect_stdout(sys.stderr): install(package)
-    print('|'.join(fields))
+            # Diagnostics go to stderr, but progress stays on the job pipe.
+            install(package,manifest_token(m),staged,quiet=True)
+        commit_barrier()
+    elif JOB:
+        fields[5]=m['version']+' '+manifest_token(m)
+    print('|'.join(fields),flush=True)
 
 def installed_record(appid, verify=True):
     check(isinstance(appid,str) and re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}',appid),'Invalid package ID')
@@ -174,11 +280,17 @@ def installed_record(appid, verify=True):
     if verify:
         seen=set()
         for path in target.rglob('*'):
+            cancel_check()
             check(not path.is_symlink(),'Unexpected symbolic link')
             if path.is_dir(): continue
             check(path.is_file(),'Unexpected file type')
             seen.add(path.relative_to(target).as_posix())
         check(seen==set(files)|{'manifest.json'},'Unexpected or missing installed files')
+        for name,meta in files.items():
+            check(type(meta) is dict and type(meta.get('size')) is int and 0<=meta['size']<=MAX_TOTAL,'Invalid installed size')
+        expected_total=sum(meta['size'] for meta in files.values())
+        check(expected_total<=MAX_TOTAL,'Installed package too large')
+        progress_phase(3,expected_total)
         total=0
         for name,meta in files.items():
             check(safe(name).startswith(('bin/','assets/')),'Invalid installed path')
@@ -209,19 +321,23 @@ def ensure_stopped(target):
 def pending_path(target):
     return target.parent/('.pending-'+target.name)
 
-def update_package(package,appid):
+def update_package(package,appid,allow_downgrade=False,expected=None):
     target,old=installed_record(appid); ensure_stopped(target)
     backup=pending_path(target)
-    check(not backup.exists() and not backup.is_symlink(),'Pending operation: recover it first')
+    no_pending(target)
     with zipfile.ZipFile(package) as z:
         m=validate(z); check(m['id']==appid and m['arch']==old['arch']==platform.machine(),'Update ID/architecture mismatch')
         # Preserve registry paths even if the registry cannot be written.
         check(m['entrypoint']==old['entrypoint'] and m.get('icon','')==old.get('icon',''),'Update must preserve entrypoint and icon paths')
+        check_token(m,expected)
         check(m['version']!=old['version'],'Version already installed')
+        check(allow_downgrade or version_key(m['version'])>version_key(old['version']),
+              'Downgrade blocked; use --allow-downgrade explicitly')
         fields=record_fields(target,m)
         temp=Path(tempfile.mkdtemp(prefix='.update-',dir=target.parent))
         try:
-            validate(z,temp); ensure_stopped(target)
+            extracted=validate(z,temp); check_token(extracted,manifest_token(m)); ensure_stopped(target)
+            commit_barrier()
             os.rename(target,backup)
             try: os.rename(temp,target)
             except BaseException:
@@ -233,8 +349,8 @@ def update_package(package,appid):
 
 def remove_stage(appid):
     target,m=installed_record(appid); ensure_stopped(target)
-    backup=pending_path(target); check(not backup.exists() and not backup.is_symlink(),'Pending operation: recover it first')
-    fields=record_fields(target,m); os.rename(target,backup); return fields
+    backup=pending_path(target); no_pending(target)
+    fields=record_fields(target,m); commit_barrier(); os.rename(target,backup); return fields
 
 def resolve_pending(appid,rollback):
     check(re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}',appid),'Invalid package ID')
@@ -255,43 +371,84 @@ def resolve_pending(appid,rollback):
     else: shutil.rmtree(backup)
     return record_fields(target,m)
 
+def resolve_new(appid,rollback):
+    check(re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,62}',appid),'Invalid package ID')
+    target=root()/appid; marker=new_pending_path(target)
+    commit_barrier()
+    if not marker.exists() and not marker.is_symlink():
+        # Importing an existing verified package does not create a transaction.
+        _,m=installed_record(appid,verify=False)
+        return record_fields(target,m)
+    check(marker.is_file() and not marker.is_symlink(),'Invalid new-install marker')
+    m=load_json(marker.read_bytes()); check(m['id']==appid,'Marker ID mismatch')
+    fields=record_fields(target,m)
+    if rollback:
+        if target.exists() or target.is_symlink():
+            _,actual=installed_record(appid); check(actual==m,'Installed manifest changed')
+            ensure_stopped(target)
+            temp=Path(tempfile.mkdtemp(prefix='.discard-',dir=target.parent)); temp.rmdir()
+            os.rename(target,temp)
+            try: marker.unlink()
+            except BaseException: os.rename(temp,target); raise
+            shutil.rmtree(temp)
+        else: marker.unlink()
+    else:
+        _,actual=installed_record(appid,verify=False)
+        check(actual==m,'Installed manifest changed'); marker.unlink()
+    return fields
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='command',required=True)
+    global JOB
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--job',action='store_true',help=argparse.SUPPRESS)
+    sub=p.add_subparsers(dest='command',required=True)
     b=sub.add_parser('build'); b.add_argument('source',type=Path); b.add_argument('output',type=Path)
-    for cmd in ('verify','inspect','install','launcher-preview','launcher-install'):
+    for cmd in ('verify','inspect','install','launcher-preview','launcher-install','launcher-install-stage'):
         b=sub.add_parser(cmd); b.add_argument('package',type=Path)
-    for cmd in ('verify-installed','launcher-info','launcher-remove','launcher-finalize','launcher-rollback','uninstall'):
+        if cmd=='launcher-install-stage': b.add_argument('--expected-manifest')
+    for cmd in ('verify-installed','launcher-info','launcher-remove','launcher-finalize','launcher-rollback','launcher-install-finish','launcher-install-abort','uninstall'):
         b=sub.add_parser(cmd); b.add_argument('id')
     for cmd in ('launcher-update','update'):
         b=sub.add_parser(cmd); b.add_argument('package',type=Path); b.add_argument('id')
-    a=p.parse_args()
+        b.add_argument('--allow-downgrade',action='store_true'); b.add_argument('--expected-manifest')
+    a=p.parse_args(); JOB=a.job
     try:
-        if a.command in ('verify-installed','launcher-info','launcher-remove','launcher-finalize','launcher-rollback','uninstall','launcher-update','update'):
-            # Serialize destructive package operations within this user account.
-            import fcntl
-            base=root(); base.mkdir(parents=True,exist_ok=True,mode=0o700)
-            check(base.resolve()==base,'Invalid package root')
-            with (base/'.lock').open('a') as lock:
-                fcntl.flock(lock,fcntl.LOCK_EX)
+        cancel_check()
+        if a.command=='launcher-info':
+            # Metadata only: opening the information popup must not hash 512 MiB.
+            target,m=installed_record(a.id,verify=False); fields=record_fields(target,m)
+            fields[5]=f"{m['version']} / {m['arch']} / ABI {m['sdk_abi']} / {sum(v['size'] for v in m['files'].values())} bytes"
+            print('|'.join(fields)); return
+        if a.command in ('verify-installed','launcher-remove','launcher-finalize','launcher-rollback','launcher-install-finish','launcher-install-abort','uninstall','launcher-update','update'):
+            with package_lock():
                 if a.command in ('launcher-update','update'):
-                    fields=update_package(a.package,a.id)
+                    fields=update_package(a.package,a.id,a.allow_downgrade,a.expected_manifest)
                     if a.command=='update': resolve_pending(a.id,False)
                 elif a.command in ('launcher-remove','uninstall'):
                     fields=remove_stage(a.id)
                     if a.command=='uninstall': resolve_pending(a.id,False)
                 elif a.command in ('launcher-finalize','launcher-rollback'):
-                    fields=resolve_pending(a.id,a.command=='launcher-rollback')
+                    commit_barrier(); fields=resolve_pending(a.id,a.command=='launcher-rollback')
+                elif a.command in ('launcher-install-finish','launcher-install-abort'):
+                    fields=resolve_new(a.id,a.command=='launcher-install-abort')
                 else:
                     target,m=installed_record(a.id); fields=record_fields(target,m)
-                    if a.command=='launcher-info': fields[5]=f"{m['version']} / {m['arch']} / ABI {m['sdk_abi']} / {sum(v['size'] for v in m['files'].values())} bytes"
-                print('|'.join(fields)); return
-        if a.command in ('launcher-preview','launcher-install'):
-            launcher_record(a.package,a.command=='launcher-install'); return
+                print('|'.join(fields),flush=True); return
+        if a.command=='launcher-preview':
+            launcher_record(a.package); return
+        if a.command in ('launcher-install','launcher-install-stage'):
+            with package_lock():
+                launcher_record(a.package,True,a.command=='launcher-install-stage',getattr(a,'expected_manifest',None))
+            return
         if a.command=='build': m=build(a.source,a.output)
-        elif a.command=='install': m=install(a.package)
+        elif a.command=='install':
+            with package_lock(): m=install(a.package)
         else:
             with zipfile.ZipFile(a.package) as z: m=validate(z)
         if a.command=='inspect': print(json.dumps(m,indent=2,ensure_ascii=False))
         else: print(f"OK: {m['id']} {m['version']} ({m['arch']})")
+    except Cancelled:
+        if JOB: print('@cancelled',flush=True)
+        p.exit(2,'PSO package: Operation cancelled\n')
     except (ValueError,TypeError,KeyError,OSError,zipfile.BadZipFile,RuntimeError) as e: p.exit(1,f'PSO package: {e}\n')
 if __name__=='__main__': main()

@@ -136,3 +136,15 @@ Install only trusted packages	Устанавливайте только дове
 Package rejected	Пакет отклонён
 Update .psoapp	Обновить .psoapp
 Uninstall .psoapp	Удалить .psoapp
+Package operation	Операция с пакетом
+Verifying package	Проверка пакета
+Extracting package	Распаковка пакета
+Checking installed files	Проверка установленных файлов
+Finalizing package	Завершение операции
+Cancelling operation	Отмена операции
+Operation cancelled	Операция отменена
+Package installed	Пакет установлен
+Package updated	Пакет обновлён
+Package removed	Пакет удалён
+Package recovery pending	Требуется восстановление пакета
+Allow downgrade	Разрешить понижение версии

@@ -35,6 +35,38 @@ with tempfile.TemporaryDirectory() as tmp:
     run('update',new,'test-app'); assert json.loads((target/'manifest.json').read_text())['version']=='1.1.0'
     run('launcher-remove','test-app'); assert not target.exists()
     run('launcher-rollback','test-app'); assert target.exists()
+    run('update',package,'test-app',ok=False)
+    run('update',package,'test-app','--allow-downgrade')
+    assert json.loads((target/'manifest.json').read_text())['version']=='1.0.0'
+    run('update',new,'test-app')
     run('uninstall','test-app'); assert not target.exists()
+    def job(*args,cancel=False,ok=True):
+        with subprocess.Popen([sys.executable,str(tool),'--job',*map(str,args)],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as proc:
+            if cancel: proc.stdin.close()
+            lines=proc.stdout.read().splitlines(); code=proc.wait(timeout=20)
+            assert (code==0)==ok,(args,code,lines)
+            if cancel: assert '@cancelled' in lines
+            return lines
+    lines=job('launcher-preview',new)
+    assert any(line.startswith('@progress 1 ') for line in lines)
+    version,token=lines[-1].split('|')[-1].split()
+    assert version=='1.1.0' and len(token)==64
+    job('launcher-install-stage',new,'--expected-manifest','0'*64,ok=False)
+    assert not target.exists()
+    job('launcher-install-stage',new,'--expected-manifest',token,cancel=True,ok=False)
+    assert not target.exists()
+    lines=job('launcher-install-stage',new,'--expected-manifest',token)
+    assert '@commit' in lines and any(line.startswith('@progress 2 ') for line in lines)
+    marker=target.parent/'.newtxn-test-app'; assert target.exists() and marker.is_file()
+    job('launcher-install-abort','test-app'); assert not target.exists() and not marker.exists()
+    job('launcher-install-stage',new,'--expected-manifest',token)
+    job('launcher-install-finish','test-app'); assert target.exists() and not marker.exists()
+    # Importing an existing package must never make it eligible for deletion on abort.
+    job('launcher-install-stage',new,'--expected-manifest',token)
+    job('launcher-install-abort','test-app'); assert target.exists()
+    job('launcher-remove','test-app',cancel=True,ok=False); assert target.exists()
+    job('launcher-remove','test-app'); assert not target.exists()
+    job('launcher-rollback','test-app'); assert target.exists()
+    job('launcher-remove','test-app'); job('launcher-finalize','test-app'); assert not target.exists()
     (src/'assets/link').symlink_to('/bin/true'); run('build',src,p/'bad.psoapp',ok=False)
 print('PSO package tests passed')

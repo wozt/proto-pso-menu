@@ -224,5 +224,9 @@ pso_package_python = find_program('python3', required:false)
 if pso_package_python.found()
   test('pso-package-format', pso_package_python,
     args:[files('tests/pso_package.py')[0],files('tools/pso-package')[0]],timeout:120)
+  if host_machine.system() != 'windows'
+    package_job_test=executable('package-job-test','tests/package_job.c')
+    test('package-job-protocol',package_job_test,args:[files('tests/package_job_helper.py')[0]],timeout:30)
+  endif
 endif
 install_data('tools/pso-package',install_dir:get_option('bindir'),install_mode:'rwxr-xr-x')

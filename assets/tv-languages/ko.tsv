@@ -136,3 +136,15 @@ Install only trusted packages	신뢰할 수 있는 패키지만 설치
 Package rejected	패키지가 거부되었습니다
 Update .psoapp	.psoapp 업데이트
 Uninstall .psoapp	.psoapp 제거
+Package operation	패키지 작업
+Verifying package	패키지 확인 중
+Extracting package	패키지 압축 해제 중
+Checking installed files	설치된 파일 확인 중
+Finalizing package	패키지 작업 완료 중
+Cancelling operation	작업 취소 중
+Operation cancelled	작업이 취소되었습니다
+Package installed	패키지 설치 완료
+Package updated	패키지 업데이트 완료
+Package removed	패키지 제거 완료
+Package recovery pending	패키지 복구 필요
+Allow downgrade	다운그레이드 허용

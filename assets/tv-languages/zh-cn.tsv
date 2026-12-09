@@ -136,3 +136,15 @@ Install only trusted packages	仅安装可信软件包
 Package rejected	软件包被拒绝
 Update .psoapp	更新 .psoapp
 Uninstall .psoapp	卸载 .psoapp
+Package operation	软件包操作
+Verifying package	正在验证软件包
+Extracting package	正在解压软件包
+Checking installed files	正在检查已安装文件
+Finalizing package	正在完成软件包操作
+Cancelling operation	正在取消操作
+Operation cancelled	操作已取消
+Package installed	软件包已安装
+Package updated	软件包已更新
+Package removed	软件包已卸载
+Package recovery pending	需要恢复软件包
+Allow downgrade	允许降级

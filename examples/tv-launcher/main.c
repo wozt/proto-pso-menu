@@ -37,7 +37,7 @@ static void open_context(Launcher *s,int i){if(s->popup||s->moving||i<0)return;i
 static void change_page(Pso *p,Launcher *s,int delta){int page=s->grid_page+delta;if(page>=0&&page<registry_pages){s->grid_page=page;s->previous_app=-1;s->status=NULL;/* same slot focus */ (void)p;}}
 static void header(Pso *p,Launcher *s,int *next){
  pso_panel(p,(SDL_Rect){PSO_SS_MARGIN,48,W-2*PSO_SS_MARGIN,PSO_SS_HEADER},NULL);
- pso_text(p,80,72,tv_tr(s->page==3?(manager.mode==6?"Uninstall .psoapp":manager.mode>=4?(package_update_index<0?"Install .psoapp":"Update .psoapp"):manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
+ pso_text(p,80,72,tv_tr(s->page==3?(manager.mode==7||manager.mode==8?"Package operation":manager.mode==6?"Uninstall .psoapp":manager.mode>=4?(package_update_index<0?"Install .psoapp":"Update .psoapp"):manager.mode==3?"Remove application":manager.edit_index<0?"Add application":"Edit application"):"TV MENU"));
  if(s->page==0){
   char number[48];snprintf(number,sizeof number,"%d / %d",s->grid_page+1,registry_pages);
   pso_widget_enabled(p,s->grid_page>0);if(pso_button(p,(SDL_Rect){680,64,100,54},"<"))change_page(p,s,-1);
@@ -344,5 +344,5 @@ int main(int argc,char **argv){
   double elapsed=(double)(SDL_GetPerformanceCounter()-frame)/freq;double remaining=1.0/fps_values[s.rate]-elapsed;if(remaining>0)SDL_Delay((Uint32)(remaining*1000.0));
  }
  result=0;
- done: pso_window_memory_close(&window_memory);pso_native_window_detach(&native);pso_virtual_keyboard_session_dispose(&manager.keyboard);pso_control_icons_destroy(prompts);if(controller)SDL_GameControllerClose(controller);for(int i=0;i<N;i++)SDL_DestroyTexture(icons[i]);pso_cyber_destroy(cyber);if(p)pso_destroy(p);if(r)SDL_DestroyRenderer(r);SDL_FreeSurface(surface);pso_gles_destroy(gl);if(window)SDL_DestroyWindow(window);SDL_Quit();return result;
+ done: pso_window_memory_close(&window_memory);pso_native_window_detach(&native);package_job_shutdown();pso_virtual_keyboard_session_dispose(&manager.keyboard);pso_control_icons_destroy(prompts);if(controller)SDL_GameControllerClose(controller);for(int i=0;i<N;i++)SDL_DestroyTexture(icons[i]);pso_cyber_destroy(cyber);if(p)pso_destroy(p);if(r)SDL_DestroyRenderer(r);SDL_FreeSurface(surface);pso_gles_destroy(gl);if(window)SDL_DestroyWindow(window);SDL_Quit();return result;
 }

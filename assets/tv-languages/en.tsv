@@ -136,3 +136,15 @@ Install only trusted packages	Install only trusted packages
 Package rejected	Package rejected
 Update .psoapp	Update .psoapp
 Uninstall .psoapp	Uninstall .psoapp
+Package operation	Package operation
+Verifying package	Verifying package
+Extracting package	Extracting package
+Checking installed files	Checking installed files
+Finalizing package	Finalizing package
+Cancelling operation	Cancelling operation
+Operation cancelled	Operation cancelled
+Package installed	Package installed
+Package updated	Package updated
+Package removed	Package removed
+Package recovery pending	Package recovery pending
+Allow downgrade	Allow downgrade
