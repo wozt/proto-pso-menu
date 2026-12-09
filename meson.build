@@ -209,3 +209,12 @@ install_subdir('assets/controls/kenney',install_dir:join_paths(get_option('datad
 
 control_icons_test=executable('control-icons-test','tests/control_icons.c',dependencies:pso_dep)
 test('control-icons',control_icons_test,env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+
+# 0984b: extended lifecycle/resource API regression example.
+app_services=executable('pso-app-services-example','examples/app_services.c',dependencies:app_dep,install:true)
+test('app-services-smoke',app_services,args:['--smoke','--assets',meson.project_source_root()],env:['SDL_VIDEODRIVER=dummy','SDL_RENDER_DRIVER=software'])
+if have_gles
+  if app_xvfb.found()
+    test('app-services-gles-smoke',app_xvfb,args:['-a',app_services,'--gl-smoke','--assets',meson.project_source_root()],timeout:120)
+  endif
+endif

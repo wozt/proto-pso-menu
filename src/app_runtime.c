@@ -6,6 +6,10 @@
 #include "pso_cyber.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <limits.h>
+#include "pso_image.h"
 #ifndef PSO_APP_ASSETS
 #define PSO_APP_ASSETS "/usr/local/share/proto-pso-menu"
 #endif
@@ -25,6 +29,59 @@ static bool valid_id(const char *s){
 static bool path_join(char *out,size_t cap,const char *base,const char *relative){
  int n=snprintf(out,cap,"%s/%s",base,relative);return n>=0&&(size_t)n<cap;
 }
+struct PsoApp {
+ Pso *ui;SDL_Window *window;SDL_Renderer *renderer;PsoImageCache *images;
+ const char *assets;const PsoAppConfig *config;PsoAppBackend backend;
+ bool alpha,quit;
+};
+Pso *pso_app_ui(PsoApp *a){return a?a->ui:NULL;}
+SDL_Window *pso_app_window(PsoApp *a){return a?a->window:NULL;}
+SDL_Renderer *pso_app_renderer(PsoApp *a){return a?a->renderer:NULL;}
+PsoAppBackend pso_app_backend(const PsoApp *a){return a?a->backend:PSO_APP_SOFTWARE;}
+bool pso_app_has_alpha(const PsoApp *a){return a&&a->alpha;}
+void pso_app_quit(PsoApp *a){if(a)a->quit=true;}
+static bool safe_components(const char *s){
+ if(!s||!*s||strchr(s,'\\'))return false;
+ while(*s){while(*s=='/')s++;const char *end=s;while(*end&&*end!='/')end++;
+  if(end-s==2&&s[0]=='.'&&s[1]=='.')return false;
+  s=end;
+ }
+ return true;
+}
+bool pso_app_asset_path(const PsoApp *a,const char *name,char *out,size_t cap){
+ if(!a||!out||!cap||!safe_components(name))return false;
+ if(name[0]=='/'){size_t n=strlen(name);if(n>=cap)return false;memcpy(out,name,n+1);return true;}
+ return path_join(out,cap,a->assets,name);
+}
+SDL_Texture *pso_app_texture(PsoApp *a,const char *name){
+ char path[4096];return pso_app_asset_path(a,name,path,sizeof path)?pso_image_cache_get(a->images,path):NULL;
+}
+bool pso_app_font(PsoApp *a,const char *name){
+ char path[4096];return pso_app_asset_path(a,name,path,sizeof path)&&pso_set_font_path(a->ui,path);
+}
+static bool pref_path(PsoApp *a,const char *key,char *out,size_t cap){
+ if(!a||a->config->hidden||!valid_id(key)||!strcmp(key,".")||!strcmp(key,".."))return false;
+ char *dir=SDL_GetPrefPath(a->config->organization,a->config->id);if(!dir)return false;
+ int n=snprintf(out,cap,"%spref-%s.int",dir,key);SDL_free(dir);return n>=0&&(size_t)n<cap;
+}
+bool pso_app_pref_read_int(PsoApp *a,const char *key,int *out){
+ char path[4096],line[64];if(!out||!pref_path(a,key,path,sizeof path))return false;
+ FILE *f=fopen(path,"rb");if(!f)return false;
+ bool ok=fgets(line,sizeof line,f)!=NULL;char *end=NULL;long n=0;
+ if(ok){errno=0;n=strtol(line,&end,10);ok=end!=line&&!errno&&n>=INT_MIN&&n<=INT_MAX&&!strcmp(end,"\n")&&fgetc(f)==EOF&&!ferror(f);}
+ if(fclose(f))ok=false;
+ if(ok)*out=(int)n;
+ return ok;
+}
+bool pso_app_pref_write_int(PsoApp *a,const char *key,int value){
+ char path[4096],tmp[4100];if(!pref_path(a,key,path,sizeof path))return false;
+ int n=snprintf(tmp,sizeof tmp,"%s.tmp",path);if(n<0||(size_t)n>=sizeof tmp)return false;
+ FILE *f=fopen(tmp,"wb");if(!f)return false;bool ok=fprintf(f,"%d\n",value)>0;
+ if(fclose(f))ok=false;
+ if(ok&&!rename(tmp,path))return true;
+ remove(tmp);return false;
+}
+
 static PsoGlesTuning tuning_from(const PsoConfig *c){
  return (PsoGlesTuning){.warp_x=c->warp_x/10000.f,.warp_y=c->warp_y/10000.f,
  .vignette=c->vignette/100.f,.corner=c->corner/10000.f,.gamma=c->gamma/100.f,
@@ -34,14 +91,15 @@ static PsoGlesTuning tuning_from(const PsoConfig *c){
 }
 static void controller_close(SDL_GameController **pad){if(*pad)SDL_GameControllerClose(*pad);*pad=NULL;}
 static void controller_open(SDL_GameController **pad){for(int i=0;i<SDL_NumJoysticks()&&!*pad;i++)if(SDL_IsGameController(i))*pad=SDL_GameControllerOpen(i);}
-int pso_app_run(const PsoAppConfig *a,PsoAppDraw draw,void *userdata){
- if(!a||!draw||!valid_id(a->id)||!valid_id(a->organization)||!strcmp(a->id,".")||!strcmp(a->id,"..")||!strcmp(a->organization,".")||!strcmp(a->organization,"..")||!a->title||!a->font||a->width<320||a->height<180||a->font_size<8||a->font_size>144||a->fps<1||a->fps>240||a->cyber_alpha<0||a->cyber_alpha>100||(a->force_software&&a->require_gles))return 1;
+static int run(const PsoAppConfig *a,PsoAppDraw draw,const PsoAppCallbacks *cb,void *userdata){
+ if(!a||(!draw&&(!cb||!cb->draw))||!valid_id(a->id)||!valid_id(a->organization)||!strcmp(a->id,".")||!strcmp(a->id,"..")||!strcmp(a->organization,".")||!strcmp(a->organization,"..")||!a->title||!a->font||a->width<320||a->height<180||a->font_size<8||a->font_size>144||a->fps<1||a->fps>240||a->cyber_alpha<0||a->cyber_alpha>100||(a->force_software&&a->require_gles))return 1;
  const char *assets=a->assets;if(!assets||!*assets)assets=SDL_getenv("PSO_MENU_ASSET_DIR");if(!assets||!*assets)assets=PSO_APP_ASSETS;
  char path[4096];PsoConfig c={0};
  if(!path_join(path,sizeof path,assets,"presets/sweetspot.conf")||!pso_config_load_path(path,&c)){fprintf(stderr,"[PsoApp] Cannot load factory preset: %s\n",assets);return 1;}
  SDL_Window *w=NULL;SDL_Renderer *r=NULL;SDL_Surface *surface=NULL;PsoGles *g=NULL;Pso *ui=NULL;PsoCyber *cyber=NULL;SDL_GameController *pad=NULL;
  PsoNativeWindow native={0};PsoWindowMemory memory={0};PsoInput input;int result=1;
- bool alpha=false,requested=false,running=true;
+ bool alpha=false,requested=false,running=true,started=false;
+ PsoApp app={.config=a,.assets=assets};
  if(a->desktop_alpha&&!a->force_software)pso_desktop_alpha_init_hints();
  if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)){fprintf(stderr,"[PsoApp] SDL: %s\n",SDL_GetError());return 1;}
  Uint32 flags=SDL_WINDOW_RESIZABLE|(a->hidden?SDL_WINDOW_HIDDEN:0);
@@ -81,10 +139,14 @@ int pso_app_run(const PsoAppConfig *a,PsoAppDraw draw,void *userdata){
  pso_native_window_contour(&native,crt,tuned?tuned->warp_x:.0276f,tuned?tuned->warp_y:.0414f,tuned?tuned->corner:.0001f,g!=NULL);
  if(g)pso_gles_native_frame(g,native.active&&native.gpu_contour?(float)native.frame_width/CH:0);
  pso_input_init(&input,NULL);controller_open(&pad);
+ app.ui=ui;app.window=w;app.renderer=r;app.backend=g?PSO_APP_GLES:PSO_APP_SOFTWARE;app.alpha=alpha;
+ app.images=pso_image_cache_create(r,128);if(!app.images)goto done;
+ started=true;if(cb&&cb->init&&!cb->init(&app,userdata))goto done;
  Uint64 freq=SDL_GetPerformanceFrequency(),start=SDL_GetPerformanceCounter();unsigned frames=0;
- while(running){Uint64 begin=SDL_GetPerformanceCounter();double now=(double)(begin-start)/freq;SDL_Event e;
+ while(running&&!app.quit){Uint64 begin=SDL_GetPerformanceCounter();double now=(double)(begin-start)/freq;SDL_Event e;
   pso_native_window_update(&native);pso_window_memory_poll(&memory);
   while(SDL_PollEvent(&e)){
+   bool consumed=cb&&cb->event&&cb->event(&app,&e,userdata);
    if(e.type==SDL_QUIT){running=false;continue;}
    if(pso_native_window_event(&native,&e,&running)){input.pointer_x=input.pointer_y=-1;input.pointer_valid=true;input.pointer_down=false;input.pointer_click=false;continue;}
    if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_CLOSE){running=false;continue;}
@@ -100,9 +162,16 @@ int pso_app_run(const PsoAppConfig *a,PsoAppDraw draw,void *userdata){
     }else if(e.type==SDL_MOUSEMOTION){x=e.motion.x;y=e.motion.y;}else if(e.type!=SDL_MOUSEWHEEL){x=e.button.x;y=e.button.y;}
     if(e.type==SDL_MOUSEWHEEL){input.pointer_x=x;input.pointer_y=y;}
    }
+   if(consumed){
+    if(e.type==SDL_MOUSEBUTTONUP&&e.button.button==SDL_BUTTON_LEFT){input.pointer_down=false;input.pointer_click=false;input.pointer_valid=true;input.pointer_x=input.pointer_y=-1;}
+    if(e.type==SDL_FINGERUP){input.pointer_down=false;input.pointer_click=false;input.pointer_valid=true;input.pointer_x=input.pointer_y=-1;}
+    /* Release held keys even when the application consumes their release. */
+    if(e.type==SDL_KEYUP||e.type==SDL_CONTROLLERBUTTONUP||e.type==SDL_CONTROLLERDEVICEREMOVED)pso_input_event(&input,&e,x,y);
+    continue;
+   }
    pso_input_event(&input,&e,x,y);
   }
-  if(!running)break;
+  if(!running||app.quit)break;
   SDL_Color background={2,7,13,alpha?(Uint8)((a->cyber_alpha*255+50)/100):255};bool gpu_cyber=false;
   SDL_SetRenderDrawColor(r,0,0,0,alpha?0:255);SDL_RenderClear(r);
   if(cyber){PsoCyberPalette palette={background,{13,72,168,255},{26,128,112,255}};pso_cyber_palette(cyber,&palette);
@@ -110,13 +179,18 @@ int pso_app_run(const PsoAppConfig *a,PsoAppDraw draw,void *userdata){
     gpu_cyber=true;if(c.cyber.glyphs){PsoCyberGlyphBatch batch={0};if(!pso_cyber_glyph_batch(cyber,now,&batch)||!pso_gles_cyber_glyphs(g,&batch)){if(!pso_cyber_render_layers(cyber,now,PSO_CYBER_LAYER_GLYPHS))goto done;}}
    }else if(!pso_cyber_render_layers(cyber,now,PSO_CYBER_LAYER_CLEAR|(c.grid?PSO_CYBER_LAYER_GRID:0)|(c.cyber.glyphs?PSO_CYBER_LAYER_GLYPHS:0)))goto done;
   }
-  pso_input_apply(&input,ui,SDL_GetTicks());pso_begin(ui,now);running=draw(ui,userdata);pso_end(ui);
+  pso_input_apply(&input,ui,SDL_GetTicks());pso_begin(ui,now);running=cb?cb->draw(&app,userdata):draw(ui,userdata);pso_end(ui);
   pso_native_window_draw(ui,&native,a->title);SDL_RenderPresent(r);
   if(g){bool ok=gpu_cyber?pso_gles_cyber_present_alpha(g,surface,crt,c.scan/10.f,c.mask/100.f,tuned):alpha?pso_gles_present_alpha_fx(g,surface,crt,c.scan/10.f,c.mask/100.f,tuned):tuned?pso_gles_present_tuned(g,surface,c.scan/10.f,c.mask/100.f,tuned):pso_gles_present(g,surface,crt,c.scan/10.f,c.mask/100.f);if(!ok)goto done;}
   if(a->frame_limit&&++frames>=a->frame_limit)break;
   double left=1.0/a->fps-(double)(SDL_GetPerformanceCounter()-begin)/freq;if(left>0)SDL_Delay((Uint32)(left*1000));
  }
  result=0;
- done: if(result)fprintf(stderr,"[PsoApp] Runtime failed: %s\n",SDL_GetError());
+ done: if(started&&cb&&cb->shutdown)cb->shutdown(&app,userdata);
+ pso_image_cache_destroy(app.images);
+ if(result)fprintf(stderr,"[PsoApp] Runtime failed: %s\n",SDL_GetError());
  pso_window_memory_close(&memory);pso_native_window_detach(&native);controller_close(&pad);pso_cyber_destroy(cyber);if(ui)pso_destroy(ui);if(r)SDL_DestroyRenderer(r);SDL_FreeSurface(surface);pso_gles_destroy(g);if(w)SDL_DestroyWindow(w);pso_desktop_alpha_reset();SDL_Quit();return result;
 }
+
+int pso_app_run(const PsoAppConfig *a,PsoAppDraw draw,void *userdata){return run(a,draw,NULL,userdata);}
+int pso_app_run_ex(const PsoAppConfig *a,const PsoAppCallbacks *cb,void *userdata){if(!cb||!cb->draw)return 1;return run(a,NULL,cb,userdata);}
